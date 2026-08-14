@@ -1,0 +1,6 @@
+# Entorno de la variante GEE (probado en conda env `islas2026_gee`).
+# GEE es el motor de computo; localmente solo se necesita descargar y escribir GeoTIFF.
+earthengine-api>=1.7
+rasterio>=1.4
+requests>=2.30
+numpy>=1.26

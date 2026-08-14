@@ -1,0 +1,222 @@
+"""CUADRO MULTISENSOR DÍA/NOCHE para las 15 ciudades (metodología §10.6).
+
+Consolida, por ciudad, el SUHI de TODOS los sensores térmicos disponibles en sus
+dos fases, con las banderas de soporte que impiden confundir un valor robusto con
+uno apoyado en pocas celdas:
+
+  DÍA    Landsat 30 m (serie DW 2016-2025, sobre impermeable_t)  <- el fino, la referencia
+         MODIS 1 km (media de la serie 2000-2025)
+         VIIRS 1 km (media de la serie 2012-2025)
+  NOCHE  MODIS 1 km / VIIRS 1 km (medias de serie)
+         ECOSTRESS 70 m (producto climatológico, anomalía + cobertura urbana completa)
+         ASTER 90 m (producto climatológico, mediana por noche)
+
+Banderas: `no_resoluble_1km` (la máscara no existe en la grilla de 1 km),
+`soporte_debil_1km` (<10 celdas), `ref_debil` (referencia de bosque escasa).
+
+Salida: <OUTPUT>/resumen_daynight_multiciudad.csv (+ .md legible)
+
+Uso:
+    python build_resumen_daynight_multiciudad.py
+"""
+
+from __future__ import annotations
+
+import csv
+import json
+import os
+
+import config
+from run_todas_ciudades import TODAS
+
+ROOT = config.OUTPUT_DIR
+
+# Fuera del promedio amazonico: Chachapoyas es ciudad ANDINA (~2444 m, matriz
+# montana, no cumple C1) y se retiene solo como referencia comparativa (§2).
+NO_AMAZONICAS = {"chachapoyas"}
+
+
+def _read_json(fp):
+    try:
+        with open(fp, encoding="utf-8") as fh:
+            return json.load(fh)
+    except Exception:
+        return None
+
+
+def _serie_mean(fp, col):
+    """Media de una columna numérica de un CSV de serie (ignora vacíos)."""
+    if not os.path.isfile(fp):
+        return None, 0
+    vals = []
+    with open(fp, encoding="utf-8") as fh:
+        for r in csv.DictReader(fh):
+            v = (r.get(col) or "").strip()
+            if v:
+                try:
+                    vals.append(float(v))
+                except ValueError:
+                    pass
+    return (round(sum(vals) / len(vals), 2), len(vals)) if vals else (None, 0)
+
+
+def _landsat_day(city):
+    """SUHI diurno fino (Landsat 30 m sobre impermeable_t), media de la serie DW.
+
+    Solo AÑOS PUBLICABLES (cobertura >=90 % en ambas mascaras, §7.4); si la ciudad
+    no tiene ninguno, cae a los `valido` y lo declara en `calidad_dia`.
+    """
+    fp = os.path.join(ROOT, city, "resumen_anual_dw.csv")
+    if not os.path.isfile(fp):
+        fp = os.path.join(ROOT, city, "resumen_anual.csv")
+    if not os.path.isfile(fp):
+        return None, 0, ""
+    porflag = {}
+    with open(fp, encoding="utf-8") as fh:
+        for r in csv.DictReader(fh):
+            v = (r.get("SUHI_A_expansion_C") or "").strip()
+            if not v:
+                continue
+            try:
+                porflag.setdefault((r.get("flag_calidad") or "").strip(),
+                                   []).append(float(v))
+            except ValueError:
+                pass
+    for flag in ("publicable", "valido"):
+        vals = porflag.get(flag)
+        if vals:
+            return round(sum(vals) / len(vals), 2), len(vals), flag
+    return None, 0, ""
+
+
+def main():
+    filas = []
+    for city in TODAS:
+        d = os.path.join(ROOT, city, "lst_fina")
+        row = {"ciudad": city}
+        row["elev_m"] = round(config.city_elev_m(city) or 0)
+
+        # --- DÍA -----------------------------------------------------------
+        (row["dia_landsat30m"], row["n_landsat"],
+         row["calidad_dia"]) = _landsat_day(city)
+        row["dia_modis1km"], _ = _serie_mean(
+            os.path.join(d, "modis_suhi_utfvi_series.csv"), "suhi_day")
+        row["dia_viirs1km"], _ = _serie_mean(
+            os.path.join(d, "viirs_suhi_series.csv"), "suhi_day")
+
+        # --- NOCHE ---------------------------------------------------------
+        row["noche_modis1km"], _ = _serie_mean(
+            os.path.join(d, "modis_suhi_utfvi_series.csv"), "suhi_night")
+        row["noche_viirs1km"], _ = _serie_mean(
+            os.path.join(d, "viirs_suhi_series.csv"), "suhi_night")
+        eco = _read_json(os.path.join(d, "ECOSTRESS_night_product.json")) or {}
+        ast = _read_json(os.path.join(d, "ASTER_night_product.json")) or {}
+        row["noche_ecostress70m"] = eco.get("suhi_night_C")
+        row["n_noches_eco"] = eco.get("scenes_used")
+        row["noche_aster90m"] = ast.get("suhi_night_median_C")
+        row["n_noches_aster"] = ast.get("n_full_coverage")
+
+        # --- BANDERAS ------------------------------------------------------
+        banderas = []
+        mj = _read_json(os.path.join(d, "modis_suhi_utfvi_series.json")) or {}
+        if mj.get("estado") == "no_resoluble_1km":
+            banderas.append("no_resoluble_1km")
+        for k in mj.get("soporte_debil_1km") or []:
+            banderas.append(f"soporte_debil_1km:{k}")
+        npx = mj.get("n_px_1km") or {}
+        row["px1km_urb"] = npx.get("urbano")
+        row["px1km_bos"] = npx.get("bosque_ref")
+        if eco.get("forest_px") is not None and eco["forest_px"] < 500:
+            banderas.append("ref_bosque_debil_eco")
+        # Referencia NO HOMOLOGABLE (§4.5 valle seco; §2 caso andino): estas
+        # ciudades miden el contraste frente a un bioma distinto del bosque humedo
+        # amazonico, asi que su SUHI NO se promedia ni se compara directamente con
+        # el resto. La bandera es la salida legible por maquina de esa regla.
+        if city in config.DRY_VALLEY_CITIES:
+            banderas.append("referencia_no_homologable:bosque_seco")
+        if city in NO_AMAZONICAS:
+            banderas.append("referencia_no_homologable:andina")
+
+        # --- COHERENCIA FISICA ENTRE SENSORES (§10.6) ----------------------
+        # (a) De dia, el sensor de 1 km DEBE dar menos que el de 30 m: el pixel
+        #     grueso promedia el nucleo urbano con la vegetacion vecina. Si da MAS,
+        #     la referencia de 1 km es sospechosa (terreno no comparable), no un
+        #     hallazgo.
+        #     SOLO se compara MODIS Terra (~10:30), que comparte hora de paso con
+        #     Landsat. VIIRS (~13:30) observa cerca del pico termico y puede superar
+        #     legitimamente a Landsat pese a ser mas grueso: ahi el efecto de HORA
+        #     compite con el de resolucion y la comparacion no diagnostica nada.
+        fino = row["dia_landsat30m"]
+        if fino is not None and row["dia_modis1km"] is not None:
+            if row["dia_modis1km"] > fino + 0.5:
+                banderas.append("incoherente:dia_modis1km>landsat30m")
+        # (b) De noche, los sensores deben coincidir al menos en SIGNO. Si unos dan
+        #     isla y otros isla fria (con magnitud no trivial), no se reporta como
+        #     resultado: se marca para revision de la referencia.
+        noches = [row[k] for k in ("noche_modis1km", "noche_viirs1km",
+                                   "noche_ecostress70m", "noche_aster90m")
+                  if row[k] is not None and abs(row[k]) > 0.2]
+        if noches and not (all(v > 0 for v in noches) or all(v < 0 for v in noches)):
+            banderas.append("noche:signo_discrepante")
+        row["banderas"] = ";".join(banderas)
+        filas.append(row)
+
+    cols = ["ciudad", "elev_m",
+            "dia_landsat30m", "n_landsat", "calidad_dia", "dia_modis1km", "dia_viirs1km",
+            "noche_modis1km", "noche_viirs1km", "noche_ecostress70m", "noche_aster90m",
+            "n_noches_eco", "n_noches_aster", "px1km_urb", "px1km_bos", "banderas"]
+    fp = os.path.join(ROOT, "resumen_daynight_multiciudad.csv")
+    with open(fp, "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=cols, extrasaction="ignore")
+        w.writeheader(); w.writerows(filas)
+
+    # versión legible
+    def f(v):
+        return "  -  " if v is None else f"{v:+5.2f}"
+
+    lines = ["# SUHI día y noche, todos los sensores (15 ciudades)", "",
+             "| Ciudad | elev (m) | DÍA L30m | DÍA MODIS | DÍA VIIRS | NOCHE MODIS | "
+             "NOCHE VIIRS | NOCHE ECO 70m | NOCHE ASTER 90m | banderas |",
+             "|---|---|---|---|---|---|---|---|---|---|"]
+    for r in filas:
+        lines.append(
+            f"| {r['ciudad']} | {r['elev_m']} | {f(r['dia_landsat30m'])} | "
+            f"{f(r['dia_modis1km'])} | {f(r['dia_viirs1km'])} | {f(r['noche_modis1km'])} | "
+            f"{f(r['noche_viirs1km'])} | {f(r['noche_ecostress70m'])} | "
+            f"{f(r['noche_aster90m'])} | {r['banderas'] or '-'} |")
+    # --- AGREGADO AMAZONICO -------------------------------------------------
+    # Se calcula SOLO sobre las ciudades homologables: excluir las de bosque seco
+    # (§4.5) y la andina (§2) no es un descarte de datos, es la condicion para que
+    # el promedio signifique algo — cada una mide el contraste frente a otro bioma.
+    homolog = [r for r in filas
+               if r["ciudad"] not in config.DRY_VALLEY_CITIES | NO_AMAZONICAS]
+    excl = sorted(set(config.DRY_VALLEY_CITIES) | NO_AMAZONICAS)
+
+    def _med(rs, k):
+        v = sorted(r[k] for r in rs if r[k] is not None)
+        if not v:
+            return None
+        n = len(v)
+        return round((v[n // 2] if n % 2 else (v[n // 2 - 1] + v[n // 2]) / 2), 2)
+
+    lines += ["", f"## Agregado amazónico ({len(homolog)} ciudades homologables)", "",
+              f"Excluidas por referencia no homologable: {', '.join(excl)}.", "",
+              "| Fase | Sensor | Mediana |", "|---|---|---|"]
+    for etq, k in [("Día", "dia_landsat30m"), ("Día", "dia_modis1km"),
+                   ("Día", "dia_viirs1km"), ("Noche", "noche_modis1km"),
+                   ("Noche", "noche_viirs1km"), ("Noche", "noche_ecostress70m"),
+                   ("Noche", "noche_aster90m")]:
+        v = _med(homolog, k)
+        lines.append(f"| {etq} | {k.split('_', 1)[1]} | "
+                     f"{'-' if v is None else f'{v:+.2f} °C'} |")
+
+    md = os.path.join(ROOT, "resumen_daynight_multiciudad.md")
+    with open(md, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + "\n")
+
+    print("\n".join(lines))
+    print(f"\n-> {fp}\n-> {md}")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Credenciales / entorno local  (NUNCA versionar)
+.env
+.netrc
+*.pem
+*.key
+credentials*.json
+service_account*.json
+
+# Texto integro de la metodologia fuente (documento interno, no publicable)
+_v45_texto.txt
+
+# Datos y productos: viven fuera del repositorio (ver README)
+*.tif
+*.tiff
+*.gpkg
+*.nc
+*.zarr/
+data/
+salidas/
+
+# Respaldos generados por los reprocesos
+*.bak
+*.prev
+
+# Figuras y reportes generados
+*.png
+*.jpg
+*.pdf
+*.html
+*.pptx
+
+# Sistema
+.DS_Store
+Thumbs.db

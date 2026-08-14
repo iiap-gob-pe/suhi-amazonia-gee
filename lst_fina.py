@@ -28,11 +28,11 @@ from typing import Dict, List, Optional, Tuple
 
 import ee
 
-import config
-from suhi_gee import landsat as L
-from suhi_gee import modis as M
-from suhi_gee import sentinel as S2
-from suhi_gee import dynamicworld as DW
+from . import config
+from . import landsat as L
+from . import modis as M
+from . import sentinel as S2
+from . import dynamicworld as DW
 
 COL_EMBED = "GOOGLE/SATELLITE_EMBEDDING/V1/ANNUAL"
 COL_ERA5 = "ECMWF/ERA5_LAND/MONTHLY_AGGR"

@@ -19,15 +19,18 @@ orchestration, figures and reports) lives outside it.
 
 ## Installation
 
-> **Important:** the modules import each other as `from suhi_gee import ...`, so the folder
-> **must be named `suhi_gee`** and its parent directory must be on `sys.path`. Clone it with
-> that target name:
+> **Important:** this is a Python package — the modules use relative imports, so the folder
+> **must be named `suhi_gee`** and it must be imported from its parent directory. Clone it
+> with that target name:
 
 ```bash
 git clone https://github.com/iiap-gob-pe/suhi-amazonia-gee.git suhi_gee
-cd suhi_gee
-pip install -r requirements.txt
+pip install -r suhi_gee/requirements.txt
 ```
+
+Then run your scripts from the directory that *contains* `suhi_gee`, so that
+`from suhi_gee import ...` resolves. Importing the files individually from inside the
+folder will not work, by design.
 
 Requires Python 3.11+ and an authenticated Earth Engine account:
 

@@ -18,7 +18,7 @@ import rasterio
 import requests
 from rasterio.warp import transform as rio_transform
 
-import config
+from . import config
 
 
 # ---------------------------------------------------------------------------

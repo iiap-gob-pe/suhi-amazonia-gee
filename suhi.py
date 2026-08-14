@@ -14,7 +14,7 @@ from typing import Dict, Optional
 
 import ee
 
-import config
+from . import config
 
 DW_NAMES = {0: "water", 1: "trees", 2: "grass", 3: "flooded_vegetation",
             4: "crops", 5: "shrub_and_scrub", 6: "built", 7: "bare",

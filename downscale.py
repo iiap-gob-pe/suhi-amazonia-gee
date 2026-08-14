@@ -19,10 +19,10 @@ from __future__ import annotations
 
 import ee
 
-import config
-from suhi_gee import landsat as L
-from suhi_gee import modis as M
-from suhi_gee import dynamicworld as DW
+from . import config
+from . import landsat as L
+from . import modis as M
+from . import dynamicworld as DW
 
 FEATS = ["NDVI", "NDBI", "NDWI", "BSI", "Albedo", "elev", "slope"]
 

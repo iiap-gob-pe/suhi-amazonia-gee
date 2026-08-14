@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import ee
 
-import config
+from . import config
 
 
 def _mask_s2(img: ee.Image) -> ee.Image:

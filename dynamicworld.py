@@ -12,7 +12,7 @@ from typing import List
 
 import ee
 
-import config
+from . import config
 
 DW_PROB_BANDS = ["water", "trees", "grass", "flooded_vegetation", "crops",
                  "shrub_and_scrub", "built", "bare", "snow_and_ice"]

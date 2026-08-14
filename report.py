@@ -14,7 +14,7 @@ from typing import Dict, List
 
 import ee
 
-import config
+from . import config
 
 
 def valid_coverage(lst_img: ee.Image, mask: ee.Image, region: ee.Geometry,

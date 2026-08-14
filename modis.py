@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import ee
 
-import config
+from . import config
 
 
 def _qc_mask(img: ee.Image, qc_band: str) -> ee.Image:

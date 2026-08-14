@@ -11,7 +11,7 @@ from typing import Dict, List
 
 import ee
 
-import config
+from . import config
 
 # Mapeo de nombres de banda por familia de sensor.
 # L4/5/7 (TM/ETM+): azul=B1 verde=B2 rojo=B3 nir=B4 swir1=B5 swir2=B7 termica=B6

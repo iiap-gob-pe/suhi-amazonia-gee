@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import ee
 
-import config
+from . import config
 
 COL_VNP21_DAY = "NASA/VIIRS/002/VNP21A1D"
 COL_VNP21_NIGHT = "NASA/VIIRS/002/VNP21A1N"

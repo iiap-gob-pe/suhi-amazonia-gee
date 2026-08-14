@@ -39,3 +39,7 @@ salidas/
 # Sistema
 .DS_Store
 Thumbs.db
+
+# Post-proceso LOCAL: fuera de este repositorio, que cubre solo la parte que
+# se ejecuta en Earth Engine (calculo server-side + descarga).
+suhi_gee/postproc.py

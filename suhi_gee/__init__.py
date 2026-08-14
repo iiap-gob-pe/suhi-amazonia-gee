@@ -1,5 +1,6 @@
-"""Variante GEE del protocolo SUHI Amazonia v4.5/v4.6.
+"""SUHI Amazonia — motor de procesamiento en Google Earth Engine.
 
-Motor de procesamiento en Google Earth Engine; solo se descargan productos
-recortados al AOI. Sin componentes de IA.
+La cadena cientifica (seleccion de escenas, enmascarado por calidad, escalado
+radiometrico, composicion temporal, SUHI y UTFVI) se ejecuta server-side; solo
+se descargan los productos ya recortados al area de interes.
 """

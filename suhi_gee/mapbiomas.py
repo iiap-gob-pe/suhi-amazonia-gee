@@ -1,10 +1,10 @@
-"""Mascaras anuales del periodo HISTORICO (1985-2015) desde MapBiomas Peru C3.
+"""Mascaras anuales del periodo HISTORICO (1985-2015) desde MapBiomas Peru C4.
 
 Dynamic World solo existe desde 2015-06-27, asi que para el historico L5/L7 la
 mascara urbana anual (urbano_t) y el label de cobertura se derivan de MapBiomas
-Peru Coleccion 3 (asset unico con una banda classification_<ano> por ano,
-1985-2024, 30 m). La clase 24 es infraestructura urbana; la 3, bosque de tierra
-firme.
+Peru Coleccion 4 (asset unico con una banda classification_<ano> por ano,
+1985-2025, 30 m). La clase 24 es infraestructura urbana; la 3, bosque de tierra
+firme. La 24 NO se renumero entre la C3 y la C4 (ver config.MB_NAMES).
 
 Decisiones metodologicas (coherentes con v4.6):
   - urbano_t historico = clase 24 del ano t. La limpieza morfologica se hace
@@ -17,7 +17,7 @@ Decisiones metodologicas (coherentes con v4.6):
     son comparables a lo largo de TODA la serie 1985-2025.
   - El salto de fuente de mascara (MapBiomas -> DW) en 2016 afecta solo a los
     metodos "expansion"; para cuantificar el offset se descarga tambien el label
-    MapBiomas de los anos modernos (<= 2024).
+    MapBiomas de los anos modernos (<= 2025).
 """
 
 from __future__ import annotations
@@ -38,7 +38,7 @@ def available(year: int) -> bool:
 def mb_label(aoi: ee.Geometry, year: int) -> ee.Image:
     """Label de cobertura MapBiomas del ano (byte), recortado al AOI."""
     if not available(year):
-        raise ValueError(f"MapBiomas Peru C3 no cubre el ano {year} "
+        raise ValueError(f"MapBiomas Peru C4 no cubre el ano {year} "
                          f"({config.MAPBIOMAS_YEAR_START}-{config.MAPBIOMAS_YEAR_END})")
     return (mb_image().select(f"classification_{year}")
             .rename("mb_label").toByte().clip(aoi))

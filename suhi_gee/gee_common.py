@@ -9,6 +9,7 @@ import math
 import os
 import sqlite3
 import struct
+import time
 import zipfile
 from typing import Dict, List, Tuple
 
@@ -140,18 +141,48 @@ def load_aoi(ciudad: str) -> ee.Geometry:
 # ---------------------------------------------------------------------------
 # Descarga teselada a disco (getDownloadURL, sin Google Drive)
 # ---------------------------------------------------------------------------
-def _download_geotiff(url: str, timeout: int = 600) -> bytes:
-    r = requests.get(url, timeout=timeout)
-    r.raise_for_status()
-    content = r.content
-    # getDownloadURL puede devolver un .zip (multibanda) o un .tif directo.
-    if content[:2] == b"PK":
-        with zipfile.ZipFile(io.BytesIO(content)) as zf:
-            tifs = [n for n in zf.namelist() if n.lower().endswith(".tif")]
-            if len(tifs) == 1:
-                return zf.read(tifs[0])
-            raise RuntimeError(f"zip con {len(tifs)} tif, no soportado directamente")
-    return content
+# Codigos HTTP que son un bache del servicio, no un error de la peticion: se
+# reintenta la MISMA peticion. Un 400 ("too large") no entra aqui a proposito,
+# porque su respuesta correcta es subdividir la tesela (ver download_image).
+_HTTP_TRANSITORIOS = (429, 500, 502, 503, 504)
+
+
+def _download_geotiff(url: str, timeout: int = 600, reintentos: int = 4,
+                      espera_base: float = 5.0) -> bytes:
+    """Descarga un GeoTIFF de getDownloadURL, reintentando los fallos pasajeros.
+
+    Sin esto, un unico corte de red (`RemoteDisconnected`) aborta un reproceso de
+    horas por una peticion de dos segundos: el reproceso completo son cientos de
+    descargas y la probabilidad de que ninguna falle es baja. Se reintenta con
+    espera exponencial ante cortes de conexion, timeouts y 429/5xx; cualquier otro
+    error se propaga tal cual para que el llamador decida (p. ej. subdividir).
+    """
+    for intento in range(reintentos + 1):
+        try:
+            r = requests.get(url, timeout=timeout)
+            if r.status_code in _HTTP_TRANSITORIOS:
+                raise requests.HTTPError(
+                    f"HTTP {r.status_code} transitorio", response=r)
+            r.raise_for_status()
+            content = r.content
+            # getDownloadURL puede devolver un .zip (multibanda) o un .tif directo.
+            if content[:2] == b"PK":
+                with zipfile.ZipFile(io.BytesIO(content)) as zf:
+                    tifs = [n for n in zf.namelist() if n.lower().endswith(".tif")]
+                    if len(tifs) == 1:
+                        return zf.read(tifs[0])
+                    raise RuntimeError(
+                        f"zip con {len(tifs)} tif, no soportado directamente")
+            return content
+        except (requests.ConnectionError, requests.Timeout,
+                requests.HTTPError) as e:
+            codigo = getattr(getattr(e, "response", None), "status_code", None)
+            recuperable = (not isinstance(e, requests.HTTPError)
+                           or codigo in _HTTP_TRANSITORIOS)
+            if intento == reintentos or not recuperable:
+                raise
+            time.sleep(espera_base * (2 ** intento))
+    raise RuntimeError("inalcanzable")
 
 
 def _region_bounds_utm(region: ee.Geometry, crs: str) -> Tuple[float, float, float, float]:

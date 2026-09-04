@@ -32,7 +32,8 @@ def valid_coverage(lst_img: ee.Image, mask: ee.Image, region: ee.Geometry,
 
 
 def quality_flag(cov_urban: float, cov_forest: float, n_scenes: int,
-                 suhi: dict = None, ref_min_c: float = None) -> str:
+                 suhi: dict = None, ref_min_c: float = None,
+                 suhi_min_c: float = None) -> str:
     if n_scenes < config.MIN_SCENES_YEAR:
         return "insuficiente_escenas"
     # Control de PLAUSIBILIDAD FISICA: la SUHI diurna (urbano-bosque) es positiva
@@ -45,10 +46,16 @@ def quality_flag(cov_urban: float, cov_forest: float, n_scenes: int,
     # (config.ref_lst_min_plausible); None => umbral base de tierra baja (27 C).
     if ref_min_c is None:
         ref_min_c = config.REF_LST_MIN_PLAUSIBLE_C
+    # `suhi_min_c` es el piso de SUHI admisible segun el BIOMA
+    # (config.suhi_min_plausible): 0 en bosque humedo, negativo en valle seco,
+    # donde el contraste real ronda cero y el ruido lo cruza sin que eso sea
+    # contaminacion. None => guardarrail general.
+    if suhi_min_c is None:
+        suhi_min_c = config.SUHI_MIN_PLAUSIBLE_C
     if suhi is not None:
         a = suhi.get("A_expansion")
         ref = suhi.get("ref_forest_median_C")
-        if (a is not None and a <= config.SUHI_MIN_PLAUSIBLE_C) or \
+        if (a is not None and a <= suhi_min_c) or \
            (ref is not None and ref < ref_min_c):
             return "descartado_fisica"
     c = min(cov_urban, cov_forest)
@@ -56,6 +63,13 @@ def quality_flag(cov_urban: float, cov_forest: float, n_scenes: int,
         return "publicable"
     if c >= config.COVERAGE_MIN:
         return "valido"
+    # Nivel DIAGNOSTICO: cobertura por debajo del minimo pero el año YA paso los
+    # controles fisicos (llego hasta aqui), asi que su valor es coherente aunque
+    # se mida sobre menos area. Se distingue del descarte porque no es lo mismo
+    # "hay dato limpio pero escaso" que "no hay dato o esta contaminado". Se
+    # reporta con advertencia y NO entra en las tendencias formales.
+    if c >= config.COVERAGE_DIAGNOSTIC:
+        return "cobertura_baja_limpio"
     return "descartado_cobertura"
 
 
@@ -131,7 +145,17 @@ def write_reports(ciudad: str, out_dir: str, per_year: List[Dict],
     # merge con corridas previas: los anios nuevos reemplazan, el resto persiste
     prev_years, prev_inv = _load_previous(out_dir)
     merged = dict(prev_years)
-    merged.update({int(y["anio"]): y for y in per_year})
+    # Un año que FALLO en esta corrida no debe pisar el dato previo: si se
+    # fusionara su fila de error, un fallo transitorio de la plataforma (p. ej.
+    # un 429) borraria una serie ya calculada. Verificado: una corrida con 429
+    # dejo 21 años vacios en Iquitos. Los errores se registran aparte.
+    nuevos = {}
+    for y in per_year:
+        k = int(y["anio"])
+        if y.get("error") and k in prev_years:
+            continue
+        nuevos[k] = y
+    merged.update(nuevos)
     per_year = [merged[k] for k in sorted(merged)]
     inv_merged: Dict[int, List[dict]] = dict(prev_inv)
     inv_merged.update(inventory)
@@ -175,7 +199,7 @@ def write_reports(ciudad: str, out_dir: str, per_year: List[Dict],
         for y in per_year:
             s = y.get("suhi") or {}
             fuente = y.get("fuente_mascara_urbana") or (
-                "dynamic_world" if int(y["anio"]) >= 2016 else "mapbiomas_c3")
+                "dynamic_world" if int(y["anio"]) >= 2016 else "mapbiomas_c4")
             w.writerow([y["anio"], y.get("n_escenas_landsat"),
                         _r(y.get("cobertura_urbano")), _r(y.get("cobertura_bosque")),
                         y.get("flag_calidad"), _r(s.get("A_expansion")),

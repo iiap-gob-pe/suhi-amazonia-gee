@@ -41,7 +41,7 @@ above 15°.
 | Day and night | MODIS Terra/Aqua | 1 km | 2000– |
 | Day and night | VIIRS | 1 km | 2012– |
 
-Land cover: Dynamic World (10 m, 2016–) and MapBiomas Perú C3 (30 m, 1985–2024). The fine
+Land cover: Dynamic World (10 m, 2016–) and MapBiomas Perú C4 (30 m, 1985–2025). The fine
 nighttime phase (ECOSTRESS 70 m, ASTER 90 m) is obtained through LP DAAC and processed
 locally, outside this repository.
 

@@ -74,26 +74,64 @@ COL_DEM = "COPERNICUS/DEM/GLO30"
 # Imagen unica con una banda por ano: classification_1985 ... classification_2024.
 # Verificado en GEE (2026-07): 40 bandas; sobre el AOI de Iquitos la clase 24
 # (infraestructura urbana) crece 2572 -> 5412 px (a 120 m) entre 1985 y 2024.
-COL_MAPBIOMAS = ("projects/mapbiomas-public/assets/peru/collection3/"
-                 "mapbiomas_peru_collection3_integration_v1")
+# COLECCION 4 (desde 2026-09-04). La C3 llegaba solo a 2024 (40 bandas) y obligaba a
+# cerrar la serie MapBiomas un ano antes que la principal; la C4 tiene 41 bandas,
+# classification_1985 ... classification_2025, verificado contra el asset.
+COL_MAPBIOMAS = ("projects/mapbiomas-public/assets/peru/collection4/"
+                 "mapbiomas_peru_collection4_coverage_v1")
 MAPBIOMAS_YEAR_START = 1985
-MAPBIOMAS_YEAR_END = 2024
+MAPBIOMAS_YEAR_END = 2025   # LIMITE DURO DE LA FUENTE (ultima banda del asset)
+# Contraste C3 vs C4 en el ano solapado 2024, sobre la rejilla local de cada ciudad
+# (evalua_mapbiomas_c4.py -> mapbiomas_c3_vs_c4_2024.csv): acuerdo global mediana
+# 87.8 %, IoU de la clase urbana mediana 0.96, diferencia de area urbana mediana
+# -0.1 %. 12 de 15 ciudades son intercambiables. Tres no: Jaen (-22 %), Bagua
+# Grande (-22 %) y Chachapoyas (-46 %), y es una correccion real, no cosmetica: lo
+# que la C3 llamaba urbano la C4 lo reparte en 66 (matorral y otros arbustales) y
+# 68 (otra area natural sin vegetacion). La firma termica lo confirma -en Jaen la
+# clase 66 esta a +15.3 C sobre el bosque y la 24 a +15.0 C-: matorral seco de
+# valle termicamente indistinguible del asfalto. Es el sesgo de "valle seco" que ya
+# se sospechaba (ver run_sensibilidad_ref_valle_seco.py y DRY_VALLEY_CITIES).
+#
+# Renumeraciones C3 -> C4 (rompen cualquier codigo que fije IDs a mano):
+#   29 -> 92 (superficie rocosa), 32 -> 52 (salina costera),
+#   11 se divide en 51 (herbazal inundable de tierras bajas) y 82 (altoandino),
+#   72 (otros cultivos) desaparece.
+# La 24 (infraestructura urbana) NO cambia: es la unica que usa el pipeline.
+# Verificado en el AOI de Iquitos: la 24 crece 40 834 px (1985) -> 86 767 px (2025).
 MB_URBAN_CLASS = 24         # infraestructura urbana
 MB_FOREST_CLASS = 3         # bosque (tierra firme); 6 = bosque inundable se excluye
 SCALE_MAPBIOMAS = 30        # m (resolucion nativa Landsat de MapBiomas)
-# Leyenda (codigos estandar MapBiomas presentes en el AOI amazonico); usada para
-# el metodo D por clase en los anos historicos.
+# Leyenda de la COLECCION 4 (codigos presentes en los AOI amazonicos); usada para
+# el metodo D por clase en los anos historicos. Verificado sobre los 15 AOI: las
+# clases que aparecen son 3, 6, 15, 21, 23, 24, 25, 30, 33, 51 y 68; en los valles
+# secos (Jaen, Bagua Grande, Chachapoyas) aparece ademas la 66, que la C3 asignaba
+# en parte a la 24. Se incluyen tambien las renumeradas para que un AOI nuevo no
+# caiga en "clase_<id>" sin nombre.
+# Verificado sobre los 15 mb_label de 2024 (build_leyenda_mapbiomas.py ->
+# leyenda_mapbiomas_c4_uso.csv): aparecen realmente 17 clases. Las 4, 9, 35 y 40
+# faltaban aqui y el metodo D por cobertura las reportaba como "clase_<id>".
 MB_NAMES = {
     3:  "bosque",
+    4:  "bosque_seco",                        # presente en 6 AOI (valles secos)
     6:  "bosque_inundable",
-    11: "veg_natural_inundable",
+    9:  "plantacion_forestal",
+    11: "formacion_herbacea_inundable",
+    12: "formacion_herbacea",
     15: "pasto",
     21: "mosaico_agropecuario",
-    23: "playa_arenal",
+    23: "playa",
     24: "infraestructura_urbana",
-    25: "otra_area_sin_vegetacion",
+    25: "otra_area_antropica_sin_vegetacion",
     30: "mineria",
     33: "rio_lago",
+    35: "palma_aceitera",
+    40: "arroz",
+    51: "herbazal_inundable_tierras_bajas",   # C4: desdobla la 11 de la C3
+    52: "superficie_salina_costera",          # C4: antes 32
+    66: "matorral_y_otros_arbustales",
+    68: "otra_area_natural_sin_vegetacion",
+    82: "herbazal_inundable_altoandino",      # C4: desdobla la 11 de la C3
+    92: "superficie_rocosa",                  # C4: antes 29
 }
 
 # ---------------------------------------------------------------------------
@@ -167,6 +205,25 @@ DEFAULT_SUBREGION = "loreto_ucayali"
 # ---------------------------------------------------------------------------
 COVERAGE_MIN = 0.60         # fraccion minima de pixeles validos por mascara
 COVERAGE_PUBLISHABLE = 0.90 # calidad publicable
+
+# Piso de cobertura para el nivel DIAGNOSTICO (`cobertura_baja_limpio`). Un año
+# entre este piso y COVERAGE_MIN que YA paso los controles fisicos no es lo mismo
+# que un año contaminado o casi sin dato: su valor es coherente con la serie, solo
+# esta medido sobre menos area. Se reporta con advertencia (figuras, discusion,
+# anexos) pero NO entra en las tendencias formales, que siguen exigiendo publicable.
+#
+# Motivacion medida: al activar el cribado por escena (§7.1bis) la cobertura baja
+# de forma sistematica, y años cuyo VALOR mejoro quedaban descartados junto a años
+# cuyo dato no existe. Caso Iquitos 1991: el SUHI paso de 2.53 (contaminado) a 4.89
+# -coherente con sus vecinos 1989=6.36, 1993=5.01, 1994=5.36- y la cobertura urbana
+# cayo de 0.70 a 0.49. Meterlo en la misma bolsa que 1992 (0.19 de cobertura, las
+# dos escenas rechazadas) pierde informacion real.
+#
+# Se prefirio esto a BAJAR COVERAGE_MIN: se verifico que el umbral no introduce
+# sesgo temporal (historico vs moderno pasan casi igual en 13 de 15 ciudades) y que
+# la tendencia es robusta a su valor (Iquitos: +0.62 a 60 %, +0.60 a 55 %, +0.64 a
+# 45 % C/decada), asi que relajarlo debilitaria el estandar sin corregir nada.
+COVERAGE_DIAGNOSTIC = 0.40
 MIN_SCENES_YEAR = 3         # N minimo de escenas Landsat utiles por ano (4.1.6)
 # Control de plausibilidad fisica (descarta compuestos contaminados por nube
 # residual que sobreviven al filtro de cobertura). La SUHI diurna urbano-bosque
@@ -231,6 +288,26 @@ DRY_VALLEY_CITIES = {"jaen", "bagua_grande"}
 DW_DRY_VALLEY_WOODY_THRESH = 0.5
 
 
+# Piso de SUHI para el control fisico en VALLE SECO. El guardarrail general
+# (SUHI_MIN_PLAUSIBLE_C = 0) asume que el contraste urbano-natural es netamente
+# positivo, lo cual vale en bosque humedo (5-8 C) pero NO en valle seco, donde la
+# vegetacion natural evapotranspira poco y se calienta casi como el pavimento: el
+# SUHI real ronda +0.3 a +2.3 C y el ruido interanual lo cruza a negativo. La
+# propia metodologia (§4.5) reconoce que en biomas secos la literatura documenta
+# SUHI negativa (efecto oasis), asi que descartar esos años como "no fisicos" es
+# una contradiccion. Verificado: en Jaen, 21 de 21 años descartados por fisica lo
+# eran SOLO por este guardarrail, con SUHI de mediana -0.76 C y maximo -0.01.
+# Por debajo de este piso si hay contaminacion real.
+SUHI_MIN_DRY_VALLEY_C = -3.0
+
+
+def suhi_min_plausible(city):
+    """Piso de SUHI admisible en el control fisico, segun el bioma de la ciudad."""
+    if city in DRY_VALLEY_CITIES:
+        return SUHI_MIN_DRY_VALLEY_C
+    return SUHI_MIN_PLAUSIBLE_C
+
+
 def elev_for_night_thresholds(city):
     """Elevacion a usar para corregir umbrales nocturnos (None = sin correccion)."""
     if city in DRY_VALLEY_CITIES:
@@ -255,6 +332,39 @@ def night_scene_med_range(elev_m, base=None):
     lo, hi = base or ASTER_SCENE_MED_RANGE_C
     d = _lapse_shift(elev_m)
     return (max(NIGHT_LST_FLOOR_MIN_C, lo - d), hi - d)
+
+
+# --- CRIBADO POR ESCENA de la LST DIURNA (Landsat) ------------------------
+# Misma logica ya validada de noche en ECOSTRESS/ASTER: una escena velada por
+# nube fina pasa el QA por pixel y contamina el compuesto entero, asi que se
+# descarta la ESCENA antes de componer, no el año despues.
+#
+# Dos firmas de contaminacion, verificadas sobre los 41 años de Iquitos:
+#   - VELO TOTAL  : la mediana cae y el CONTRASTE colapsa (1992: mediana 23.4 C,
+#                   contraste 4.7 C, con rango intercuartilico de 1.3 C, imposible
+#                   en una escena que contiene ciudad, bosque y rio).
+#   - NUBE PARCIAL: la mediana cae pero el contraste SE DISPARA porque mezcla
+#                   topes de nube con superficie despejada (1990: contraste 30.8 C
+#                   entre 11.9 y 42.7 C).
+# Los 31 años publicables caen en una banda estrecha: contraste 5.2-11.6 C y
+# mediana 29-35 C. De ahi salen los limites, con margen.
+SCENE_LST_MED_MIN_C = 27.0      # mediana de escena minima en TIERRA BAJA (dia)
+SCENE_LST_MED_MAX_C = 45.0      # por encima: artefacto radiometrico
+SCENE_CONTRAST_MIN_C = 4.0      # p95-p05: por debajo = velo uniforme
+SCENE_CONTRAST_MAX_C = 20.0     # por encima = nube parcial mezclada con superficie
+SCENE_SCREEN_SCALE_M = 120      # escala de la evaluacion por escena (rapida)
+SCENE_SCREEN_MIN_COV = 0.50     # cobertura minima del AOI para que el criterio de
+                                # contraste sea diagnostico; por debajo, la escena
+                                # es homogenea por pequeña y solo se juzga la mediana
+ST_QA_STRICT_K = 3.0            # ST_QA exigente (4.1.5) para pixeles sin redundancia
+
+
+def scene_lst_med_min(elev_m):
+    """Mediana minima de escena (C) ajustada por altitud, como los umbrales
+    nocturnos: en altura la superficie es genuinamente mas fria y un umbral de
+    tierra baja descartaria escenas validas (ver night_lst_floor)."""
+    return max(NIGHT_LST_FLOOR_MIN_C,
+               SCENE_LST_MED_MIN_C - _lapse_shift(elev_m))
 
 
 # Soporte minimo de una mascara en la grilla de 1 km (MODIS/VIIRS) para que la
@@ -339,6 +449,16 @@ CLIMATE_EVENTS = [
     # --- Forzamiento volcanico (aerosol estratosferico -> enfriamiento) ---
     dict(kind="volcanico", y0=1991, y1=1993, intensidad=3,
          label="Erupcion Pinatubo (jun 1991)"),
+    # --- 2025: NEUTRAL (verificado, no es una omision) ---------------------
+    # ONI v6 (NOAA CPC) para 2025:
+    #   DJF -0.5 | JFM -0.2 | FMA -0.1 | MAM 0.0 | AMJ 0.0 | MJJ 0.0
+    #   JJA -0.1 | JAS -0.3 | ASO -0.4 | SON -0.6 | OND -0.6 | NDJ -0.6
+    # El criterio oficial de episodio exige 5 temporadas solapadas consecutivas
+    # en o por debajo de -0.5; en 2025 solo hay 3 (SON, OND, NDJ) y el episodio
+    # 2024-25 nunca alcanzo el umbral. Jan Null (ggweather) clasifica 2024-25
+    # como neutral y 2025-26 como neutral / La Nina emergente sin confirmar.
+    # => 2025 NO lleva entrada: es fase neutral. Revisar cuando cierre 2026.
+    # Consultado: 2026-09-03.
 ]
 
 # ---------------------------------------------------------------------------

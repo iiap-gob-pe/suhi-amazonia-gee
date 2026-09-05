@@ -194,6 +194,74 @@ INDICE_FAMILIA = {
 }
 
 
+def load_descomposicion(out_root, clave):
+    """Bloque de descomposicion (§11.8) de la serie indicada."""
+    fp = os.path.join(out_root, "descomposicion_suhi.json")
+    if not os.path.exists(fp):
+        return {}
+    with open(fp, encoding="utf-8") as fh:
+        return json.load(fh).get("series", {}).get(clave, {})
+
+
+def tabla_descomposicion(d):
+    """Tendencia de cada termino, atribucion y drivers de cada uno."""
+    if not d or not d.get("atribucion"):
+        return ""
+    t, a = d["tendencias"], d["atribucion"]
+
+    def tr(x):
+        if x.get("sen") is None:
+            return "—"
+        sig = "" if (x.get("p") or 1) < 0.05 else " <small>n.s.</small>"
+        return f"{x['sen']:+.4f} °C/año (p={x['p']:.3f}, n={x['n']}){sig}"
+
+    tend = (f"<table><tr><th>Término</th><th>Tendencia</th></tr>"
+            f"<tr><td>LST de la superficie <b>impermeable</b></td>"
+            f"<td>{tr(t['LST_impermeable'])}</td></tr>"
+            f"<tr><td>LST del <b>bosque de referencia</b></td>"
+            f"<td>{tr(t['LST_bosque'])}</td></tr>"
+            f"<tr><td><b>SUHI</b> (la diferencia)</td>"
+            f"<td>{tr(t['SUHI'])}</td></tr></table>")
+
+    lect = (f"<p><b>De dónde viene el cambio del SUHI.</b> "
+            f"{a['tendencia_SUHI_C_por_ano']:+.4f} = "
+            f"{a['tendencia_LST_impermeable_C_por_ano']:+.4f} (impermeable) − "
+            f"{a['tendencia_LST_bosque_C_por_ano']:+.4f} (bosque). "
+            f"El término urbano pesa un {a['aporte_del_termino_urbano_pct']:.0f} % "
+            f"y el de la referencia un {a['aporte_del_termino_bosque_pct']:.0f} %. "
+            f"Lectura: {a['lectura']}.</p>")
+
+    filas = []
+    for fam, titulo in (("atmosfericos", "Atmosféricos y de medida"),
+                        ("superficie", "Superficie y cobertura")):
+        vistos = set()
+        for term in ("drivers_LST_impermeable", "drivers_LST_bosque",
+                     "drivers_SUHI_neto"):
+            vistos |= set(d.get(term, {}).get(fam, {}))
+        for k in sorted(vistos):
+            cel, etq, alguno = "", k, False
+            for term in ("drivers_LST_impermeable", "drivers_LST_bosque",
+                         "drivers_SUHI_neto"):
+                v = d.get(term, {}).get(fam, {}).get(k, {})
+                etq = v.get("etiqueta", etq)
+                rho, p, n = v.get("rho"), v.get("p"), v.get("n", 0)
+                if rho is None:
+                    cel += f"<td>—</td>"
+                    continue
+                alguno = True
+                b = "<b>" if v.get("utilizable") else ""
+                c = "</b>" if v.get("utilizable") else ""
+                cel += f"<td>{b}{rho:+.2f}{c} <small>p={p:.3f} n={n}</small></td>"
+            if alguno:
+                filas.append(f"<tr><td><small>{titulo}</small><br>{etq}</td>{cel}</tr>")
+    if not filas:
+        return tend + lect
+    tabla = ("<table><tr><th>Variable</th><th>vs LST impermeable</th>"
+             "<th>vs LST bosque</th><th>vs SUHI neto</th></tr>"
+             + "".join(filas) + "</table>")
+    return tend + lect + tabla
+
+
 def load_indices_suhi(out_root):
     """(ultima fila, primera fila, correlaciones) de build_indices_suhi.py."""
     fc = os.path.join(out_root, "indices_suhi.csv")
@@ -1046,6 +1114,8 @@ def build_html(out_root, ciudad, rows, areas, mk_a, mk_c, mk_ref, mk_u,
     _, _corr_cob = load_drivers_cobertura(out_root)
     drivers_tab = tabla_drivers_cobertura(
         _corr_cob, [_dia, ("noche_modis", "SUHI noche (MODIS)")])
+    _clave_desc = "dw" if SERIE["suffix"] == "_dw" else "mapbiomas"
+    descomp_tab = tabla_descomposicion(load_descomposicion(out_root, _clave_desc))
     _fil_idx, _corr_idx = load_indices_suhi(out_root)
     indices_tab = tabla_indices_suhi(
         _fil_idx, _corr_idx, [_dia, ("noche_modis", "SUHI noche (MODIS)")])
@@ -1272,6 +1342,26 @@ deforestación, políticas públicas distintas. Como en la sección anterior, to
 <b>asociación y no causalidad</b> (§11.2), la negrita marca las asociaciones
 significativas con el signo físicamente esperado, y el <i>n</i> pesa tanto como ρ.</p>
 
+<h2>Por qué sube o baja el SUHI: sus dos términos</h2>
+<p>El SUHI es una <b>resta</b>: LST de la superficie impermeable menos LST del
+bosque de referencia. Puede subir porque la ciudad se caliente <i>o</i> porque el
+bosque se enfríe, y son diagnósticos opuestos. Esta sección separa los dos
+términos, atribuye la tendencia del SUHI a cada uno y busca sus drivers por
+separado.</p>
+{img(figs.get('descomp'), "Figura 6. Los dos términos del SUHI. Arriba, LST del impermeable y del bosque de referencia; la banda entre ambas curvas es el SUHI. Abajo, el SUHI resultante.")}
+{descomp_tab}
+<p class="cav"><b>Una asimetría que conviene tener presente.</b> El forzamiento
+atmosférico —aire cálido y seco, radiación, nubosidad— actúa sobre <b>los dos
+términos a la vez</b> y por tanto se cancela en buena parte al restar. Eso hace
+que una correlación fuerte con el <b>SUHI neto</b> sea mucho más exigente, y más
+informativa, que la misma correlación contra cualquiera de los términos por
+separado: contra un término aislado casi cualquier variable meteorológica
+correlaciona. Los signos esperados de esta tabla son sobre una <b>LST</b>, no
+sobre el SUHI. El <b>agua precipitable</b> se reporta sin signo esperado a
+propósito: sube la LST real pero sesga a la baja la recuperada por la corrección
+atmosférica, así que es una variable de control de medida y no un driver físico
+(§11.8).</p>
+
 <h2>Anexo A. Área de estudio (AOI) y máscaras</h2>
 {img(figs.get('aoi'), f"Figura A1. AOI fijo de {ciudad.replace('_',' ').title()} sobre RGB Landsat.")}
 {img(figs.get('mascaras'), "Figura A2. Máscaras fijas del periodo: urbano_max (rojo) y bosque_ref_fijo (verde) sobre el RGB Landsat.")}
@@ -1434,6 +1524,9 @@ def main():
     idx_fig = os.path.join(fig_dir, "fig_indices_suhi.png")
     if os.path.exists(idx_fig):
         figs["indices"] = idx_fig
+    dsc_fig = os.path.join(fig_dir, "fig_descomposicion_suhi.png")
+    if os.path.exists(dsc_fig):
+        figs["descomp"] = dsc_fig
 
     # figuras de contexto (AOI + mascaras sobre RGB) para el anexo metodologico
     import figuras_contexto

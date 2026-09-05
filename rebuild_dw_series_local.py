@@ -43,6 +43,33 @@ def _r(v, nd=3):
         return None
 
 
+# Columnas de COMPOSICION TEMPORAL: que dias y meses componen el ano (§7.5bis).
+# Las produce build_serie_anual_escenas.py; se copian a la serie anual para que
+# un ano pueda auditarse sin abrir otro fichero. Si falta, la serie sale igual
+# que antes: son columnas anadidas, no requeridas.
+COLS_ESCENAS = ["fechas_escenas", "meses_escenas", "doy_mediano",
+                "frac_estacion_seca"]
+
+
+def composicion_temporal(out_root):
+    """{anio: {columna: valor}} desde serie_anual_escenas.csv."""
+    fp = os.path.join(out_root, "serie_anual_escenas.csv")
+    out = {}
+    if not os.path.isfile(fp):
+        return out
+    with open(fp, encoding="utf-8") as fh:
+        for r in csv.DictReader(fh):
+            try:
+                y = int(r["anio"])
+            except (TypeError, ValueError, KeyError):
+                continue
+            out[y] = {"fechas_escenas": r.get("fechas", ""),
+                      "meses_escenas": r.get("meses", ""),
+                      "doy_mediano": r.get("doy_mediano", ""),
+                      "frac_estacion_seca": r.get("frac_estacion_seca", "")}
+    return out
+
+
 def _n_escenas(out_root):
     """Nº de escenas por año, leído de la salida de FASE 1 (no es una serie)."""
     fp = os.path.join(out_root, "resumen_anual.csv")
@@ -110,14 +137,17 @@ def main():
         w = csv.writer(f)
         w.writerow(["anio", "n_escenas_landsat", "cobertura_urbano",
                     "cobertura_bosque", "flag_calidad", "SUHI_A_expansion_C",
-                    "SUHI_C_expansion_C", "ref_bosque_LST_C", "fuente_mascara_urbana"])
+                    "SUHI_C_expansion_C", "ref_bosque_LST_C",
+                    "fuente_mascara_urbana"] + COLS_ESCENAS)
+        comp = composicion_temporal(out_root)
         for y in per_year:
             s = y["suhi"] or {}
+            ct = comp.get(y["anio"], {})
             w.writerow([y["anio"], y["n_escenas_landsat"],
                         _r(y["cobertura_urbano"]), _r(y["cobertura_bosque"]),
                         y["flag_calidad"], _r(s.get("A_expansion")),
                         _r(s.get("C_expansion")), _r(s.get("ref_forest_median_C")),
-                        "dynamic_world"])
+                        "dynamic_world"] + [ct.get(k, "") for k in COLS_ESCENAS])
 
     json_path = os.path.join(out_root, "reporte_calidad_dw.json")
     with open(json_path, "w", encoding="utf-8") as f:

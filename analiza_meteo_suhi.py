@@ -32,6 +32,22 @@ VARS = {
     "rad_solar_hora_MJm2": ("Radiación solar en la hora del paso (MJ/m²)", +1),
     "vpd_kPa":            ("Déficit de presión de vapor (kPa)", +1),
     "t2m_C":              ("Temperatura del aire a 2 m (°C)", +1),
+    # --- ERA5 single levels (§11.3): columna atmosferica ---
+    # La nubosidad de ERA5 es INDEPENDIENTE de la escena, al contrario que
+    # cloud_cover del metadato Landsat, que es circular (la nube decide que
+    # pixeles sobreviven al enmascarado).
+    "nub_era5_pct":       ("Nubosidad ERA5 sobre el AOI (%)", -1),
+    "nub_baja_era5_pct":  ("Nubosidad baja ERA5 (%)", -1),
+    "cmf":                ("Factor de modificación por nube (ssrd/ssrdc)", +1),
+    "blh_m":              ("Altura de la capa límite (m)", +1),
+    # El agua precipitable no lleva signo fisico esperado: sube la LST real
+    # (aire humedo y calido) pero a la vez es el principal termino de error de la
+    # correccion atmosferica del termico, que sesga la LST a la BAJA. Los dos
+    # efectos tiran en sentidos opuestos y por eso se reporta sin expectativa
+    # direccional, como variable de CONTROL DE MEDIDA (§11.8).
+    "tcwv_kgm2":          ("Agua precipitable en columna (kg/m²)", 0),
+    "cape_Jkg":           ("CAPE (J/kg)", 0),
+    "racha_viento_ms":    ("Racha de viento a 10 m (m/s)", -1),
 }
 
 
@@ -107,7 +123,13 @@ def correlaciones(filas):
         out.append(dict(variable=v, etiqueta=etiqueta, signo_esperado=signo,
                         n=int(x.size), spearman_rho=round(float(rho), 3),
                         p_valor=float(f"{p:.3g}"),
-                        coincide_con_lo_esperado="si" if np.sign(rho) == signo else "no",
+                        # signo 0 = variable de CONTROL DE MEDIDA, sin expectativa
+                        # direccional (§11.8): se reporta pero nunca entra al
+                        # diagnostico, y decir "no coincide" seria enganoso porque
+                        # no habia nada con lo que coincidir.
+                        coincide_con_lo_esperado=(
+                            "sin_expectativa" if signo == 0
+                            else ("si" if np.sign(rho) == signo else "no")),
                         significativa="si" if p < 0.05 else "no"))
     return sorted(out, key=lambda d: -abs(d["spearman_rho"]))
 

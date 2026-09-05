@@ -46,6 +46,10 @@ def main():
         log = os.path.join(logdir, f"{c}.log")
         print(f"[{i}/{len(ciudades)}] {c}", flush=True)
         rc = []
+        # primero la composicion temporal: las series anuales copian de ella
+        # las columnas de fechas y meses (§7.5bis)
+        rc.append(("escenas", run([py, "build_serie_anual_escenas.py",
+                                   "--ciudades", c], log)))
         rc.append(("mb_series", run([py, "build_mapbiomas_series.py", "--ciudad", c], log)))
         # rebuild_dw_series_local, NO build_dw_series: este ultimo no recalcula,
         # solo filtraba los anos DW de la serie hibrida, y con la hibrida retirada

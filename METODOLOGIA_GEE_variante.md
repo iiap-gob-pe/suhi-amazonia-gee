@@ -17,6 +17,86 @@ los componentes de inteligencia artificial.
 
 ---
 
+## Índice
+
+- **1.** Contexto, definición y objetivos
+  - 1.1. El vacío de conocimiento amazónico
+  - 1.2. Definición rectora de SUHI
+  - 1.3. Objetivos
+- **2.** Universo de ciudades y criterios de selección
+- **3.** Arquitectura de procesamiento y fuentes de datos
+  - 3.1. Principio de diseño: GEE como motor de cómputo
+  - 3.2. Fuentes y su procesamiento en GEE
+  - 3.3. Landsat (Producto 1)
+  - 3.4. MODIS (Producto 2)
+  - 3.5. Dynamic World y máscaras (Producto 4)
+- **4.** AOI y jerarquía de máscaras
+  - 4.1. AOI_fijo
+  - 4.2. Cuatro máscaras anidadas
+  - 4.3. Delimitación operativa (pasos)
+  - 4.4. Justificación de la referencia de bosque estable
+  - 4.5. Referencia natural en ciudades de valle seco (Jaén, Bagua Grande)
+- **5.** Cálculo de SUHI (Producto 6)
+  - 5.1. Jerarquía del reporte: un estimador, varias diagnósticas
+  - 5.2. Consistencia de la referencia entre productos
+  - 5.3. Métodos usados en investigaciones previas
+- **6.** Índices derivados (Producto 7 y siguientes)
+  - 6.1. UTFVI
+  - 6.2. Índices biofísicos de la capa térmica
+  - 6.3. Exposición térmica de superficie y población expuesta
+  - 6.4. Índice de Vulnerabilidad al Calor (HVI) — protocolo NASA ARSET
+  - 6.5. Calidad ecológica y sostenibilidad urbana
+  - 6.6. Prioridad de implementación
+- **7.** Control de calidad: cascada de filtros y descarte
+  - 7.1. Nivel escena — cuándo una imagen NO entra a la colección
+  - 7.2. Cribado físico por escena (día) — el control que el QA por píxel no da
+  - 7.3. Nivel píxel — cuándo un píxel NO entra al compuesto
+  - 7.4. Nivel compuesto anual — mínimos de muestra
+  - 7.5. Nivel resultado final — cuándo un año NO se reporta
+  - 7.6. Trazabilidad del reporte
+  - 7.7. Composición temporal del compuesto anual: qué días y meses lo forman
+  - 7.8. Hora de adquisición: los cinco sensores, en hora de Perú
+  - 7.9. Corrección por altitud de los umbrales físicos (día y noche)
+- **8.** Unidad temporal y fases
+  - 8.1. El año calendario como unidad primaria
+  - 8.2. Fases día y noche
+- **9.** Máscaras del periodo histórico (1985–2015) — MapBiomas Perú
+  - 9.1. REQUISITO — DOS análisis separados por fuente de máscara
+  - 9.2. Categorización MapBiomas: clases usadas, valor en el ráster y papel
+  - 9.3. Numerador del SUHI = impermeable_t (NO urbano_t rellena)
+  - 9.4. Verificación del numerador en la serie almacenada (obligatoria)
+- **10.** SUHI diurna y nocturna con todos los satélites disponibles
+  - 10.1. MODIS día/noche (serie interanual)
+  - 10.2. VIIRS día/noche (corroboración independiente)
+  - 10.3. ECOSTRESS nocturno fino (70 m, 2018+)
+  - 10.4. ASTER nocturno fino histórico (90 m, 2000+)
+  - 10.5. Reglas transversales de la fase nocturna
+  - 10.6. Cuadro de consistencia multisensor (Iquitos)
+  - 10.7. Dónde la SUHI nocturna es robusta y dónde no (15 ciudades)
+  - 10.8. Downscaling MODIS→100 m — probado y descartado
+  - 10.9. Fase DIURNA de ECOSTRESS y ASTER — inventario
+  - 10.10. Número de observaciones — declaración obligatoria
+- **11.** Contextualización climática y meteorológica
+  - 11.1. Eventos climáticos / naturales
+  - 11.2. Contexto meteorológico de las escenas — planteamiento y fuentes
+  - 11.3. Extracción, agregación y contraste estadístico
+  - 11.4. Resultados: qué explica las caídas de la SUHI
+- **12.** Drivers del SUHI: qué lo explica, qué lo causa
+  - 12.1. Drivers del SUHI (build_drivers.py)
+  - 12.2. Drivers de cobertura: qué cambios del territorio acompañan al SUHI
+  - 12.3. Índices derivados: causa, estado y explicación
+  - 12.4. Por qué sube o baja el SUHI: descomposición en sus dos términos
+  - 12.5. ¿Qué calienta estas zonas: el clima o el uso del suelo?
+  - 12.6. La estación del muestreo como driver: ¿un año con más escenas secas sale más caliente?
+  - 12.7. Cuánto desplaza a cada año la composición mensual de sus escenas
+- **13.** Descarga de productos (sin Google Drive)
+- **14.** Consideraciones amazónicas adicionales
+- **15.** Alcance: productos generados y exclusiones
+- **16.** Caso piloto: Iquitos
+- **17.** Referencias
+
+---
+
 ## 1. Contexto, definición y objetivos
 
 ### 1.1. El vacío de conocimiento amazónico
@@ -84,15 +164,15 @@ numerador/referencia/estadístico/sensor proviene.
    de la superficie impermeable y la LST del bosque de referencia. Un SUHI que
    sube puede significar que la ciudad se calienta *o* que el bosque se enfría, y
    son diagnósticos opuestos con respuestas de política opuestas, así que se
-   analizan por separado (§11.8). Para cada término se contrastan dos familias de
+   analizan por separado (§12.4). Para cada término se contrastan dos familias de
    variables: las del **territorio** —pérdida de bosque, conversión de cobertura,
-   expansión impermeable, reparto de coberturas (§11.6, §11.7)— y las
+   expansión impermeable, reparto de coberturas (§12.2, §12.3)— y las
    **atmosféricas y de medida** —temperatura y humedad del aire, radiación
-   recibida, nubosidad, agua precipitable (§11.3, §11.8)—. El objetivo es de
+   recibida, nubosidad, agua precipitable (§11.2, §12.4)—. El objetivo es de
    **atribución estadística, no causal**: establecer qué variable presenta la
    asociación más fuerte con la variación interanual, separando la transformación
    urbana de la variabilidad térmica del entorno natural y del error de la propia
-   medida (§11.2).
+   medida (§12.1).
 6. Generar productos replicables y auditables, con trazabilidad completa de
    escenas y criterios de calidad explícitos (§7).
 
@@ -160,7 +240,7 @@ referencia natural no es homologable con el bosque húmedo (§4.4) y su SUHI no 
 compara directamente sin análisis de sensibilidad. \** Referencia comparativa
 andina, fuera del promedio amazónico. La cota es la **elevación mediana del
 AOI** que calcula el propio pipeline y que gobierna los umbrales corregidos por
-altitud (§7.6): 2 444 m según `reporte_calidad.json`. Versiones anteriores de
+altitud (§7.9): 2 444 m según `reporte_calidad.json`. Versiones anteriores de
 este documento citaban ~2 335 m, cifra sin origen trazable en el proyecto. \*** Cifras provisionales de la
 aglomeración urbana contigua del Censo 2017; deben reemplazarse por los
 resultados por ciudad del **Censo Nacional 2025**
@@ -183,7 +263,7 @@ en la nube elimina ese almacenamiento, acelera la ejecución y mantiene un únic
 entorno reproducible (la cadena completa queda definida en código versionado
 contra colecciones GEE identificadas por su ID y versión). El costo asumido es
 la exclusión de los productos que dependen de librerías de aprendizaje
-automático inexistentes en GEE, que se declaran fuera de alcance (§14).
+automático inexistentes en GEE, que se declaran fuera de alcance (§15).
 
 ### 3.2. Fuentes y su procesamiento en GEE
 
@@ -200,7 +280,7 @@ Se procesan todos los sensores operativos dentro del catálogo GEE:
 Capas auxiliares: **MapBiomas Perú Colección 4** (máscaras históricas, §9),
 **Copernicus DEM GLO-30** (banda altitudinal y pendiente de la referencia),
 GHSL/OSM/INEI como validación de la huella urbana. Para el contexto
-meteorológico de cada escena (§11.3) se añaden **ERA5-Land horario**
+meteorológico de cada escena (§11.2) se añaden **ERA5-Land horario**
 (`ECMWF/ERA5_LAND/HOURLY`, ~11 km), **ERA5 single levels horario**
 (`ECMWF/ERA5/HOURLY`, ~28 km, columna atmosférica) y **CHIRPS v2.0 diario**
 (`UCSB-CHG/CHIRPS/DAILY`, ~5.5 km).
@@ -246,8 +326,8 @@ térmica diaria. AOI ampliado a buffer de 20 km (a 1 km de píxel, un anillo de
 
 Compuesto anual: mediana temporal de las 9 bandas de probabilidad +
 `label_median` por argmax (más estable que la clasificación instantánea). Las
-máscaras se construyen en GEE con los umbrales registrados en el
-`manifest_delimitacion.json`:
+máscaras se construyen en GEE con los umbrales siguientes, cuyo estado
+de validación se declara en cada caso:
 
 Las nueve bandas de Dynamic World son **probabilidades de pertenencia a cada
 clase** (0–1) para cada píxel, no coberturas fraccionales. Por tanto un corte como
@@ -426,7 +506,8 @@ ECOSTRESS/ASTER, §10) el numerador es el **panel impermeable** = unión de los
    internos; las coberturas internas se conservan como clases aparte.
 5. **`urbano_max` y `AOI_fijo`:** unión temporal + envolvente con buffer
    natural; si hay grandes ríos o relieve fuerte, el AOI se ajusta como polígono
-   y queda registrado en `manifest_delimitacion.json`.
+   y queda registrado en el GeoPackage `aoi_fijo.gpkg` de la ciudad, que es la
+   fuente única del AOI para todo el pipeline.
 6. **Dominio natural candidato:** dentro del anillo de referencia, excluyendo
    `urbano_max`, un buffer de transición de 500 m–1 km, agua permanente, riberas
    mixtas, zonas inundables, agricultura, pastos, minería, deforestación
@@ -537,7 +618,7 @@ por la que Chachapoyas se excluye del promedio amazónico (§2): miden contraste
 frente a biomas distintos. Se reportan con su bandera y su rango de sensibilidad.
 
 **El control de plausibilidad física también depende del bioma.** El guardarraíl
-`SUHI_A > 0` (§7.4) se apoya en que el contraste urbano-natural es netamente
+`SUHI_A > 0` (§7.5) se apoya en que el contraste urbano-natural es netamente
 positivo, lo cual es cierto en bosque húmedo —donde ronda 5–8 °C— pero **no en
 valle seco**, donde el valor real está cerca de cero y el ruido interanual lo cruza
 sin que eso signifique contaminación. Aplicarlo sin distinguir el bioma contradice
@@ -644,7 +725,7 @@ Tres matices que deben declararse al comparar productos entre sí:
    vacía. No es la misma población de píxeles a 10 m que a 1 km.
 3. **LST de referencia distinta por producto:** cada sensor y periodo tiene su
    propio valor de `ref_forest_median_C` (p. ej. Iquitos: 33.1 °C en la serie DW
-   2016–2025, 32.5 °C en la serie MapBiomas 1985–2024, 23.1 °C en el producto
+   2016–2025, 32.5 °C en la serie MapBiomas 1985–2025, 23.1 °C en el producto
    nocturno ECOSTRESS). Es esperable —distinta hora, ventana y resolución— pero
    obliga a reportar el valor de referencia junto a cada SUHI.
 
@@ -859,7 +940,9 @@ excedidos depende de cuántos días hubo cielo despejado, que cambia entre años
 entre ciudades; la fracción normaliza por observaciones válidas. Los umbrales son
 de superficie y **no deben leerse como temperatura del aire**.
 
-Resultados 2016–2024 (12 ciudades amazónicas homologables, medianas): exceso
+Resultados **2016–2024** (12 ciudades amazónicas homologables, medianas; esta
+es la ventana con la que se calculó el producto de exposición, pendiente de
+extender a 2025): exceso
 diurno impermeable−bosque **+3.4 °C**, exceso nocturno **+0.4 °C**, fracción de
 días con LST ≥ 35 °C de **0.114 sobre impermeable frente a 0.007 sobre bosque**
 —un factor 16—. Los extremos son Pucallpa (0.434 vs 0.009) y Tarapoto (0.378 vs
@@ -1045,10 +1128,10 @@ y viceversa).
 | Landsat 5–9 | su footprint no intersecta el AOI (`filterBounds` sobre el polígono, nunca path/row fijo) | evita perder escenas del solape orbital |
 | Sentinel-2 | `CLOUDY_PIXEL_PERCENTAGE ≥ 35 %` | umbral más flexible por la revisita de 5 días |
 | MODIS/VIIRS | *(no hay filtro de escena)* — imagen diaria global; todo el control es por píxel (QC) | el compuesto anual con QC absorbe los días nubosos |
-| ECOSTRESS | hora de paso fuera de la **noche profunda** (22–05 h local); o **mediana de escena** fuera del rango físico nocturno (20–24 °C en selva baja, **ajustado por altitud**, §7.6) = bruma no detectada por la máscara de nube; o **cobertura del núcleo urbano < 85 %** (una escena que solo roza la ciudad da SUHI no representativo, hasta −2.7 °C) | §10.3 |
+| ECOSTRESS | hora de paso fuera de la **noche profunda** (22–05 h local); o **mediana de escena** fuera del rango físico nocturno (20–24 °C en selva baja, **ajustado por altitud**, §7.9) = bruma no detectada por la máscara de nube; o **cobertura del núcleo urbano < 85 %** (una escena que solo roza la ciudad da SUHI no representativo, hasta −2.7 °C) | §10.3 |
 | ASTER | nubosidad de metadato ≥ 20 %; y por píxel el modo de nube físico (§10.4) | archivo discontinuo; QA insuficiente por sí solo |
 
-### 7.1bis. Cribado físico por escena (día) — el control que el QA por píxel no da
+### 7.2. Cribado físico por escena (día) — el control que el QA por píxel no da
 
 El enmascarado por píxel detecta la nube densa, pero **no la nube fina ni la
 bruma**: el píxel conserva un valor aparentemente válido, varios grados por
@@ -1063,7 +1146,7 @@ componer**, en vez de juzgar el año a posteriori. Trasladada a la fase diurna
 
 | Criterio | Umbral (tierra baja) | Qué detecta |
 |---|---|---|
-| **Mediana de escena** sobre el AOI | fuera de 27–45 °C, **ajustada por altitud** (§7.6) | criterio primario: tanto el velo como la nube parcial deprimen la temperatura |
+| **Mediana de escena** sobre el AOI | fuera de 27–45 °C, **ajustada por altitud** (§7.9) | criterio primario: tanto el velo como la nube parcial deprimen la temperatura |
 | **Contraste** (p95 − p05) | fuera de 4–20 °C | secundario: distingue el tipo de contaminación |
 | Cobertura del AOI para aplicar el contraste | ≥ 50 % | evita falsos positivos (ver abajo) |
 
@@ -1146,7 +1229,7 @@ verificado, una corrida con 429 dejó 21 años de Iquitos sin dato, y hubo que
 restaurar desde respaldo. El fallo de la plataforma es inevitable y aceptable; que
 destruya trabajo válido, no.
 
-### 7.2. Nivel píxel — cuándo un píxel NO entra al compuesto
+### 7.3. Nivel píxel — cuándo un píxel NO entra al compuesto
 
 **Landsat — QA_PIXEL (bitmask):** se descartan los píxeles con cualquiera de
 estos bits activos —el bit de cirros solo existe operativamente en L8/9— **y
@@ -1184,11 +1267,11 @@ de visión extremo). LST fuera del rango físico (−5, 70) °C → descartada.
 
 **ASTER:** máscara de nube en dos modos — `qa0` (solo QA=0, limpio pero deja
 22–40 % del AOI) o `fisico` (**recomendado**: piso de LST nocturna ≥ 18 °C en
-selva baja, **ajustado por altitud** (§7.6) + descarte de clases QA de nube),
+selva baja, **ajustado por altitud** (§7.9) + descarte de clases QA de nube),
 porque AST_08 no viene libre de nubes y las nubes finas frías (~11 °C sobre
 bosque nocturno) inflan el SUHI vía la referencia (§10.4).
 
-### 7.3. Nivel compuesto anual — mínimos de muestra
+### 7.4. Nivel compuesto anual — mínimos de muestra
 
 - Compuesto Landsat anual: mínimo **3 escenas útiles** en el año y ≥ 2
   observaciones válidas por píxel; la banda `count` se exporta siempre para
@@ -1200,7 +1283,7 @@ bosque nocturno) inflan el SUHI vía la referencia (§10.4).
   compuestas por mediana de **anomalías por noche** (ECOSTRESS) o mediana
   climatológica multianual (ASTER).
 
-### 7.4. Nivel resultado final — cuándo un año NO se reporta
+### 7.5. Nivel resultado final — cuándo un año NO se reporta
 
 Cascada de decisión por año y ciudad (la bandera queda en
 `reporte_calidad.json`):
@@ -1215,7 +1298,7 @@ Cascada de decisión por año y ciudad (la bandera queda en
 | 6 | cobertura ≥ 90 % en ambas | `publicable` | único nivel usado para difusión y tendencias |
 
 **El nivel diagnóstico `cobertura_baja_limpio` y por qué existe.** Al activar el
-cribado por escena (§7.1bis) la cobertura baja de forma sistemática, y años cuyo
+cribado por escena (§7.2) la cobertura baja de forma sistemática, y años cuyo
 *valor mejoró* quedaban descartados junto a años cuyo dato sencillamente no
 existe. No es lo mismo: Iquitos 1991 pasó de un SUHI contaminado de 2,53 °C a
 **4,89 °C** —coherente con sus vecinos (1989: 6,36 · 1993: 5,01 · 1994: 5,36)—
@@ -1248,7 +1331,7 @@ más cálido, o nube fina no detectada que rebaja la LST— **sesgan la SUHI hac
 la subestimación**; un compuesto con la zona urbana muy perforada no es fiable
 aunque tenga muchos píxeles válidos en términos absolutos.
 
-### 7.5. Trazabilidad del reporte
+### 7.6. Trazabilidad del reporte
 
 Por cada año y ciudad el reporte documenta:
 
@@ -1298,7 +1381,7 @@ Por cada año y ciudad el reporte documenta:
 Formatos: `reporte_calidad.json`, `resumen_anual.csv`, `inventario_escenas.csv`,
 `REPORTE.md`.
 
-### 7.5bis. Composición temporal del compuesto anual: qué días y meses lo forman
+### 7.7. Composición temporal del compuesto anual: qué días y meses lo forman
 
 El compuesto anual de LST no se construye con "el año", sino con las escenas
 concretas que sobrevivieron a la cascada de filtros, y esas escenas caen en días y
@@ -1332,7 +1415,7 @@ ciudades y 6 647 escenas:
 
 **La composición estacional del muestreo es estable en 14 de 15 ciudades.** Es un
 resultado negativo, y es exactamente el que hacía falta: descarta en buena medida
-que la tendencia de LST observada en §11.8 —incluido el calentamiento del bosque
+que la tendencia de LST observada en §12.4 —incluido el calentamiento del bosque
 de referencia— sea un artefacto de que el muestreo se haya ido corriendo hacia los
 meses secos. Yurimaguas queda marcada, y su serie debe leerse con esa advertencia.
 
@@ -1340,11 +1423,11 @@ Implementado en `build_serie_anual_escenas.py`. Salidas:
 `<ciudad>/serie_anual_escenas.csv`, `<ciudad>/serie_anual_escenas.json` (con la
 deriva y un aviso explícito si es significativa),
 `serie_anual_escenas_multiciudad.csv` y `serie_anual_escenas_FUENTES.json` con
-sello de procedencia (§11.7).
+sello de procedencia (§12.3).
 
-### 7.5ter. Hora de adquisición: los cinco sensores, en hora de Perú
+### 7.8. Hora de adquisición: los cinco sensores, en hora de Perú
 
-§7.5bis registra **qué días** componen el año en Landsat. Esta sección lo extiende
+§7.7 registra **qué días** componen el año en Landsat. Esta sección lo extiende
 a los cinco sensores y añade la **hora**, que en un análisis térmico no es un
 metadato sino la variable que decide en qué punto de la curva diurna se mide la
 superficie: dos observaciones del mismo día a las 10:00 y a las 13:00 no son
@@ -1399,9 +1482,9 @@ por encima remite al fichero largo, porque MODIS y VIIRS tienen cientos)—;
 `adquisiciones_multisensor.csv` con **una fila por adquisición** (386 735 en
 total) para auditar cualquier valor; `horas_adquisicion_multiciudad.csv` y
 `horas_adquisicion_FUENTES.json` con la conversión documentada y sello de
-procedencia (§11.7).
+procedencia (§12.3).
 
-### 7.6. Corrección por altitud de los umbrales físicos (día y noche)
+### 7.9. Corrección por altitud de los umbrales físicos (día y noche)
 
 Todo umbral de LST absoluta usado como criterio de contaminación está calibrado
 para **tierra baja amazónica** (~150 m) y debe corregirse por el **gradiente
@@ -1411,7 +1494,7 @@ desplazamiento a los tres umbrales:
 
 | Umbral | Base (tierra baja) | Ajuste | Piso duro |
 |---|---|---|---|
-| Referencia de bosque diurna (§7.4) | 27 °C | −6,5 °C/km sobre 150 m | 12 °C |
+| Referencia de bosque diurna (§7.5) | 27 °C | −6,5 °C/km sobre 150 m | 12 °C |
 | Piso de nube nocturno ASTER | 18 °C | ídem | 0 °C |
 | Rango de mediana de escena nocturna | 18–28 °C (ASTER) / 20–24 °C (ECOSTRESS) | ídem (se desplaza, conserva el ancho) | 0 °C |
 
@@ -2062,7 +2145,7 @@ filtro. Descarga: `run_{ecostress,aster}_lpdaac.py --day` (filtro
 `DataGranule.DayNightFlag = Day` del UMM-G).
 
 **Criterios del inventario** (`build_inventario_diurno_lpdaac.py`). Réplica de los
-del producto nocturno, con los umbrales **diurnos** que ya define §7.1bis y
+del producto nocturno, con los umbrales **diurnos** que ya define §7.2 y
 ajustados por altitud de la ciudad:
 
 - `excluida / cobertura_clara_baja` — menos de 5 000 píxeles claros en el AOI.
@@ -2133,7 +2216,7 @@ Reglas que se derivan:
 4. Las ciudades donde una fase no alcanza muestra mínima se declaran como tales,
    en vez de rellenar el hueco con el sensor grueso (§10.7).
 
-## 11. Contextualización climática y drivers
+## 11. Contextualización climática y meteorológica
 
 ### 11.1. Eventos climáticos / naturales
 
@@ -2180,37 +2263,7 @@ calienta el bosque de forma detectable pero **no modula la SUHI**, que resulta
 robusta a la variabilidad climática interanual. Salidas: `enso_stats.json`,
 `fig7_enso.png`.
 
-### 11.2. Drivers del SUHI (`build_drivers.py`)
-
-Objetivo: identificar qué variable está directamente relacionada con el aumento
-anual del SUHI, separando **urbanización** (expansión impermeable) de **clima**
-(temperatura del bosque). Variables por año: `area_imperm_ha` (proxy de
-expansión), `ref_bosque_LST` (proxy climático), `anio`. Respuesta =
-`SUHI_A_expansion`.
-
-1. **Por ciudad** — Spearman de SUHI frente a cada driver; Mann-Kendall del área
-   impermeable y del SUHI vs año.
-2. **Global** — anomalías por ciudad (elimina niveles) + **regresión múltiple
-   estandarizada** `SUHI ~ area_impermeable + LST_bosque` (β comparables) y
-   correlaciones simples, para atribuir la variación a expansión vs clima.
-
-**Qué establece y qué no establece este análisis.** Una regresión sobre datos
-observacionales dice "cuando aumenta X, Y tiende a aumentar"; **no** demuestra que
-X cause Y. El objetivo declarado es, por tanto, determinar **qué variable presenta
-la asociación estadística más fuerte con la variación interanual del SUHI**,
-separando la expansión urbana de la variabilidad térmica del entorno natural. No
-se afirma causalidad: no hay asignación aleatoria, ni control de confusores no
-observados, ni diseño cuasi-experimental que la sustente.
-
-Con esa lectura, la expectativa —coherente con §11.1— es que el área impermeable
-muestre la asociación dominante (β del área >> β del bosque). Si se cumple, la
-formulación correcta es "la expansión impermeable es el factor **asociado** de
-forma más fuerte al aumento del SUHI", y el mecanismo físico que lo haría
-plausible (sellado del suelo, pérdida de evapotranspiración, mayor inercia
-térmica) se cita como interpretación, no como demostración. Salidas:
-`drivers_stats.json`, `fig9_drivers.png`.
-
-### 11.3. Contexto meteorológico de las escenas — planteamiento y fuentes
+### 11.2. Contexto meteorológico de las escenas — planteamiento y fuentes
 
 Cuando la SUHI de un año baja en la serie 1985–2025, hay que poder distinguir si
 es una señal real de la ciudad o un artefacto de las condiciones en que se
@@ -2271,7 +2324,7 @@ variables de superficie y suelo (T2m, punto de rocío, humedad del suelo,
 temperatura de piel, viento, lluvia horaria). Lo que **no** tiene es la columna
 atmosférica. ERA5 single levels la aporta, a costa de una malla más gruesa que
 para un AOI de ~40 km equivale a una o dos celdas — aceptable porque el propósito
-declarado es describir la situación sinóptica, no el microclima urbano (§11.4,
+declarado es describir la situación sinóptica, no el microclima urbano (§11.3,
 limitación 1). Está en el catálogo de Earth Engine, así que no rompe el principio
 de §3.1: no hace falta el CDS API ni una descarga fuera de GEE.
 
@@ -2280,7 +2333,7 @@ Aporta cuatro cosas que el diagnóstico no tenía:
 1. **Nubosidad independiente de la escena.** La nubosidad usada hasta ahora es
    `CLOUD_COVER` del metadato Landsat, y es **circular**: la propia nube decide
    qué píxeles sobreviven al enmascarado, de modo que correlaciona con la SUHI a
-   través de un artefacto de muestreo (§11.5). Además es un estadístico de la
+   través de un artefacto de muestreo (§11.4). Además es un estadístico de la
    **escena completa** (~185 km), no del AOI. Medido sobre 150 escenas de
    Yurimaguas, la nubosidad ERA5 sobre el AOI y el `CLOUD_COVER` de la escena
    apenas se parecen (ρ = +0.11): **no están midiendo lo mismo**. La de ERA5 no
@@ -2297,7 +2350,7 @@ Aporta cuatro cosas que el diagnóstico no tenía:
    modulando el contraste urbano–bosque.
 4. **Agua precipitable** (`tcwv`): además de variable explicativa, gobierna el
    error de la corrección atmosférica de la LST Landsat, así que es también una
-   variable de control de calidad (§7.2).
+   variable de control de calidad (§7.3).
 
 *Validación previa del CMF* (150 escenas de Yurimaguas, antes de adoptarlo): se
 mueve en 0.35–1.00 sin ningún valor fuera de \[0,1\], baja con la nubosidad total
@@ -2319,7 +2372,7 @@ es escasa.
 
 **Nubosidad y hora del paso — metadatos Landsat.** `CLOUD_COVER`,
 `CLOUD_COVER_LAND` y `system:time_start` de `LANDSAT/L{T05,E07,C08,C09}/C02/T1_L2`
-(USGS). Ya estaban recogidos en `<ciudad>/inventario_escenas.csv` (§7.5); este
+(USGS). Ya estaban recogidos en `<ciudad>/inventario_escenas.csv` (§7.6); este
 análisis no los vuelve a pedir.
 
 **Lo que NO se pudo usar, y por qué.**
@@ -2334,7 +2387,7 @@ análisis no los vuelve a pedir.
   Además **la serie SUHI anual es exclusivamente Landsat** (§8.1), así que el
   diagnóstico se hace sobre el sensor que realmente produce el valor.
 
-### 11.4. Extracción, agregación y contraste estadístico
+### 11.3. Extracción, agregación y contraste estadístico
 
 Para cada escena, con `t` = instante del paso (UTC) y el punto = centroide del AOI:
 
@@ -2365,7 +2418,7 @@ Para cada escena, con `t` = instante del paso (UTC) y el punto = centroide del A
 sus escenas (no la media: es robusta a una escena atípica), más
 `frac_escenas_lluvia24h` = fracción de escenas del año tomadas con ≥1 mm de
 lluvia en las 24 h previas. Solo entran años con `flag_calidad = publicable`
-(§7.4).
+(§7.5).
 
 **Contraste estadístico.** Las ciudades tienen niveles de SUHI muy distintos (de
 ~0 °C en Jaén a ~8.7 °C en Pucallpa), así que agruparlas en crudo mezclaría
@@ -2421,7 +2474,7 @@ python analiza_meteo_suhi.py
 python fig_ppt_suhi_eventos.py
 ```
 
-### 11.5. Resultados: qué explica las caídas de la SUHI
+### 11.4. Resultados: qué explica las caídas de la SUHI
 
 Base: **6 647 escenas Landsat** de las 15 ciudades, agregadas a **488 pares
 ciudad-año** con SUHI publicable.
@@ -2449,9 +2502,9 @@ Correlación de Spearman entre la anomalía de SUHI y la anomalía de cada varia
 | **Agua precipitable (control de medida)** | −0.018 | 0.697 | *control* | — | **no** |
 
 **Los diez primeros son los indicadores validados** —significativos y con el
-signo que predice la física de §11.3— y son los que se llevan al gráfico.
+signo que predice la física de §11.2— y son los que se llevan al gráfico.
 
-**La cuestión de la nubosidad queda resuelta, y era un artefacto.** §11.3 planteó
+**La cuestión de la nubosidad queda resuelta, y era un artefacto.** §11.2 planteó
 que el signo contrario de la nubosidad podía venir de que la medida usada era
 **circular**: el `CLOUD_COVER` del metadato Landsat describe la escena completa
 (~185 km) y es la propia nube la que decide qué píxeles sobreviven al
@@ -2465,7 +2518,7 @@ independiente. El resultado es inequívoco:
 | Nubosidad **baja** ERA5 sobre el AOI | **−0.242** | ✓ | validada (p = 6.0 × 10⁻⁸) |
 
 Medida sin circularidad, la nubosidad correlaciona **negativamente** con la SUHI,
-tal como predice la física de §11.3, y lo hace **con más fuerza la nube baja** —que
+tal como predice la física de §11.2, y lo hace **con más fuerza la nube baja** —que
 es justamente la que bloquea al Landsat— que la total. El signo positivo del
 metadato era, en efecto, un artefacto de muestreo. Se recuperan así dos
 indicadores que estaban perdidos.
@@ -2482,7 +2535,7 @@ indicadores que estaban perdidos.
    radiación absoluta — dos formas distintas de medir lo mismo que concuerdan.
 3. **El agua precipitable NO correlaciona** (ρ = −0.018, p = 0.70). Es un buen
    resultado, no un resultado nulo decepcionante: entró como **variable de control
-   de medida** (§11.8), y que no muestre relación con la SUHI indica que el sesgo
+   de medida** (§12.4), y que no muestre relación con la SUHI indica que el sesgo
    de la corrección atmosférica **no se está filtrando al contraste**, algo
    esperable porque afecta a los dos términos de la resta y se cancela en buena
    parte. Si hubiera salido significativa, habría obligado a revisar la magnitud
@@ -2506,7 +2559,7 @@ Tres lecturas de esta tabla:
    más nubes en la escena van con *más* SUHI, no menos. La explicación más
    probable es el sesgo de enmascarado —en una escena nublada solo sobreviven los
    huecos despejados, que son los más soleados y calientes—, el mismo efecto que
-   §11.4 declara como limitación 5. **Por eso se excluye del diagnóstico:** usarla
+   §11.3 declara como limitación 5. **Por eso se excluye del diagnóstico:** usarla
    sería confundir un artefacto de muestreo con un mecanismo físico.
 3. **Los tamaños de efecto son moderados** (ρ máximo 0.35). La meteorología del
    día del paso modula la SUHI, pero no la determina: queda mucha varianza que
@@ -2548,9 +2601,48 @@ enfriamiento** (0 = blanco, el máximo = azul oscuro). Un año bajo con la casil
 `publicable`: los de menor calidad (círculo hueco en la serie) no tienen
 diagnóstico porque no entran en el cálculo de percentiles.
 
-### 11.6. Drivers de cobertura: qué cambios del territorio acompañan al SUHI
+## 12. Drivers del SUHI: qué lo explica, qué lo causa
 
-§11.2 mide dos variables —área impermeable y LST del bosque de referencia— y
+Este capítulo reúne el análisis de atribución. Va de lo más directo a lo más
+estructural: qué variable acompaña al SUHI año a año (§12.1), cómo cambia la
+cobertura del suelo que lo produce (§12.2), qué índices resumen esa
+transformación (§12.3), cuál de los dos términos de la resta se mueve (§12.4) y,
+finalmente, si lo que calienta es el clima o el uso del suelo (§12.5). En todo el
+capítulo se habla de **asociación, no de causalidad**.
+
+### 12.1. Drivers del SUHI (`build_drivers.py`)
+
+Objetivo: identificar qué variable está directamente relacionada con el aumento
+anual del SUHI, separando **urbanización** (expansión impermeable) de **clima**
+(temperatura del bosque). Variables por año: `area_imperm_ha` (proxy de
+expansión), `ref_bosque_LST` (proxy climático), `anio`. Respuesta =
+`SUHI_A_expansion`.
+
+1. **Por ciudad** — Spearman de SUHI frente a cada driver; Mann-Kendall del área
+   impermeable y del SUHI vs año.
+2. **Global** — anomalías por ciudad (elimina niveles) + **regresión múltiple
+   estandarizada** `SUHI ~ area_impermeable + LST_bosque` (β comparables) y
+   correlaciones simples, para atribuir la variación a expansión vs clima.
+
+**Qué establece y qué no establece este análisis.** Una regresión sobre datos
+observacionales dice "cuando aumenta X, Y tiende a aumentar"; **no** demuestra que
+X cause Y. El objetivo declarado es, por tanto, determinar **qué variable presenta
+la asociación estadística más fuerte con la variación interanual del SUHI**,
+separando la expansión urbana de la variabilidad térmica del entorno natural. No
+se afirma causalidad: no hay asignación aleatoria, ni control de confusores no
+observados, ni diseño cuasi-experimental que la sustente.
+
+Con esa lectura, la expectativa —coherente con §11.1— es que el área impermeable
+muestre la asociación dominante (β del área >> β del bosque). Si se cumple, la
+formulación correcta es "la expansión impermeable es el factor **asociado** de
+forma más fuerte al aumento del SUHI", y el mecanismo físico que lo haría
+plausible (sellado del suelo, pérdida de evapotranspiración, mayor inercia
+térmica) se cita como interpretación, no como demostración. Salidas:
+`drivers_stats.json`, `fig9_drivers.png`.
+
+### 12.2. Drivers de cobertura: qué cambios del territorio acompañan al SUHI
+
+§12.1 mide dos variables —área impermeable y LST del bosque de referencia— y
 separa así urbanización de clima. Falta la dimensión intermedia: **qué le pasa a
 la cobertura del suelo**. Una ciudad amazónica no se expande sobre un territorio
 quieto; pierde bosque, lo convierte a mosaico agropecuario y solo una parte de esa
@@ -2588,12 +2680,12 @@ MapBiomas (1985–2025), la diurna Dynamic World (2016–2025) y la nocturna MOD
 (2000–2025, `suhi_night`). Se usa **Spearman** sobre años publicables, y una
 variable se considera **utilizable** solo si es significativa (p < 0.05) **y** su
 signo coincide con el esperado por la física —más bosque enfría; más impermeable,
-más suelo desnudo y más conversión calientan—, el mismo criterio de §11.3 que
+más suelo desnudo y más conversión calientan—, el mismo criterio de §11.2 que
 evita dar por buena una correlación que apunte al revés.
 
 **Tres advertencias que acompañan siempre al resultado:**
 
-1. **Asociación, no causalidad** (§11.2). No hay asignación aleatoria ni control
+1. **Asociación, no causalidad** (§12.1). No hay asignación aleatoria ni control
    de confusores.
 2. **Colinealidad.** Pérdida de bosque, expansión impermeable y tiempo avanzan
    juntos: sus correlaciones no son efectos independientes y no deben sumarse
@@ -2609,9 +2701,9 @@ reportes** —MapBiomas y Dynamic World— con la serie diurna que corresponde a
 uno y la nocturna en ambos. Consolidado:
 `drivers_cobertura_multiciudad.csv`.
 
-### 11.7. Índices derivados: causa, estado y explicación
+### 12.3. Índices derivados: causa, estado y explicación
 
-Las variables de §11.6 están en hectáreas, y una hectárea no es comparable entre
+Las variables de §12.2 están en hectáreas, y una hectárea no es comparable entre
 ciudades de tamaño distinto ni dice por sí sola qué proceso hay detrás. Estos
 **índices** las normalizan, y cada uno responde a una pregunta explícita.
 
@@ -2647,7 +2739,7 @@ disponga de población anual comparable por ciudad se reporta **la tasa sola**, 
 el cociente, para no publicar un ODS a medio calcular.
 
 Los seis índices se contrastan con las tres series de SUHI sin mezclarlas (§9.1) y
-bajo el mismo criterio de §11.6: **asociación y no causalidad**, significación
+bajo el mismo criterio de §12.2: **asociación y no causalidad**, significación
 p < 0.05 **y** signo coincidente con el esperado, y el *n* siempre junto a ρ.
 
 **Reproducibilidad.** Implementado en `build_indices_suhi.py`, que parte de
@@ -2660,7 +2752,7 @@ derivado se guarda con lo necesario para rehacerlo y verificarlo:
 | `<ciudad>/indices_suhi.json` | Correlaciones por serie de SUHI, con ρ, p, n, signo esperado y veredicto |
 | `indices_suhi_multiciudad.csv` | Las 15 ciudades juntas |
 | `indices_suhi_FUENTES.json` | Fórmula, unidad, familia e insumos de cada índice, más el **sello de procedencia** |
-| `drivers_cobertura_FUENTES.json` | Ídem para las variables de §11.6 |
+| `drivers_cobertura_FUENTES.json` | Ídem para las variables de §12.2 |
 
 El **sello de procedencia** (`procedencia.py`) acompaña a cada producto derivado
 con: commit y rama de git, si el árbol de trabajo estaba limpio —si no lo estaba
@@ -2674,7 +2766,7 @@ Ambas secciones se incrustan en **los dos reportes** de cada ciudad —MapBiomas
 Dynamic World— con la serie diurna que corresponde a cada uno y la nocturna en los
 dos.
 
-### 11.8. Por qué sube o baja el SUHI: descomposición en sus dos términos
+### 12.4. Por qué sube o baja el SUHI: descomposición en sus dos términos
 
 El SUHI es una **resta**: `SUHI = LST_impermeable − LST_bosque_referencia`.
 Tratarlo solo como un número agregado esconde que puede subir por dos motivos
@@ -2730,14 +2822,14 @@ que la explicarían y que este protocolo aún no separa:
 
 1. **Degradación real de la superficie**: el bosque de referencia se fragmenta,
    pierde humedad de suelo y sufre efecto de borde a medida que la matriz agrícola
-   avanza (§11.6 mide esas variables y permite contrastarlo).
+   avanza (§12.2 mide esas variables y permite contrastarlo).
 2. **Sesgo de muestreo por nubes**: el filtro de calidad retiene los días
    despejados, y si la frecuencia de días despejados —y por tanto secos— aumenta
    con el tiempo, la LST media anual sube sin que el clima cambie. **Contrastado
-   en §7.5bis y en buena medida descartado**: la fracción de escenas en estación
+   en §7.7 y en buena medida descartado**: la fracción de escenas en estación
    seca solo deriva de forma significativa en **1 de las 15** ciudades
    (Yurimaguas) y el día juliano mediano en **ninguna**. El sesgo de muestreo
-   sigue existiendo como limitación (§11.4), pero no está *aumentando* con el
+   sigue existiendo como limitación (§11.3), pero no está *aumentando* con el
    tiempo, así que no explica una tendencia.
 3. **LST no es temperatura del aire**: la superficie responde con mucha más
    amplitud que el aire a cambios de humedad del suelo y de evapotranspiración, de
@@ -2756,7 +2848,7 @@ climática.
 | Familia | Mecanismo |
 |---|---|
 | **Forzamiento atmosférico** | Aire más cálido y seco (T2m, VPD) y más radiación recibida suben la LST del dosel; lluvia reciente, suelo húmedo y nubosidad la bajan. En fase cálida del ENSO y en sequía amazónica el bosque entero se calienta (§11.1, verificado: ρ = +0.12, p = 0.009) |
-| **Cambio del propio bosque** | Fragmentación y efecto de borde: si la matriz agrícola se acerca, el bosque remanente se calienta sin que la ciudad haya cambiado. Se controla con las variables de §11.6 |
+| **Cambio del propio bosque** | Fragmentación y efecto de borde: si la matriz agrícola se acerca, el bosque remanente se calienta sin que la ciudad haya cambiado. Se controla con las variables de §12.2 |
 | **Medida** | Ver más abajo: la corrección atmosférica del térmico |
 
 #### Qué puede mover la LST de la superficie impermeable
@@ -2771,14 +2863,14 @@ climática.
 
 Distinguirlos importa: una tendencia en la LST puede venir de la superficie o del
 método con que se recupera. Lo que el estado del arte del proyecto sostiene
-(§16: Malakar et al. 2018; Sekertekin y Bonafoni 2020; Wan 2014; Hulley et al.
+(§17: Malakar et al. 2018; Sekertekin y Bonafoni 2020; Wan 2014; Hulley et al.
 2015; Zhou et al. 2019):
 
 1. **Vapor de agua en columna — el término dominante.** La recuperación de LST
    desde un canal térmico depende de la transmisividad atmosférica, gobernada por
    el agua precipitable. En atmósferas húmedas el error crece y la LST recuperada
    tiende a **subestimarse**. En la Amazonía, con TCWV típico de 40–50 kg/m²
-   (medido: §11.3), estamos en el extremo húmedo del rango donde estos algoritmos
+   (medido: §11.2), estamos en el extremo húmedo del rango donde estos algoritmos
    pierden precisión. Por eso el TCWV se incorpora como **variable de control de
    medida** y **sin signo esperado**: sube la LST real —aire húmedo y cálido— pero
    sesga a la baja la recuperada, y los dos efectos tiran en sentidos opuestos.
@@ -2790,7 +2882,7 @@ método con que se recupera. Lo que el estado del arte del proyecto sostiene
    incertidumbre estructural del SUHI, no ruido.
 3. **Aerosoles.** Humo de quema de biomasa —estacional y abundante en la
    Amazonía— y aerosol volcánico atenúan la señal. El filtro de nubes retira los
-   casos densos, pero el velo fino sobrevive; §7.1bis lo aborda por el contraste
+   casos densos, pero el velo fino sobrevive; §7.2 lo aborda por el contraste
    de escena.
 4. **Nube residual y cirro fino.** Es el modo de fallo dominante en esta región y
    el que motiva los controles físicos de §7.
@@ -2812,25 +2904,25 @@ las dos series paralelas: tendencia de Sen y Mann-Kendall de los tres valores
 (LST impermeable, LST bosque y SUHI), atribución de la tendencia del SUHI a cada
 término, y correlación de Spearman de **cada término por separado** contra las dos
 familias de drivers —atmosféricos y de superficie— con el mismo criterio de
-§11.6: significación y signo esperado. Los signos esperados aquí son sobre una
+§12.2: significación y signo esperado. Los signos esperados aquí son sobre una
 **LST**, no sobre el SUHI: aire cálido y seco y radiación alta suben la LST de
 cualquier superficie; lluvia, humedad de suelo y nube la bajan.
 
 Salidas por ciudad: `descomposicion_suhi.csv`, `descomposicion_suhi.json` y
 `fig_descomposicion_suhi.png` en los dos reportes; consolidado
 `descomposicion_suhi_multiciudad.csv` y `descomposicion_suhi_FUENTES.json` con
-sello de procedencia (§11.7).
+sello de procedencia (§12.3).
 
-### 11.9. ¿Qué calienta estas zonas: el clima o el uso del suelo?
+### 12.5. ¿Qué calienta estas zonas: el clima o el uso del suelo?
 
-§11.8 dejó la pregunta abierta: si **tanto el bosque de referencia como la
+§12.4 dejó la pregunta abierta: si **tanto el bosque de referencia como la
 superficie impermeable se calientan** en las 15 ciudades, ¿qué los calienta? Esta
 sección la responde con los datos del propio proyecto en vez de suponerlo.
 
 **La prueba.** Si el calentamiento fuera solo forzamiento atmosférico de gran
 escala, la LST del bosque debería subir al mismo ritmo que la **temperatura del
 aire** en el instante del paso. Ese dato existe: ERA5-Land a la hora exacta de
-cada escena (§11.3), agregado por año. El **exceso**
+cada escena (§11.2), agregado por año. El **exceso**
 
 `exceso = tendencia(LST) − tendencia(T_aire)`
 
@@ -2850,7 +2942,7 @@ cambiado.
 **99.6 %** de su calentamiento superficial lo explica el calentamiento del aire en
 esos mismos instantes, y el aire sube en **15 de 15** ciudades. El bosque de
 referencia se comporta como lo que el protocolo asume que es: un indicador pasivo
-del forzamiento regional. Esto **cierra en buena medida la hipótesis 1 de §11.8**
+del forzamiento regional. Esto **cierra en buena medida la hipótesis 1 de §12.4**
 —degradación de la referencia— como explicación general, aunque no la elimina en
 casos concretos (ver abajo).
 
@@ -2866,13 +2958,13 @@ observar, ordenados por lo que aporta cada uno:
 
 | Mecanismo | Qué hace | ¿Se observa aquí? |
 |---|---|---|
-| **Pérdida de evapotranspiración** | El dosel disipa buena parte de la radiación como calor latente; el asfalto y el techo no tienen esa vía y la convierten en calor sensible. Es el mecanismo dominante | Sí, indirectamente: RVC e ITC (§11.7) |
+| **Pérdida de evapotranspiración** | El dosel disipa buena parte de la radiación como calor latente; el asfalto y el techo no tienen esa vía y la convierten en calor sensible. Es el mecanismo dominante | Sí, indirectamente: RVC e ITC (§12.3) |
 | **Inercia térmica y almacenamiento** | Hormigón, asfalto y metal almacenan más calor y lo liberan de noche; sostiene la SUHI nocturna (§10) | Sí, vía el contraste día/noche |
 | **Albedo y materiales** | Un techo metálico o asfalto nuevo absorbe más que teja o superficie envejecida. En ciudades amazónicas el techo de calamina es dominante | Parcialmente: el albedo está en §6.2, pero no hay inventario de materiales |
-| **Densificación del sellado** | Más fracción impermeable por píxel: menos vegetación intersticial que enfríe | Sí: ISU y fracción impermeable (§11.6) |
+| **Densificación del sellado** | Más fracción impermeable por píxel: menos vegetación intersticial que enfríe | Sí: ISU y fracción impermeable (§12.2) |
 | **Geometría urbana** | Cañones urbanos atrapan radiación por reflexión múltiple y reducen la ventilación | **No**: exigiría altura de edificación, que no se mide aquí |
 | **Calor antropogénico** | Tráfico, aire acondicionado, industria | **No**: no observable desde satélite térmico |
-| **Sequedad del suelo urbano** | Suelo compactado y drenado retiene menos agua tras la lluvia | Parcialmente, vía la humedad de suelo de §11.3 |
+| **Sequedad del suelo urbano** | Suelo compactado y drenado retiene menos agua tras la lluvia | Parcialmente, vía la humedad de suelo de §11.2 |
 
 **Contraste entre ciudades** (n = 15, Spearman):
 
@@ -2887,7 +2979,7 @@ bosque no muestra exceso, las ciudades que **más deforestan sí lo muestran**. 
 decir, la degradación de la referencia existe como mecanismo, pero está
 concentrada donde hay transformación intensa y no es un fenómeno general. Es
 coherente con el forzamiento no-GHG por expansión agrícola que documenta la
-literatura amazónica (§16).
+literatura amazónica (§17).
 
 Las dos últimas filas conviene leerlas con cuidado: **no detectar relación con
 n = 15 ciudades no es evidencia de ausencia**. El poder estadístico de una
@@ -2901,7 +2993,7 @@ bastante por encima del calentamiento medio global del periodo. **No debe leerse
 como la tendencia climática de la región.** Es la temperatura del aire **en el
 instante del paso del satélite y en días despejados**, es decir, una muestra
 sesgada del clima por construcción: los días con nube quedan fuera del compuesto
-y también de esta agregación. §7.5bis verificó que esa muestra no deriva
+y también de esta agregación. §7.7 verificó que esa muestra no deriva
 estacionalmente, pero sigue siendo una muestra de cielo despejado a media mañana,
 no una climatología.
 
@@ -2916,9 +3008,145 @@ Implementado en `build_atribucion_calentamiento.py`. Salidas:
 `atribucion_calentamiento_multiciudad.csv` (una fila por ciudad),
 `atribucion_calentamiento.json` (contrastes entre ciudades) y
 `fig_atribucion_calentamiento.png`, que se incrusta en los dos reportes de cada
-ciudad; procedencia en `atribucion_calentamiento_FUENTES.json` (§11.7).
+ciudad; procedencia en `atribucion_calentamiento_FUENTES.json` (§12.3).
 
-## 12. Descarga de productos (sin Google Drive)
+### 12.6. La estación del muestreo como driver: ¿un año con más escenas secas sale más caliente?
+
+§7.7 comprobó que la composición estacional del muestreo **no deriva** a lo largo
+de la serie, y por tanto no explica una *tendencia*. Queda una pregunta distinta y
+también importante: ¿explica la **variación de un año al siguiente**?
+
+**Por qué en diferencias y no en niveles.** Comparar niveles mezcla las
+diferencias entre ciudades con la tendencia de largo plazo, y las dos empujan a la
+vez. Tomando la diferencia con el año anterior —misma ciudad, años consecutivos y
+ambos publicables— las dos desaparecen: la tendencia se cancela y el nivel de la
+ciudad también. Lo que queda es exactamente la pregunta. Base: **402 pares
+ciudad-año**.
+
+**Resultado, y va en contra de la intuición.** La fracción de escenas en estación
+seca correlaciona **negativamente** con las tres respuestas:
+
+| Δ driver | ΔSUHI | ΔLST impermeable | ΔLST bosque |
+|---|---:|---:|---:|
+| **Fracción en estación seca** | **−0.128** (p=0.010) | **−0.185** (p<0.001) | **−0.145** (p=0.004) |
+| **Día juliano mediano** | +0.147 (p=0.003) | **+0.249** (p<0.001) | **+0.239** (p<0.001) |
+| Radiación solar en el paso | **+0.196** (p<0.001) | **+0.287** (p<0.001) | **+0.223** (p<0.001) |
+| Temperatura del aire a 2 m | +0.170 (p<0.001) | **+0.298** (p<0.001) | **+0.261** (p<0.001) |
+| Altura de la capa límite | +0.135 (p=0.007) | +0.264 (p<0.001) | +0.246 (p<0.001) |
+| Agua precipitable | +0.132 (p=0.008) | +0.184 (p<0.001) | +0.151 (p=0.003) |
+
+**Un año con más escenas de estación seca sale más FRÍO que el anterior**, no más
+caliente. La explicación está en las otras dos filas y es de libro: en la Amazonía
+peruana —hemisferio sur— la estación seca de junio a septiembre coincide con el
+**mínimo anual de radiación solar**, no con el máximo. El día juliano mediano
+apunta en la dirección complementaria: los años cuyo muestreo se corre hacia el
+final del año (octubre–diciembre, alta radiación) salen **más calientes**. Y la
+radiación es, junto con la temperatura del aire, el driver más fuerte de los tres
+términos.
+
+Conviene decirlo explícitamente porque la intuición contraria es común: **«seco»
+no equivale a «caliente»**. Esa equivalencia vale en climas de verano seco, donde
+sequedad y máximo de radiación coinciden; en la Amazonía no, y usarla llevaría a
+corregir el muestreo en el sentido equivocado.
+
+**Qué implica para la serie.** El muestreo estacional **sí introduce ruido
+interanual** —de ahí que estas correlaciones sean significativas— pero **no
+introduce sesgo de tendencia**, porque §7.7 mostró que la composición no deriva.
+Las dos afirmaciones son compatibles y hay que sostener las dos: un año concreto
+puede estar desplazado por su muestreo, y aun así la pendiente de cuatro décadas
+no lo está.
+
+**El agua precipitable cambia de comportamiento, y tiene sentido.** En niveles no
+correlacionaba con nada (§11.4), y en diferencias interanuales sale
+**positiva y significativa** en los tres términos. La lectura es coherente con su
+doble papel (§12.4): el sesgo de la corrección atmosférica es sistemático por
+ciudad y **se cancela al restar dos años**, de modo que en diferencias sobrevive
+solo el efecto físico —aire más húmedo y cálido, superficie más caliente—. Es una
+confirmación indirecta de que el término de medida no está contaminando la serie.
+
+**Interacciones.** Se probaron tres combinaciones que podrían explicar más que sus
+partes: estación seca × radiación, estación seca × humedad de suelo, y pocas
+escenas × estación seca —el caso peor, un compuesto corto *y* sesgado—. Ninguna
+supera a sus componentes por separado (|ρ| ≤ 0.11) y solo la primera roza la
+significación. Se reportan por completitud y para dejar constancia de que se
+buscaron: **no hay evidencia de que la combinación de condiciones agrave el
+efecto** más allá de lo aditivo.
+
+Implementado en `build_drivers_estacionalidad.py`, con resultados agrupados y por
+ciudad. Salidas: `drivers_estacionalidad_multiciudad.csv` (una fila por par de
+años consecutivos), `drivers_estacionalidad.json` y `fig_estacionalidad.png` en
+los dos reportes de cada ciudad; procedencia en
+`drivers_estacionalidad_FUENTES.json`.
+
+### 12.7. Cuánto desplaza a cada año la composición mensual de sus escenas
+
+§12.6 mostró que el muestreo mueve el valor anual. Esta sección lo convierte en un
+**número por año**, para poder mirar la serie y saber si un año concreto está
+desplazado por sus fechas de captura.
+
+**El efecto se concentra en dos meses.** El contraste mes a mes sobre los 400
+pares de años consecutivos es inequívoco: de los doce meses, solo **julio** y
+**octubre** salen significativos, y con signos opuestos.
+
+| Mes | ΔLST bosque | ΔLST impermeable | ΔSUHI |
+|---|---:|---:|---:|
+| **julio** | −0.236 | **−0.315** | **−0.232** |
+| junio | −0.145 | −0.112 | — |
+| **octubre** | **+0.237** | **+0.264** | +0.176 |
+
+Los otros nueve meses no aportan nada significativo. Dicho de otro modo: un año no
+sale más frío por «tener escenas secas», sino por **tener escenas de julio**; y
+más caliente por tenerlas de octubre. Es el ciclo solar del hemisferio sur —julio
+es el mínimo de radiación, octubre va hacia el máximo— y explica el signo negativo
+de la estación seca de §12.6, porque la ventana junio–septiembre incluye dos meses
+fríos y dos neutros.
+
+**El modelo.** Se ajusta, agrupando las 15 ciudades, una regresión de la
+diferencia interanual de LST sobre las diferencias de las doce fracciones
+mensuales, `ΔLST = Σ_m β_m · Δfrac_m`. Los coeficientes son el efecto marginal de
+cada mes en grados:
+
+| Respuesta | β julio | β octubre | R² |
+|---|---:|---:|---:|
+| LST del impermeable | **−4.42** | **+4.25** | 0.183 |
+| LST del bosque | −2.74 | +2.76 | 0.152 |
+| SUHI | −1.68 | +1.49 | **0.089** |
+
+**El SUHI es notablemente más robusto al muestreo que sus términos.** La
+composición mensual explica el 15–18 % de la variación interanual de cada LST pero
+solo el **9 %** de la del SUHI. Tiene sentido: el mes afecta a las dos superficies
+a la vez y se cancela en buena parte al restar. Es un argumento a favor del SUHI
+como estimador frente a la LST bruta.
+
+**Del modelo al año.** Como es lineal en las fracciones, los mismos coeficientes
+se aplican al desvío de un año respecto de la composición **media de su ciudad**:
+
+`sesgo(año) = Σ_m β_m · (frac_m del año − frac_m media de la ciudad)`
+
+Positivo significa que las fechas de ese año lo hacen salir más caliente de lo que
+saldría con el muestreo típico de la ciudad; negativo, más frío. Los valores
+observados van de **−0.96 a +0.88 °C** en SUHI según ciudad y año, magnitudes nada
+despreciables frente a una tendencia de ~0.035 °C/año.
+
+**Es una estimación, no una corrección.** No se resta de la serie publicada, por
+tres razones: el modelo explica menos del 10 % de la varianza del SUHI, se ajustó
+agrupando ciudades con climas distintos, y corregir introduciría una dependencia
+del propio modelo en el dato publicado. Se muestra **al lado** del valor, como
+franja bajo la Figura 1 de cada reporte —rojo si las fechas empujan al alza, azul
+si a la baja—, para que quien lea la serie pueda juzgar si un pico o un valle
+merece confianza.
+
+**Un hallazgo secundario:** la **dispersión temporal** del muestreo también
+correlaciona (ρ = +0.12 a +0.17): un año con escenas repartidas a lo largo del año
+sale más caliente que uno concentrado, probablemente porque concentrarse suele
+significar concentrarse en la ventana despejada de mitad de año, que es la fría.
+
+Implementado en `build_sesgo_muestreo.py`. Salidas: `<ciudad>/sesgo_muestreo.csv`,
+`sesgo_muestreo_multiciudad.csv` y `sesgo_muestreo_FUENTES.json` con los
+coeficientes, el R² y el sello de procedencia. El análisis exploratorio que
+originó la sección está en `exploratorio_meses_lst.csv`.
+
+## 13. Descarga de productos (sin Google Drive)
 
 Cada producto se recorta al `AOI_fijo` en la nube y se descarga con
 `getDownloadURL` (GeoTIFF), teselando automáticamente si excede el presupuesto
@@ -2927,7 +3155,7 @@ de bytes y mosaiqueando localmente con rasterio. Salida en el EPSG UTM local
 7 MB) porque el recorte al AOI se hace en la nube antes de bajar. No se usa
 Google Drive ni `Export.image.toDrive`.
 
-## 13. Consideraciones amazónicas adicionales
+## 14. Consideraciones amazónicas adicionales
 
 - **Nubosidad:** cobertura nubosa típica de 60–85 % del tiempo; es común obtener
   solo 5–10 escenas Landsat útiles por año y ciudad. El compuesto anual (§8.1) y
@@ -2943,7 +3171,7 @@ Google Drive ni `Export.image.toDrive`.
   de uso del suelo y no mitigable sin reforestación; no debe leerse todo el
   valor como efecto antropogénico gestionable.
 
-## 14. Alcance: productos generados y exclusiones
+## 15. Alcance: productos generados y exclusiones
 
 **Productos generados (por ciudad y año):**
 
@@ -2969,7 +3197,7 @@ productos observacionales se genera íntegramente en GEE, con la excepción
 justificada de ECOSTRESS/ASTER, que se descargan de LP DAAC y se procesan
 localmente con las mismas máscaras y reglas (§10).
 
-## 15. Caso piloto: Iquitos
+## 16. Caso piloto: Iquitos
 
 Ciudad Nivel 1 (Loreto, selva baja), registro Landsat más completo de la
 Amazonía peruana. AOI de `…\interim\iquitos\aoi_fijo.gpkg` (UTM 18S, ~40×40 km).
@@ -2980,7 +3208,7 @@ Landsat 5), con máscara urbana de Dynamic World (2016+) y MapBiomas Perú C4
 (`analisis_historico.py`) usa Mann-Kendall + pendiente de Sen sobre años
 publicables, con contextualización por eventos climáticos (§11).
 
-## 16. Referencias
+## 17. Referencias
 
 - Ángeles Suazo, J. M. et al. (2019). Estimación de Isla de Calor Urbana
   Superficial en el Área Metropolitana de Iquitos/Perú. *Anuário do Instituto de

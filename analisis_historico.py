@@ -174,10 +174,10 @@ def trend_label(mk: Dict, unidad: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Drivers de COBERTURA (§11.6): que cambios del territorio acompanan al SUHI.
+# Drivers de COBERTURA (§12.2): que cambios del territorio acompanan al SUHI.
 # Los calcula build_drivers_cobertura.py desde la serie anual de MapBiomas C4.
 # ---------------------------------------------------------------------------
-# Indices derivados (§11.7), calculados por build_indices_suhi.py.
+# Indices derivados (§12.3), calculados por build_indices_suhi.py.
 INDICE_FAMILIA = {
     "TCS_pct_anual": ("causa", "Tasa de Consumo de Suelo (%/año)",
                       "crecimiento anual compuesto de la superficie impermeable"),
@@ -194,8 +194,177 @@ INDICE_FAMILIA = {
 }
 
 
+def tabla_composicion_temporal(out_root, ciudad):
+    """Que imagenes componen cada ano: hora, dia y mes de cada escena (§7.7/ter).
+
+    Las columnas ya estaban en los CSV, pero no llegaban al reporte: sin esto hay
+    que abrir otro fichero para saber con que imagenes se construyo un ano.
+    """
+    fp = os.path.join(out_root, "serie_anual_escenas.csv")
+    if not os.path.exists(fp):
+        return ""
+    filas = []
+    with open(fp, encoding="utf-8") as fh:
+        for r in csv.DictReader(fh):
+            lista = (r.get("lista_hora_dia_mes") or "").split(";")
+            # "HH:MM,DD,MM" -> "HH:MM del DD/MM", legible y compacto
+            det = ", ".join(
+                f"{p.split(',')[0]} del {p.split(',')[1]}/{p.split(',')[2]}"
+                for p in lista if p.count(",") == 2)
+            hmin, hmax = r.get("hora_local_min", ""), r.get("hora_local_max", "")
+            rango = f"{hmin}–{hmax}" if hmin and hmax and hmin != hmax else (hmin or "—")
+            filas.append(
+                f"<tr><td>{r.get('anio','')}</td><td>{r.get('n_escenas','')}</td>"
+                f"<td>{(r.get('meses') or '').replace(';', ' ')}</td>"
+                f"<td>{rango}</td>"
+                f"<td>{r.get('frac_estacion_seca','')}</td>"
+                f"<td><small>{det}</small></td></tr>")
+    if not filas:
+        return ""
+    return ("<h3>2b. Con qué imágenes se compone cada año</h3>"
+            "<p>El compuesto anual no se hace con «el año» sino con las escenas "
+            "concretas que superaron la cascada de filtros (§7). Un año formado "
+            "sobre todo por escenas de julio y otro por escenas de febrero no son "
+            "directamente comparables, de modo que la lista es parte del "
+            "resultado, no un anexo. <b>Todas las horas están en hora de Perú "
+            "(UTC−5)</b>, convertidas desde el instante UTC del metadato.</p>"
+            "<table><thead><tr><th>Año</th><th>Escenas</th><th>Meses</th>"
+            "<th>Hora (mín–máx)</th><th>Frac. est. seca</th>"
+            "<th>Hora y fecha de cada escena</th></tr></thead>"
+            f"<tbody>{''.join(filas)}</tbody></table>")
+
+
+def tabla_horas_sensores(out_root):
+    """Rango horario por sensor y fase, sobre todo el periodo (§7.8)."""
+    fp = os.path.join(out_root, "horas_adquisicion_anual.csv")
+    if not os.path.exists(fp):
+        return ""
+    acum = {}
+    with open(fp, encoding="utf-8") as fh:
+        for r in csv.DictReader(fh):
+            k = (r.get("sensor", ""), r.get("fase", ""))
+            d = acum.setdefault(k, {"n": 0, "min": [], "max": [], "base": ""})
+            try:
+                d["n"] += int(r.get("n_obs") or 0)
+            except ValueError:
+                pass
+            if r.get("hora_min"):
+                d["min"].append(r["hora_min"])
+            if r.get("hora_max"):
+                d["max"].append(r["hora_max"])
+            d["base"] = r.get("base_horaria", "")
+    if not acum:
+        return ""
+    filas = []
+    for (s, f_), d in sorted(acum.items()):
+        if not d["min"]:
+            continue
+        filas.append(f"<tr><td>{s}</td><td>{f_}</td><td>{d['n']}</td>"
+                     f"<td>{min(d['min'])}</td><td>{max(d['max'])}</td>"
+                     f"<td><small>{d['base']}</small></td></tr>")
+    if not filas:
+        return ""
+    return ("<h3>2c. Hora de paso de todos los sensores</h3>"
+            "<p>La hora del paso decide en qué punto de la curva diurna se mide la "
+            "superficie, así que dos sensores con horas distintas no son "
+            "directamente comparables. Rango sobre todo el periodo, en hora de "
+            "Perú. <b>MODIS y VIIRS</b> entregan hora <i>solar</i> local y se "
+            "convierten con la longitud del AOI; los demás traen el instante UTC "
+            "y la conversión es exacta (§7.8).</p>"
+            "<table><thead><tr><th>Sensor</th><th>Fase</th><th>Obs.</th>"
+            "<th>Hora mín.</th><th>Hora máx.</th><th>Base horaria</th></tr></thead>"
+            f"<tbody>{''.join(filas)}</tbody></table>")
+
+
+def tabla_adquisiciones_sensores(out_root):
+    """Hora, dia y mes de CADA adquisicion de los sensores distintos de Landsat.
+
+    La 2c da solo el rango; esta da el detalle, que es lo que permite auditar una
+    noche concreta. MODIS y VIIRS tienen cientos de observaciones al ano y su
+    lista no cabe en una celda: para ellos se remite al fichero largo.
+    """
+    fp = os.path.join(out_root, "horas_adquisicion_anual.csv")
+    if not os.path.exists(fp):
+        return ""
+    filas, remite = [], set()
+    with open(fp, encoding="utf-8") as fh:
+        for r in csv.DictReader(fh):
+            s = r.get("sensor", "")
+            if s == "Landsat":
+                continue                      # ya esta en la 2b
+            lista = r.get("lista_hora_dia_mes", "") or ""
+            if lista.startswith("(omitida"):
+                remite.add(s)
+                continue
+            det = ", ".join(
+                f"{p.split(',')[0]} del {p.split(',')[1]}/{p.split(',')[2]}"
+                for p in lista.split(";") if p.count(",") == 2)
+            if not det:
+                continue
+            filas.append(f"<tr><td>{s}</td><td>{r.get('fase','')}</td>"
+                         f"<td>{r.get('anio','')}</td><td>{r.get('n_obs','')}</td>"
+                         f"<td><small>{det}</small></td></tr>")
+    if not filas:
+        return ""
+    nota = ""
+    if remite:
+        nota = (f"<p><small>{' y '.join(sorted(remite))} no se listan aquí: "
+                f"tienen cientos de observaciones al año. Su detalle completo, una "
+                f"fila por adquisición, está en "
+                f"<code>adquisiciones_multisensor.csv</code>.</small></p>")
+    return ("<h3>2d. Cada adquisición de los demás sensores</h3>"
+            "<p>Hora, día y mes de cada observación de los sensores distintos de "
+            "Landsat, en hora de Perú. Permite auditar una noche concreta sin "
+            "salir del reporte.</p>" + nota +
+            "<table><thead><tr><th>Sensor</th><th>Fase</th><th>Año</th>"
+            "<th>Obs.</th><th>Hora y fecha de cada adquisición</th></tr></thead>"
+            f"<tbody>{''.join(filas)}</tbody></table>")
+
+
+def tabla_estacionalidad(out_root):
+    """Efecto del muestreo estacional sobre la variacion interanual (§12.6)."""
+    fp = os.path.join(os.path.dirname(out_root), "drivers_estacionalidad.json")
+    if not os.path.exists(fp):
+        return ""
+    with open(fp, encoding="utf-8") as fh:
+        d = json.load(fh)
+    ag = d.get("agrupado", {})
+    if not ag:
+        return ""
+    claves = ["frac_estacion_seca", "doy_mediano", "rad_solar_hora_MJm2",
+              "t2m_C", "blh_m", "tcwv_kgm2", "n_escenas"]
+    resp = [("d_SUHI", "ΔSUHI"), ("d_LST_urb", "ΔLST imperm."),
+            ("d_LST_bos", "ΔLST bosque")]
+    filas = []
+    for k in claves:
+        cel, etq = "", k
+        hay = False
+        for rk, _e in resp:
+            v = ag.get(rk, {}).get("drivers", {}).get(k, {})
+            etq = v.get("etiqueta", etq)
+            rho, p = v.get("rho"), v.get("p")
+            if rho is None:
+                cel += "<td>—</td>"
+                continue
+            hay = True
+            b = "<b>" if (p is not None and p < 0.05) else ""
+            c = "</b>" if b else ""
+            cel += f"<td>{b}{rho:+.3f}{c} <small>p={p:.3f}</small></td>"
+        if hay:
+            filas.append(f"<tr><td>Δ {etq}</td>{cel}</tr>")
+    if not filas:
+        return ""
+    n = ag.get("d_SUHI", {}).get("drivers", {}).get(
+        "frac_estacion_seca", {}).get("n", "")
+    return ("<table><thead><tr><th>Variación respecto al año anterior</th>"
+            + "".join(f"<th>{e}</th>" for _k, e in resp) + "</tr></thead>"
+            f"<tbody>{''.join(filas)}</tbody></table>"
+            f"<p><small>Agrupado sobre {n} pares de años consecutivos y "
+            f"publicables de las 15 ciudades.</small></p>")
+
+
 def load_atribucion(out_root, ciudad):
-    """Fila de esta ciudad en atribucion_calentamiento_multiciudad.csv (§11.9)."""
+    """Fila de esta ciudad en atribucion_calentamiento_multiciudad.csv (§12.5)."""
     fp = os.path.join(os.path.dirname(out_root),
                       "atribucion_calentamiento_multiciudad.csv")
     if not os.path.exists(fp):
@@ -251,7 +420,7 @@ def bloque_atribucion(a):
 
 
 def load_descomposicion(out_root, clave):
-    """Bloque de descomposicion (§11.8) de la serie indicada."""
+    """Bloque de descomposicion (§12.4) de la serie indicada."""
     fp = os.path.join(out_root, "descomposicion_suhi.json")
     if not os.path.exists(fp):
         return {}
@@ -447,7 +616,7 @@ def tabla_drivers_cobertura(corr, claves):
 # ---------------------------------------------------------------------------
 EXCLUDE_FLAGS = {"descartado_cobertura", "insuficiente_escenas", "sin_escenas",
                  "descartado_fisica",
-                 # ninguna escena del año supera el cribado fisico (§7.1bis):
+                 # ninguna escena del año supera el cribado fisico (§7.2):
                  # no hay dato utilizable, distinto de haberlo y ser malo
                  "sin_escenas_utiles"}
 
@@ -653,13 +822,44 @@ def fig_modis_daynight(out_root, fig_dir):
     return out
 
 
-def fig_suhi_series(rows, fig_dir, mk_a, mk_c, mk_ref, panel=None):
+def load_sesgo_muestreo(out_root, termino="SUHI"):
+    """{anio: sesgo en C} estimado por la composicion mensual (§12.7).
+
+    Lo calcula build_sesgo_muestreo.py. Positivo = las fechas de captura de ese
+    ano lo empujan al alza respecto del muestreo tipico de la ciudad.
+    """
+    fp = os.path.join(out_root, "sesgo_muestreo.csv")
+    out = {}
+    if not os.path.exists(fp):
+        return out
+    with open(fp, encoding="utf-8") as fh:
+        for r in csv.DictReader(fh):
+            v = r.get(f"sesgo_{termino}_C")
+            if v not in (None, ""):
+                try:
+                    out[int(r["anio"])] = float(v)
+                except ValueError:
+                    pass
+    return out
+
+
+def fig_suhi_series(rows, fig_dir, mk_a, mk_c, mk_ref, panel=None, sesgo=None):
     yr = np.array([r["anio"] for r in rows])
     a = np.array([r["suhi_a"] for r in rows])
     c = np.array([r["suhi_c"] for r in rows])
     ref = np.array([r["ref"] for r in rows])
     pub = np.array([r["flag"] == "publicable" for r in rows])
-    fig, ax = plt.subplots(1, 2, figsize=(13, 4.6))
+    # Franja inferior bajo el panel de la serie: sesgo de muestreo (§12.7).
+    # Va pegada al eje de la serie y comparte el eje X, para poder leer de un
+    # vistazo si un ano concreto esta desplazado por sus fechas de captura.
+    if sesgo:
+        fig = plt.figure(figsize=(13, 5.5))
+        gs = fig.add_gridspec(2, 2, height_ratios=[4.0, 0.85], hspace=0.06)
+        ax = [fig.add_subplot(gs[0, 0]), fig.add_subplot(gs[0, 1])]
+        ax_ses = fig.add_subplot(gs[1, 0], sharex=ax[0])
+    else:
+        fig, ax = plt.subplots(1, 2, figsize=(13, 4.6))
+        ax_ses = None
     ax[0].plot(yr, a, "o-", color=C_A, lw=2, ms=4,
                label="SUHI A expansión (mediana urbano_t−bosque)")
     ax[0].plot(yr, c, "s--", color=C_C, lw=2, ms=4,
@@ -695,6 +895,29 @@ def fig_suhi_series(rows, fig_dir, mk_a, mk_c, mk_ref, panel=None):
     ax[0].legend(fontsize=7.5, frameon=False, loc="upper left")
     ax[1].legend(handles=_events_legend_handles(), fontsize=7, frameon=False,
                  loc="lower center", ncol=3, bbox_to_anchor=(0.5, -0.34))
+    if ax_ses is not None:
+        ys = [y for y in yr.tolist() if y in sesgo]
+        vs = [sesgo[y] for y in ys]
+        if ys:
+            lim = max(0.25, max(abs(v) for v in vs))
+            cols = ["#c0392b" if v > 0 else "#2874a6" for v in vs]
+            ax_ses.bar(ys, vs, color=cols, width=0.8, lw=0)
+            ax_ses.axhline(0, color="#666", lw=0.8)
+            ax_ses.set_ylim(-lim * 1.15, lim * 1.15)
+            ax_ses.set_ylabel("sesgo\nmuestreo (°C)", fontsize=7)
+            ax_ses.set_xlabel("Año")
+            ax_ses.tick_params(labelsize=7)
+            ax_ses.grid(True, axis="y", color="#e8e8e8", lw=0.6)
+            ax_ses.set_axisbelow(True)
+            for s in ("top", "right"):
+                ax_ses.spines[s].set_visible(False)
+            ax_ses.text(0.005, 0.93,
+                        "rojo: las fechas de captura empujan el valor al alza  ·  "
+                        "azul: a la baja  ·  estimado, no corregido (§12.7)",
+                        transform=ax_ses.transAxes, fontsize=6.2, va="top",
+                        color="#555")
+        ax[0].set_xlabel("")
+        plt.setp(ax[0].get_xticklabels(), visible=False)
     fig.tight_layout()
     out = os.path.join(fig_dir, "fig_suhi_series.png")
     fig.savefig(out, dpi=110, bbox_inches="tight"); plt.close(fig)
@@ -1171,6 +1394,10 @@ def build_html(out_root, ciudad, rows, areas, mk_a, mk_c, mk_ref, mk_u,
     drivers_tab = tabla_drivers_cobertura(
         _corr_cob, [_dia, ("noche_modis", "SUHI noche (MODIS)")])
     atrib_tab = bloque_atribucion(load_atribucion(out_root, ciudad))
+    comp_temporal_tab = tabla_composicion_temporal(out_root, ciudad)
+    horas_sensores_tab = tabla_horas_sensores(out_root)
+    adquisiciones_tab = tabla_adquisiciones_sensores(out_root)
+    estacionalidad_tab = tabla_estacionalidad(out_root)
     _clave_desc = "dw" if SERIE["suffix"] == "_dw" else "mapbiomas"
     descomp_tab = tabla_descomposicion(load_descomposicion(out_root, _clave_desc))
     _fil_idx, _corr_idx = load_indices_suhi(out_root)
@@ -1279,7 +1506,10 @@ tendencia {trend_label(mk_u, "ha/año")}.</li>
 <th>SUHI C (°C)</th><th>Ref. bosque (°C)</th><th>Urbano (ha)</th>
 <th>Calidad</th><th>Máscara</th></tr></thead>
 <tbody>{rows_html}</tbody></table>
-{img(figs.get('suhi'), "Figura 1. Intensidad SUHI anual (métodos A y C, y panel de píxeles fijos) y LST de referencia de bosque, con eventos climáticos superpuestos: bandas El Niño (rojo) / La Niña (azul) por índice ONI de NOAA, sequías amazónicas (▼), inundaciones récord (▲) y la erupción del Pinatubo (★).")}
+{comp_temporal_tab}
+{horas_sensores_tab}
+{adquisiciones_tab}
+{img(figs.get('suhi'), "Figura 1. Intensidad SUHI anual (métodos A y C, y panel de píxeles fijos) y LST de referencia de bosque, con eventos climáticos superpuestos: bandas El Niño (rojo) / La Niña (azul) por índice ONI de NOAA, sequías amazónicas (▼), inundaciones récord (▲) y la erupción del Pinatubo (★). La franja bajo la serie estima cuánto desplaza a cada año la composición mensual de sus escenas: en rojo, las fechas de captura empujan el valor al alza; en azul, a la baja. Es una estimación para leer la serie con criterio, no una corrección aplicada (§12.7).")}
 {img(figs.get('enso'), f"Figura 2. Composición de la respuesta térmica de {ciudad.replace('_',' ').title()} por fase ENSO (años publicables): SUHI A y LST de bosque medias en El Niño, Neutral y La Niña.")}
 {img(figs.get('compare'), "Figura 2b. Los dos análisis paralelos (§9.1): SUHI A de la serie homogénea MapBiomas (clase 24, 30 m, 1985–2025) frente a la de Dynamic World (BUILT&gt;0.3, 10 m), que solo existe desde 2016. La diferencia en la ventana común mide cuánto separan las dos definiciones de «urbano»: es un artefacto de definición, no una señal física, y por eso las dos series se reportan por separado en vez de unirse.") if SERIE["suffix"] == "_mapbiomas" else ""}
 {img(figs.get('urban'), "Figura 3. Expansión de la superficie impermeable/construida.")}
@@ -1369,7 +1599,7 @@ sobre pasto ya deforestado, algo que una resta de áreas no puede separar.</p>
 {img(figs.get('drivers_cob'), "Figura 4. Cobertura del suelo y conversión anual dentro del AOI (MapBiomas C4). Arriba, superficie por gran tipo de cobertura; abajo, pérdida de bosque y fracción de esa pérdida que va directamente a superficie urbana.")}
 {drivers_tab}
 <p class="cav"><b>Cómo leer esta tabla.</b> Es <b>asociación, no causalidad</b>
-(§11.2): una correlación alta no demuestra que la variable cause el cambio de
+(§12.1): una correlación alta no demuestra que la variable cause el cambio de
 SUHI. En <b>negrita</b> las asociaciones que además de ser significativas
 (p&lt;0.05) tienen el <b>signo que predice la física</b> —más bosque enfría, más
 impermeable y más suelo desnudo calientan—; exigir el signo evita dar por buena una
@@ -1396,7 +1626,7 @@ ITC, cuánto calienta el territorio. Y la <b>PCU</b> separa dos historias que un
 simple pérdida de bosque confunde: una ciudad que se expande <i>sobre</i> su
 bosque y otra que lo hace sobre pasto deforestado décadas atrás — misma cifra de
 deforestación, políticas públicas distintas. Como en la sección anterior, todo es
-<b>asociación y no causalidad</b> (§11.2), la negrita marca las asociaciones
+<b>asociación y no causalidad</b> (§12.1), la negrita marca las asociaciones
 significativas con el signo físicamente esperado, y el <i>n</i> pesa tanto como ρ.</p>
 
 <h2>Por qué sube o baja el SUHI: sus dos términos</h2>
@@ -1417,12 +1647,12 @@ correlaciona. Los signos esperados de esta tabla son sobre una <b>LST</b>, no
 sobre el SUHI. El <b>agua precipitable</b> se reporta sin signo esperado a
 propósito: sube la LST real pero sesga a la baja la recuperada por la corrección
 atmosférica, así que es una variable de control de medida y no un driver físico
-(§11.8).</p>
+(§12.4).</p>
 
 <h2>¿Clima o superficie? Atribución del calentamiento</h2>
 <p>Si las dos superficies se calientan, conviene saber qué las calienta. La prueba
 compara cada término con la <b>temperatura del aire</b> medida en el mismo
-instante del paso (ERA5-Land, §11.3): lo que el aire no explica es señal de la
+instante del paso (ERA5-Land, §11.2): lo que el aire no explica es señal de la
 propia superficie.</p>
 {atrib_tab}
 {img(figs.get('atrib'), "Figura 7. Tendencia del aire frente a la de las superficies, en las 15 ciudades. Donde la barra verde iguala a la azul, el bosque solo refleja su atmósfera; la distancia entre la roja y la azul es el exceso urbano.")}
@@ -1432,7 +1662,25 @@ una muestra sesgada del clima por construcción: los días nublados quedan fuera
 compuesto y de esta agregación. Lo que sí es válido es la <b>comparación
 interna</b>, porque la LST y el aire se muestrean en los mismos instantes. La
 afirmación defendible es «el bosque no se desvía de su contexto atmosférico y la
-ciudad sí», no una cifra de calentamiento regional (§11.9).</p>
+ciudad sí», no una cifra de calentamiento regional (§12.5).</p>
+
+<h2>La estación del muestreo: ¿un año con más escenas secas sale más caliente?</h2>
+<p>El compuesto de un año no se toma en las mismas fechas que el del año anterior.
+Esta sección contrasta si ese desplazamiento mueve el resultado, comparando la
+<b>variación respecto al año anterior</b> — misma ciudad y años consecutivos, con
+lo que se cancelan la tendencia y el nivel de la ciudad.</p>
+{estacionalidad_tab}
+{img(figs.get('estac'), "Figura 8. Variación interanual de cada término frente al cambio en la fracción de escenas de estación seca, en las 15 ciudades.")}
+<p class="cav"><b>El resultado va en contra de la intuición y conviene leerlo con
+cuidado.</b> Un año con <b>más</b> escenas de estación seca sale <b>más frío</b>,
+no más caliente. La razón está en las otras filas: en la Amazonía peruana
+—hemisferio sur— la estación seca de junio a septiembre coincide con el
+<b>mínimo anual de radiación solar</b>, no con el máximo; y los años cuyo muestreo
+se corre hacia octubre–diciembre, de alta radiación, salen más calientes. La
+equivalencia «seco = caliente» vale en climas de verano seco, no aquí. Conclusión
+operativa: el muestreo estacional <b>sí</b> introduce ruido interanual, pero
+<b>no</b> sesgo de tendencia, porque su composición no deriva a lo largo de la
+serie (§7.7). Ambas cosas son ciertas a la vez (§12.6).</p>
 
 <h2>Anexo A. Área de estudio (AOI) y máscaras</h2>
 {img(figs.get('aoi'), f"Figura A1. AOI fijo de {ciudad.replace('_',' ').title()} sobre RGB Landsat.")}
@@ -1560,7 +1808,8 @@ def main():
     mk_ap = mann_kendall(ypan, np.array([panel[y] for y in ypan]))
 
     figs = {
-        "suhi": fig_suhi_series(rows, fig_dir, mk_a, mk_c, mk_ref, panel=panel),
+        "suhi": fig_suhi_series(rows, fig_dir, mk_a, mk_c, mk_ref, panel=panel,
+                                sesgo=load_sesgo_muestreo(out_root)),
         "enso": fig_enso_composite(rows, fig_dir),
         "urban": fig_urban(rows, areas, fig_dir, mk_u),
         "utfvi": fig_utfvi(rows, utfvi, fig_dir),
@@ -1587,7 +1836,7 @@ def main():
     if SERIE["suffix"] == "_mapbiomas" and os.path.exists(cmp_fig):
         figs["compare"] = cmp_fig
 
-    # drivers de cobertura (§11.6): figura y tabla de asociacion. La serie
+    # drivers de cobertura (§12.2): figura y tabla de asociacion. La serie
     # nocturna se muestra en AMBOS reportes porque es la misma para los dos; la
     # diurna, solo la que corresponde a cada uno (§9.1: no se mezclan).
     dcob_fig = os.path.join(fig_dir, "fig_drivers_cobertura.png")
@@ -1602,6 +1851,9 @@ def main():
     atr_fig = os.path.join(fig_dir, "fig_atribucion_calentamiento.png")
     if os.path.exists(atr_fig):
         figs["atrib"] = atr_fig
+    est_fig = os.path.join(fig_dir, "fig_estacionalidad.png")
+    if os.path.exists(est_fig):
+        figs["estac"] = est_fig
 
     # figuras de contexto (AOI + mascaras sobre RGB) para el anexo metodologico
     import figuras_contexto

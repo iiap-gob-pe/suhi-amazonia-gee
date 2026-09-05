@@ -172,6 +172,152 @@ def trend_label(mk: Dict, unidad: str) -> str:
             f"tau={mk['tau']:+.2f}, p={mk['p']:.3f} -> {signif}")
 
 
+
+# ---------------------------------------------------------------------------
+# Drivers de COBERTURA (§11.6): que cambios del territorio acompanan al SUHI.
+# Los calcula build_drivers_cobertura.py desde la serie anual de MapBiomas C4.
+# ---------------------------------------------------------------------------
+# Indices derivados (§11.7), calculados por build_indices_suhi.py.
+INDICE_FAMILIA = {
+    "TCS_pct_anual": ("causa", "Tasa de Consumo de Suelo (%/año)",
+                      "crecimiento anual compuesto de la superficie impermeable"),
+    "TDB_pct_anual": ("causa", "Tasa de Deforestación (%/año)",
+                      "pérdida de bosque anualizada sobre el bosque inicial"),
+    "PCU_pct": ("causa", "Presión de Conversión Urbana (%)",
+                "qué fracción del bosque perdido pasó directamente a urbano"),
+    "ISU_pct": ("estado", "Índice de Sellado Urbano (%)",
+                "superficie impermeable sobre el AOI"),
+    "RVC": ("estado", "Razón Verde/Construido",
+            "hectáreas de cobertura enfriante por hectárea sellada"),
+    "ITC_C": ("explicación", "Índice Térmico de la Cobertura (°C)",
+              "exceso térmico que predice la mezcla de coberturas del AOI"),
+}
+
+
+def load_indices_suhi(out_root):
+    """(ultima fila, primera fila, correlaciones) de build_indices_suhi.py."""
+    fc = os.path.join(out_root, "indices_suhi.csv")
+    fj = os.path.join(out_root, "indices_suhi.json")
+    filas, corr = [], {}
+    if os.path.exists(fc):
+        with open(fc, encoding="utf-8") as fh:
+            filas = list(csv.DictReader(fh))
+    if os.path.exists(fj):
+        with open(fj, encoding="utf-8") as fh:
+            corr = json.load(fh).get("correlaciones", {})
+    return filas, corr
+
+
+def tabla_indices_suhi(filas, corr, claves):
+    """Valor inicial/final de cada indice y su asociacion con las series SUHI."""
+    if not filas:
+        return ""
+
+    def val(f, k):
+        v = f.get(k)
+        try:
+            return float(v)
+        except (TypeError, ValueError):
+            return None
+
+    ini, fin = filas[0], filas[-1]
+    presentes = [(k, t) for k, t in claves if k in corr]
+    th = "".join(f"<th colspan=2>{t}</th>" for _k, t in presentes)
+    sub = "".join("<th>ρ</th><th>p (n)</th>" for _ in presentes)
+    out = []
+    for k, (fam, nom, expl) in INDICE_FAMILIA.items():
+        vi, vf = val(ini, k), val(fin, k)
+        celdas = ""
+        for sk, _t in presentes:
+            v = corr[sk].get(k, {})
+            rho, p, n = v.get("rho"), v.get("p"), v.get("n", 0)
+            if rho is None:
+                celdas += f"<td>—</td><td>n={n}</td>"
+            else:
+                b = "<b>" if v.get("utilizable") else ""
+                c = "</b>" if v.get("utilizable") else ""
+                celdas += f"<td>{b}{rho:+.2f}{c}</td><td>{p:.3f} (n={n})</td>"
+        ini_txt = f"{vi:,.2f}" if vi is not None else "—"
+        # Un indice sin valor NO se oculta: se muestra con su motivo. La PCU
+        # queda indefinida cuando el bosque no disminuyo en el periodo -no hay
+        # denominador-, y esconder la fila borraria justamente ese hallazgo.
+        if vf is None:
+            fin_txt = ("<b>n/a</b><br><small>el bosque no disminuyó "
+                       "en el periodo</small>" if k == "PCU_pct"
+                       else "<b>n/a</b><br><small>sin dato suficiente</small>")
+        else:
+            fin_txt = f"<b>{vf:,.2f}</b>"
+        out.append(f"<tr><td><b>{nom}</b><br><small>{fam} · {expl}</small></td>"
+                   f"<td>{ini_txt}</td><td>{fin_txt}</td>{celdas}</tr>")
+    if not out:
+        return ""
+    return (f"<table><tr><th rowspan=2>Índice derivado</th>"
+            f"<th rowspan=2>{ini.get('anio', '')}</th>"
+            f"<th rowspan=2>{fin.get('anio', '')}</th>{th}</tr>"
+            f"<tr>{sub}</tr>{''.join(out)}</table>")
+
+DRIVER_ETIQUETA = {
+    "bosque_ha": "Bosque (ha)",
+    "bosque_frac": "Fracción de bosque en el AOI",
+    "deforestacion_ha": "Pérdida de bosque anual (ha/año)",
+    "deforestacion_acum_ha": "Pérdida de bosque acumulada (ha)",
+    "impermeable_ha": "Superficie impermeable (ha)",
+    "agropecuario_ha": "Cobertura agropecuaria (ha)",
+    "veg_no_boscosa_ha": "Vegetación no boscosa (ha)",
+    "suelo_desnudo_ha": "Suelo desnudo (ha)",
+    "agua_ha": "Agua (ha)",
+    "bosque_a_urbano_ha": "Conversión bosque → urbano (ha/año)",
+    "bosque_a_agro_ha": "Conversión bosque → agropecuario (ha/año)",
+}
+
+
+def load_drivers_cobertura(out_root):
+    """(filas anuales, correlaciones) de build_drivers_cobertura.py."""
+    fc = os.path.join(out_root, "drivers_cobertura.csv")
+    fj = os.path.join(out_root, "drivers_cobertura.json")
+    filas, corr = [], {}
+    if os.path.exists(fc):
+        with open(fc, encoding="utf-8") as fh:
+            for r in csv.DictReader(fh):
+                filas.append(r)
+    if os.path.exists(fj):
+        with open(fj, encoding="utf-8") as fh:
+            corr = json.load(fh).get("correlaciones", {})
+    return filas, corr
+
+
+def tabla_drivers_cobertura(corr, claves):
+    """Tabla HTML de asociacion driver vs SUHI, para las series indicadas."""
+    if not corr:
+        return ""
+    presentes = [(k, t) for k, t in claves if k in corr]
+    if not presentes:
+        return ""
+    th = "".join(f"<th colspan=2>{t}</th>" for _k, t in presentes)
+    sub = "".join("<th>ρ</th><th>p (n)</th>" for _ in presentes)
+    filas = []
+    for d, etq in DRIVER_ETIQUETA.items():
+        celdas = ""
+        alguno = False
+        for k, _t in presentes:
+            v = corr[k].get(d, {})
+            rho, p, n = v.get("rho"), v.get("p"), v.get("n", 0)
+            if rho is None:
+                celdas += f"<td>—</td><td>n={n}</td>"
+                continue
+            alguno = True
+            fuerte = v.get("utilizable")
+            marca = "<b>" if fuerte else ""
+            cierra = "</b>" if fuerte else ""
+            celdas += (f"<td>{marca}{rho:+.2f}{cierra}</td>"
+                       f"<td>{p:.3f} (n={n})</td>")
+        if alguno:
+            filas.append(f"<tr><td>{etq}</td>{celdas}</tr>")
+    if not filas:
+        return ""
+    return (f"<table><tr><th rowspan=2>Variable de cobertura</th>{th}</tr>"
+            f"<tr>{sub}</tr>{''.join(filas)}</table>")
+
 # ---------------------------------------------------------------------------
 # Lectura de datos
 # ---------------------------------------------------------------------------
@@ -893,6 +1039,16 @@ def build_html(out_root, ciudad, rows, areas, mk_a, mk_c, mk_ref, mk_u,
         for r in rows)
     excl_txt = ("Ninguno." if not excluded else "; ".join(
         f"{y} ({f.replace('_', ' ')})" for y, f in excluded) + ".")
+    # Drivers de cobertura: cada reporte muestra SU serie diurna (§9.1, no se
+    # mezclan) y la nocturna MODIS, que es comun a los dos.
+    _dia = ("dia_dw", "SUHI día (Dynamic World)") if SERIE["suffix"] == "_dw" \
+        else ("dia_mapbiomas", "SUHI día (MapBiomas)")
+    _, _corr_cob = load_drivers_cobertura(out_root)
+    drivers_tab = tabla_drivers_cobertura(
+        _corr_cob, [_dia, ("noche_modis", "SUHI noche (MODIS)")])
+    _fil_idx, _corr_idx = load_indices_suhi(out_root)
+    indices_tab = tabla_indices_suhi(
+        _fil_idx, _corr_idx, [_dia, ("noche_modis", "SUHI noche (MODIS)")])
     panel_li = ""
     if mk_ap and mk_ap.get("p") is not None:
         panel_li = (f"<li><b>Tendencia SUHI A panel</b> (píxeles urbanos fijos, "
@@ -1076,6 +1232,46 @@ figuras): las definiciones de "urbano" difieren, por lo que el salto 2015→2016
 de los métodos de EXPANSIÓN no debe leerse como señal física; la serie
 "A panel" (píxeles fijos) es la comparable a lo largo de toda la serie.</p>
 
+<h2>Drivers de cobertura: qué cambios del territorio acompañan al SUHI</h2>
+<p>La SUHI no ocurre sobre un territorio quieto. Esta sección mide, con la serie
+anual de MapBiomas C4 (§9.2), <b>cuánto bosque se pierde, a qué se convierte y qué
+reparto de coberturas queda</b> dentro del AOI, y contrasta cada variable con la
+SUHI. Las dos variables de <b>conversión</b> son transiciones píxel a píxel, no
+diferencias de totales: distinguen que la ciudad crezca sobre bosque de que crezca
+sobre pasto ya deforestado, algo que una resta de áreas no puede separar.</p>
+{img(figs.get('drivers_cob'), "Figura 4. Cobertura del suelo y conversión anual dentro del AOI (MapBiomas C4). Arriba, superficie por gran tipo de cobertura; abajo, pérdida de bosque y fracción de esa pérdida que va directamente a superficie urbana.")}
+{drivers_tab}
+<p class="cav"><b>Cómo leer esta tabla.</b> Es <b>asociación, no causalidad</b>
+(§11.2): una correlación alta no demuestra que la variable cause el cambio de
+SUHI. En <b>negrita</b> las asociaciones que además de ser significativas
+(p&lt;0.05) tienen el <b>signo que predice la física</b> —más bosque enfría, más
+impermeable y más suelo desnudo calientan—; exigir el signo evita dar por buena una
+correlación que apunte al revés. El <b>n</b> importa tanto como ρ: la ventana
+Dynamic World (2016–2025) y la nocturna MODIS (2000–2025) tienen pocos años, así
+que ahí un ρ alto no es evidencia fuerte. Ojo además con la <b>colinealidad</b>:
+pérdida de bosque, expansión impermeable y tiempo avanzan juntos, de modo que sus
+correlaciones no son efectos independientes.</p>
+
+<h2>Índices derivados: causa, estado y explicación</h2>
+<p>Las variables de la sección anterior están en hectáreas, y una hectárea no es
+comparable entre ciudades de distinto tamaño ni dice por sí sola qué proceso hay
+detrás. Estos <b>índices</b> normalizan esas magnitudes y cada uno responde a una
+pregunta concreta: <b>causa</b> (qué proceso transforma el territorio),
+<b>estado</b> (cómo está hoy) y <b>explicación</b> (cuánto exceso térmico predice
+la propia mezcla de coberturas).</p>
+{indices_tab}
+{img(figs.get('indices'), "Figura 5. Índices derivados: sellado urbano, razón verde/construido e índice térmico de la cobertura.")}
+<p class="cav"><b>Dos lecturas que conviene no confundir.</b> El <b>ITC</b> no es
+el SUHI: el SUHI compara el dominio impermeable contra el bosque, mientras que el
+ITC pondera por área el exceso térmico de <i>todas</i> las coberturas del AOI
+frente a un AOI enteramente boscoso. El SUHI dice cuánto calienta la ciudad; el
+ITC, cuánto calienta el territorio. Y la <b>PCU</b> separa dos historias que una
+simple pérdida de bosque confunde: una ciudad que se expande <i>sobre</i> su
+bosque y otra que lo hace sobre pasto deforestado décadas atrás — misma cifra de
+deforestación, políticas públicas distintas. Como en la sección anterior, todo es
+<b>asociación y no causalidad</b> (§11.2), la negrita marca las asociaciones
+significativas con el signo físicamente esperado, y el <i>n</i> pesa tanto como ρ.</p>
+
 <h2>Anexo A. Área de estudio (AOI) y máscaras</h2>
 {img(figs.get('aoi'), f"Figura A1. AOI fijo de {ciudad.replace('_',' ').title()} sobre RGB Landsat.")}
 {img(figs.get('mascaras'), "Figura A2. Máscaras fijas del periodo: urbano_max (rojo) y bosque_ref_fijo (verde) sobre el RGB Landsat.")}
@@ -1228,6 +1424,16 @@ def main():
                            "fig_comparacion_fuentes.png")
     if SERIE["suffix"] == "_mapbiomas" and os.path.exists(cmp_fig):
         figs["compare"] = cmp_fig
+
+    # drivers de cobertura (§11.6): figura y tabla de asociacion. La serie
+    # nocturna se muestra en AMBOS reportes porque es la misma para los dos; la
+    # diurna, solo la que corresponde a cada uno (§9.1: no se mezclan).
+    dcob_fig = os.path.join(fig_dir, "fig_drivers_cobertura.png")
+    if os.path.exists(dcob_fig):
+        figs["drivers_cob"] = dcob_fig
+    idx_fig = os.path.join(fig_dir, "fig_indices_suhi.png")
+    if os.path.exists(idx_fig):
+        figs["indices"] = idx_fig
 
     # figuras de contexto (AOI + mascaras sobre RGB) para el anexo metodologico
     import figuras_contexto

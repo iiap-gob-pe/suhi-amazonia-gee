@@ -79,7 +79,15 @@ numerador/referencia/estadístico/sensor proviene.
    Dynamic World (Brown et al. 2022) a 10 m.
 4. Clasificar la degradación ecológica con el índice UTFVI y su esquema de seis
    categorías (§6).
-5. Generar productos replicables y auditables, con trazabilidad completa de
+5. **Identificar las variables del territorio asociadas a la variación del
+   SUHI** —pérdida de bosque, conversión de cobertura, expansión de la superficie
+   impermeable y reparto de tipos de cobertura—, cuantificándolas año a año en el
+   mismo AOI y contrastándolas con las series diurna y nocturna (§11.6). El
+   objetivo es de **atribución estadística, no causal**: establecer qué variable
+   presenta la asociación más fuerte con la variación interanual del SUHI,
+   separando la transformación urbana de la variabilidad térmica del entorno
+   natural (§11.2).
+6. Generar productos replicables y auditables, con trazabilidad completa de
    escenas y criterios de calidad explícitos (§7).
 
 ## 2. Universo de ciudades y criterios de selección
@@ -2394,6 +2402,132 @@ enfriamiento** (0 = blanco, 6 = azul oscuro). Un año bajo con la casilla oscura
 **candidato a señal real** y merece investigarse. La franja solo se dibuja en años
 `publicable`: los de menor calidad (círculo hueco en la serie) no tienen
 diagnóstico porque no entran en el cálculo de percentiles.
+
+### 11.6. Drivers de cobertura: qué cambios del territorio acompañan al SUHI
+
+§11.2 mide dos variables —área impermeable y LST del bosque de referencia— y
+separa así urbanización de clima. Falta la dimensión intermedia: **qué le pasa a
+la cobertura del suelo**. Una ciudad amazónica no se expande sobre un territorio
+quieto; pierde bosque, lo convierte a mosaico agropecuario y solo una parte de esa
+transformación acaba siendo superficie sellada. Esas fases tienen firmas térmicas
+distintas —§9.2 las cuantifica: el mosaico agropecuario está a +3.69 °C sobre el
+bosque, el suelo desnudo antrópico a +6.33 °C y la infraestructura urbana a
++9.35 °C— así que el camino de conversión importa, no solo el punto de llegada.
+
+**Fuente.** La serie anual de MapBiomas C4 (1985–2025, 30 m), que es la única
+capaz de cubrir cuatro décadas con el mismo esquema de clases. Todo se mide dentro
+del `AOI_fijo`, la misma ventana en la que se calcula el SUHI.
+
+| Variable | Definición (clases de §9.2) |
+|---|---|
+| `bosque_ha` | Formación boscosa natural: clases **3 + 4 + 6** (tierra firme, seco, inundable). Se incluye la 4 para que las ciudades de valle seco no figuren como "sin bosque": su formación boscosa es otra, no inexistente |
+| `bosque_frac` | `bosque_ha` / área del AOI |
+| `deforestacion_ha` | `bosque_ha(t−1) − bosque_ha(t)`; positivo = pérdida |
+| `deforestacion_acum_ha` | Bosque del primer año − bosque del año *t* |
+| `impermeable_ha` | Clase **24** |
+| `agropecuario_ha` | Clases **21, 15, 40, 35, 9**: cobertura antrópica **no sellada** |
+| `veg_no_boscosa_ha` | Clases **12, 66, 51, 11, 82** |
+| `suelo_desnudo_ha` | Clases **25, 68, 23, 30, 92** |
+| `agua_ha` | Clase **33** |
+| `bosque_a_urbano_ha` | Píxeles que eran bosque en *t−1* y son clase 24 en *t* |
+| `bosque_a_agro_ha` | Ídem hacia cobertura agropecuaria |
+
+**Las dos últimas son transiciones píxel a píxel, no diferencias de totales.** Es
+una distinción que importa: una resta de áreas dice que hay más ciudad y menos
+bosque, pero no si la ciudad creció *sobre* el bosque o sobre pasto ya deforestado
+hace veinte años. Solo el cruce de las dos capas anuales lo separa, y son procesos
+con implicaciones distintas para la planificación.
+
+**Contraste con las tres series de SUHI, sin mezclarlas** (§9.1): la diurna
+MapBiomas (1985–2025), la diurna Dynamic World (2016–2025) y la nocturna MODIS
+(2000–2025, `suhi_night`). Se usa **Spearman** sobre años publicables, y una
+variable se considera **utilizable** solo si es significativa (p < 0.05) **y** su
+signo coincide con el esperado por la física —más bosque enfría; más impermeable,
+más suelo desnudo y más conversión calientan—, el mismo criterio de §11.3 que
+evita dar por buena una correlación que apunte al revés.
+
+**Tres advertencias que acompañan siempre al resultado:**
+
+1. **Asociación, no causalidad** (§11.2). No hay asignación aleatoria ni control
+   de confusores.
+2. **Colinealidad.** Pérdida de bosque, expansión impermeable y tiempo avanzan
+   juntos: sus correlaciones no son efectos independientes y no deben sumarse
+   como si lo fueran.
+3. **El *n* manda tanto como ρ.** La ventana Dynamic World tiene 10 años y la
+   nocturna MODIS 26; con esas longitudes un ρ alto no es evidencia fuerte, y por
+   eso el *n* se imprime junto a cada correlación.
+
+Implementado en `build_drivers_cobertura.py`. Salidas por ciudad:
+`drivers_cobertura.csv` (una fila por año), `drivers_cobertura.json`
+(correlaciones) y `fig_drivers_cobertura.png`, que se incrusta en **los dos
+reportes** —MapBiomas y Dynamic World— con la serie diurna que corresponde a cada
+uno y la nocturna en ambos. Consolidado:
+`drivers_cobertura_multiciudad.csv`.
+
+### 11.7. Índices derivados: causa, estado y explicación
+
+Las variables de §11.6 están en hectáreas, y una hectárea no es comparable entre
+ciudades de tamaño distinto ni dice por sí sola qué proceso hay detrás. Estos
+**índices** las normalizan, y cada uno responde a una pregunta explícita.
+
+| Índice | Fórmula | Unidad | Pregunta que responde |
+|---|---|---|---|
+| **TCS** — Tasa de Consumo de Suelo | `100·((imp_t/imp_0)^(1/n) − 1)` | %/año | ¿A qué ritmo sella suelo la ciudad? |
+| **TDB** — Tasa de Deforestación | `100·((bos_0 − bos_t)/bos_0)/n` | %/año | ¿A qué ritmo pierde bosque el AOI? |
+| **PCU** — Presión de Conversión Urbana | `100·Σ(bosque→urbano) / deforestación acumulada` | % | Del bosque perdido, ¿cuánto se volvió ciudad? |
+| **ISU** — Índice de Sellado Urbano | `100·impermeable/AOI` | % | ¿Qué proporción del territorio está sellada? |
+| **RVC** — Razón Verde/Construido | `(bosque + veg. no boscosa)/impermeable` | — | ¿Cuánta cobertura enfriante queda por hectárea sellada? |
+| **ITC** — Índice Térmico de la Cobertura | `Σ_k frac_k·(LST_mediana_k − LST_mediana_bosque)` | °C | Dada la mezcla de coberturas, ¿cuánto más caliente es el AOI que uno enteramente boscoso? |
+
+Se agrupan en tres familias por lo que aportan: **causa** (TCS, TDB, PCU),
+**estado** (ISU, RVC) y **explicación** (ITC).
+
+**El ITC no es el SUHI, y confundirlos sería un error de lectura.** El SUHI compara
+el dominio impermeable contra el bosque de referencia; el ITC pondera por área el
+exceso térmico de *todas* las coberturas del AOI frente a un AOI enteramente
+boscoso. El SUHI dice cuánto calienta la ciudad; el ITC, cuánto calienta el
+territorio. Son complementarios: una ciudad puede tener un SUHI alto y un ITC
+moderado si su mancha urbana es pequeña dentro de un AOI todavía forestado.
+
+**La PCU separa dos historias que la deforestación por sí sola confunde.** Una
+ciudad que se expande *sobre* su bosque y otra que lo hace sobre pasto deforestado
+hace décadas pueden tener idéntica pérdida de bosque en el periodo, y sin embargo
+exigen políticas públicas distintas. Solo el cruce píxel a píxel de coberturas
+consecutivas las distingue. Primer resultado: en Iquitos la PCU es **0.62 %** — la
+deforestación del AOI es abrumadoramente agropecuaria, no urbana.
+
+La **TCS** es el numerador del indicador **ODS 11.3.1** (§6.5). El indicador
+completo lo divide entre la tasa de crecimiento poblacional; mientras no se
+disponga de población anual comparable por ciudad se reporta **la tasa sola**, no
+el cociente, para no publicar un ODS a medio calcular.
+
+Los seis índices se contrastan con las tres series de SUHI sin mezclarlas (§9.1) y
+bajo el mismo criterio de §11.6: **asociación y no causalidad**, significación
+p < 0.05 **y** signo coincidente con el esperado, y el *n* siempre junto a ρ.
+
+**Reproducibilidad.** Implementado en `build_indices_suhi.py`, que parte de
+`drivers_cobertura.csv` y solo baja a los rásters para el ITC. Cada producto
+derivado se guarda con lo necesario para rehacerlo y verificarlo:
+
+| Fichero | Contenido |
+|---|---|
+| `<ciudad>/indices_suhi.csv` | Una fila por año con los seis índices **y sus insumos crudos**, de modo que el cálculo puede rehacerse sin volver a los rásters |
+| `<ciudad>/indices_suhi.json` | Correlaciones por serie de SUHI, con ρ, p, n, signo esperado y veredicto |
+| `indices_suhi_multiciudad.csv` | Las 15 ciudades juntas |
+| `indices_suhi_FUENTES.json` | Fórmula, unidad, familia e insumos de cada índice, más el **sello de procedencia** |
+| `drivers_cobertura_FUENTES.json` | Ídem para las variables de §11.6 |
+
+El **sello de procedencia** (`procedencia.py`) acompaña a cada producto derivado
+con: commit y rama de git, si el árbol de trabajo estaba limpio —si no lo estaba
+se avisa, porque entonces el commit **no** identifica el código que corrió—, el
+comando exacto, la versión de Python y la plataforma, los parámetros usados
+(agrupaciones de clases, colección MapBiomas, umbrales) y el SHA-1 de los ficheros
+de entrada. Sin ese bloque, un CSV en disco no permite saber con qué código ni con
+qué parámetros se generó, y la cifra deja de ser verificable.
+
+Ambas secciones se incrustan en **los dos reportes** de cada ciudad —MapBiomas y
+Dynamic World— con la serie diurna que corresponde a cada uno y la nocturna en los
+dos.
 
 ## 12. Descarga de productos (sin Google Drive)
 

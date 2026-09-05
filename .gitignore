@@ -43,3 +43,9 @@ Thumbs.db
 # Post-proceso LOCAL: fuera de este repositorio, que cubre solo la parte que
 # se ejecuta en Earth Engine (calculo server-side + descarga).
 suhi_gee/postproc.py
+
+# Logs de corridas (se regeneran; no son fuente)
+_log_*.txt
+
+# Corpus del estado del arte: PDFs descargados, viven fuera del repositorio
+estado_del_arte/

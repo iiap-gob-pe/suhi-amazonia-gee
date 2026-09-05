@@ -67,6 +67,10 @@ def sello(script, argv=None, insumos=(), parametros=None):
             "aviso": (None if sucio == "" else
                       "arbol de trabajo con cambios sin commitear: el commit no "
                       "identifica exactamente el codigo ejecutado"),
+            # Listar QUE esta sucio hace el aviso accionable: no es lo mismo un
+            # documento suelto que un modulo que el propio pipeline importa.
+            "sin_commitear": ([l[3:] for l in sucio.splitlines()][:40]
+                              if sucio else []),
             "python": sys.version.split()[0],
             "plataforma": platform.platform(),
             "directorio_datos": config.OUTPUT_DIR,

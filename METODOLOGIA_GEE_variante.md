@@ -87,8 +87,8 @@ los componentes de inteligencia artificial.
   - 12.3. Índices derivados: causa, estado y explicación
   - 12.4. Por qué sube o baja el SUHI: descomposición en sus dos términos
   - 12.5. ¿Qué calienta estas zonas: el clima o el uso del suelo?
-  - 12.6. La estación del muestreo como driver: ¿un año con más escenas secas sale más caliente?
-  - 12.7. Cuánto desplaza a cada año la composición mensual de sus escenas
+  - 12.6. Cuánto desplaza a cada año la composición mensual de sus escenas
+  - 12.7. Cómo explicar que un año sea mayor o menor que el anterior
 - **13.** Descarga de productos (sin Google Drive)
 - **14.** Consideraciones amazónicas adicionales
 - **15.** Alcance: productos generados y exclusiones
@@ -1483,6 +1483,15 @@ por encima remite al fichero largo, porque MODIS y VIIRS tienen cientos)—;
 total) para auditar cualquier valor; `horas_adquisicion_multiciudad.csv` y
 `horas_adquisicion_FUENTES.json` con la conversión documentada y sello de
 procedencia (§12.3).
+
+**Cómo llega esto al reporte.** Los sensores con pocas escenas al año —Landsat,
+ASTER, ECOSTRESS— se listan adquisición por adquisición (tablas 2b y 2d), que es
+lo que permite auditar una fecha concreta sin salir del reporte. Para **MODIS y
+VIIRS** esa lista tendría entre cien y setecientas entradas por año, así que van
+en una tabla propia (**2e**) al nivel que sí es legible y responde la misma
+pregunta: **año, fase, número de observaciones, hora mínima / mediana / máxima del
+paso y cuántas escenas aportó cada mes**. El día exacto de cada una sigue en
+`adquisiciones_multisensor.csv`, que es el fichero de auditoría.
 
 ### 7.9. Corrección por altitud de los umbrales físicos (día y noche)
 
@@ -3010,82 +3019,20 @@ Implementado en `build_atribucion_calentamiento.py`. Salidas:
 `fig_atribucion_calentamiento.png`, que se incrusta en los dos reportes de cada
 ciudad; procedencia en `atribucion_calentamiento_FUENTES.json` (§12.3).
 
-### 12.6. La estación del muestreo como driver: ¿un año con más escenas secas sale más caliente?
+### 12.6. Cuánto desplaza a cada año la composición mensual de sus escenas
 
 §7.7 comprobó que la composición estacional del muestreo **no deriva** a lo largo
-de la serie, y por tanto no explica una *tendencia*. Queda una pregunta distinta y
-también importante: ¿explica la **variación de un año al siguiente**?
+de la serie, y por tanto no explica una *tendencia*. Queda la pregunta distinta:
+¿mueve la **variación de un año al siguiente**? La respuesta es que sí, y esta
+sección la convierte en un **número por año**, para poder mirar la serie y saber
+si un año concreto está desplazado por sus fechas de captura. Se trabaja en
+diferencias entre años consecutivos y publicables de la misma ciudad, lo que
+cancela a la vez la tendencia y el nivel de la ciudad. Base: **402 pares
+ciudad-año**, de los que 400 tienen la composición mensual completa y entran en el
+ajuste.
 
-**Por qué en diferencias y no en niveles.** Comparar niveles mezcla las
-diferencias entre ciudades con la tendencia de largo plazo, y las dos empujan a la
-vez. Tomando la diferencia con el año anterior —misma ciudad, años consecutivos y
-ambos publicables— las dos desaparecen: la tendencia se cancela y el nivel de la
-ciudad también. Lo que queda es exactamente la pregunta. Base: **402 pares
-ciudad-año**.
-
-**Resultado, y va en contra de la intuición.** La fracción de escenas en estación
-seca correlaciona **negativamente** con las tres respuestas:
-
-| Δ driver | ΔSUHI | ΔLST impermeable | ΔLST bosque |
-|---|---:|---:|---:|
-| **Fracción en estación seca** | **−0.128** (p=0.010) | **−0.185** (p<0.001) | **−0.145** (p=0.004) |
-| **Día juliano mediano** | +0.147 (p=0.003) | **+0.249** (p<0.001) | **+0.239** (p<0.001) |
-| Radiación solar en el paso | **+0.196** (p<0.001) | **+0.287** (p<0.001) | **+0.223** (p<0.001) |
-| Temperatura del aire a 2 m | +0.170 (p<0.001) | **+0.298** (p<0.001) | **+0.261** (p<0.001) |
-| Altura de la capa límite | +0.135 (p=0.007) | +0.264 (p<0.001) | +0.246 (p<0.001) |
-| Agua precipitable | +0.132 (p=0.008) | +0.184 (p<0.001) | +0.151 (p=0.003) |
-
-**Un año con más escenas de estación seca sale más FRÍO que el anterior**, no más
-caliente. La explicación está en las otras dos filas y es de libro: en la Amazonía
-peruana —hemisferio sur— la estación seca de junio a septiembre coincide con el
-**mínimo anual de radiación solar**, no con el máximo. El día juliano mediano
-apunta en la dirección complementaria: los años cuyo muestreo se corre hacia el
-final del año (octubre–diciembre, alta radiación) salen **más calientes**. Y la
-radiación es, junto con la temperatura del aire, el driver más fuerte de los tres
-términos.
-
-Conviene decirlo explícitamente porque la intuición contraria es común: **«seco»
-no equivale a «caliente»**. Esa equivalencia vale en climas de verano seco, donde
-sequedad y máximo de radiación coinciden; en la Amazonía no, y usarla llevaría a
-corregir el muestreo en el sentido equivocado.
-
-**Qué implica para la serie.** El muestreo estacional **sí introduce ruido
-interanual** —de ahí que estas correlaciones sean significativas— pero **no
-introduce sesgo de tendencia**, porque §7.7 mostró que la composición no deriva.
-Las dos afirmaciones son compatibles y hay que sostener las dos: un año concreto
-puede estar desplazado por su muestreo, y aun así la pendiente de cuatro décadas
-no lo está.
-
-**El agua precipitable cambia de comportamiento, y tiene sentido.** En niveles no
-correlacionaba con nada (§11.4), y en diferencias interanuales sale
-**positiva y significativa** en los tres términos. La lectura es coherente con su
-doble papel (§12.4): el sesgo de la corrección atmosférica es sistemático por
-ciudad y **se cancela al restar dos años**, de modo que en diferencias sobrevive
-solo el efecto físico —aire más húmedo y cálido, superficie más caliente—. Es una
-confirmación indirecta de que el término de medida no está contaminando la serie.
-
-**Interacciones.** Se probaron tres combinaciones que podrían explicar más que sus
-partes: estación seca × radiación, estación seca × humedad de suelo, y pocas
-escenas × estación seca —el caso peor, un compuesto corto *y* sesgado—. Ninguna
-supera a sus componentes por separado (|ρ| ≤ 0.11) y solo la primera roza la
-significación. Se reportan por completitud y para dejar constancia de que se
-buscaron: **no hay evidencia de que la combinación de condiciones agrave el
-efecto** más allá de lo aditivo.
-
-Implementado en `build_drivers_estacionalidad.py`, con resultados agrupados y por
-ciudad. Salidas: `drivers_estacionalidad_multiciudad.csv` (una fila por par de
-años consecutivos), `drivers_estacionalidad.json` y `fig_estacionalidad.png` en
-los dos reportes de cada ciudad; procedencia en
-`drivers_estacionalidad_FUENTES.json`.
-
-### 12.7. Cuánto desplaza a cada año la composición mensual de sus escenas
-
-§12.6 mostró que el muestreo mueve el valor anual. Esta sección lo convierte en un
-**número por año**, para poder mirar la serie y saber si un año concreto está
-desplazado por sus fechas de captura.
-
-**El efecto se concentra en dos meses.** El contraste mes a mes sobre los 400
-pares de años consecutivos es inequívoco: de los doce meses, solo **julio** y
+**El efecto se concentra en dos meses.** El contraste mes a mes sobre esos 400
+pares es inequívoco: de los doce meses, solo **julio** y
 **octubre** salen significativos, y con signos opuestos.
 
 | Mes | ΔLST bosque | ΔLST impermeable | ΔSUHI |
@@ -3094,12 +3041,18 @@ pares de años consecutivos es inequívoco: de los doce meses, solo **julio** y
 | junio | −0.145 | −0.112 | — |
 | **octubre** | **+0.237** | **+0.264** | +0.176 |
 
-Los otros nueve meses no aportan nada significativo. Dicho de otro modo: un año no
-sale más frío por «tener escenas secas», sino por **tener escenas de julio**; y
-más caliente por tenerlas de octubre. Es el ciclo solar del hemisferio sur —julio
-es el mínimo de radiación, octubre va hacia el máximo— y explica el signo negativo
-de la estación seca de §12.6, porque la ventana junio–septiembre incluye dos meses
-fríos y dos neutros.
+Los otros nueve meses no aportan nada significativo. Es el ciclo solar del
+hemisferio sur: julio es el **mínimo anual de radiación** y octubre va hacia el
+máximo. Conviene decirlo explícitamente porque la intuición contraria es común:
+en la Amazonía peruana **«seco» no equivale a «caliente»**. Esa equivalencia vale
+en climas de verano seco, donde sequedad y máximo de radiación coinciden; aquí la
+estación seca de junio a septiembre cae en el mínimo de radiación, y aplicar la
+intuición llevaría a corregir el muestreo en el sentido equivocado.
+
+**Ruido interanual, no sesgo de tendencia.** Que el muestreo mueva un año concreto
+y que la pendiente de cuatro décadas esté limpia son compatibles, y hay que
+sostener las dos: §7.7 mostró que la composición mensual **no deriva** a lo largo
+de la serie.
 
 **El modelo.** Se ajusta, agrupando las 15 ciudades, una regresión de la
 diferencia interanual de LST sobre las diferencias de las doce fracciones
@@ -3145,6 +3098,130 @@ Implementado en `build_sesgo_muestreo.py`. Salidas: `<ciudad>/sesgo_muestreo.csv
 `sesgo_muestreo_multiciudad.csv` y `sesgo_muestreo_FUENTES.json` con los
 coeficientes, el R² y el sello de procedencia. El análisis exploratorio que
 originó la sección está en `exploratorio_meses_lst.csv`.
+
+**El desglose por ciudad y por mes.** Los coeficientes anteriores son
+agrupados: con ~30 años por ciudad y 12 meses, un ajuste local de 12 coeficientes
+sería sobreajuste. Pero la pregunta «¿qué mes calienta **mi** ciudad?» sí tiene
+respuesta honesta si se hace **un mes a la vez**, sin ajuste multivariante: sobre
+los pares de años consecutivos de esa ciudad se correlaciona la diferencia del
+peso de cada mes con la diferencia de cada término (Spearman) y se acompaña de una
+pendiente que da la magnitud, expresada en **°C por cada +10 puntos porcentuales**
+de escenas de ese mes. Como se ponen a prueba hasta 12 meses por respuesta, se
+controla la tasa de falsos descubrimientos con Benjamini-Hochberg al 10 % dentro
+de cada ciudad y respuesta; lo que no lo supera se publica igualmente, pero
+marcado como indicio.
+
+El resultado, sobre 159 pares ciudad-mes evaluables, tiene una lectura clara:
+
+| Término | Meses con efecto sólido |
+|---|---|
+| LST impermeable | **13** |
+| LST bosque | **9** |
+| SUHI | **3** |
+
+**El mes de captura mueve la LST, pero apenas mueve el SUHI.** Marzo enfría Tingo
+María (−2.16 °C por +10 pp sobre la LST impermeable), octubre calienta Rioja,
+Moyobamba y La Merced (+1.1 a +1.2 °C), julio enfría Moyobamba, Puerto Maldonado y
+Tarapoto —todo coherente con el ciclo de radiación anterior—. Pero esos mismos
+meses desplazan la LST de bosque en el **mismo sentido**, y la resta cancela la
+mayor parte: solo tres ciudades conservan un mes con efecto sólido sobre el SUHI
+(La Merced en enero, Tingo María en marzo, Yurimaguas en octubre). **Es un
+argumento a favor del diseño**: publicar una diferencia respecto a una referencia
+local, y no la LST absoluta, elimina buena parte del ruido de calendario. La tabla
+por ciudad se incrusta en los dos reportes.
+
+Implementado en `build_efecto_mes_ciudad.py`. Salidas: `<ciudad>/efecto_mes.csv`,
+`<ciudad>/efecto_mes.json` con el resumen en prosa, `efecto_mes_multiciudad.csv` y
+`efecto_mes_FUENTES.json`.
+
+### 12.7. Cómo explicar que un año sea mayor o menor que el anterior
+
+Las secciones anteriores explican trozos del valor anual por separado. Esta las
+junta para responder la pregunta práctica que se hace cualquiera al mirar la
+serie: **este año subió o bajó, ¿por qué?**
+
+#### Las familias candidatas y sus indicadores
+
+Lo que la literatura y este protocolo permiten poner sobre la mesa, con la
+variable concreta que lo mide y de dónde sale:
+
+| Familia | Qué postula | Indicadores | Origen |
+|---|---|---|---|
+| **Muestreo** | El año se midió en fechas distintas, y julio enfría mientras octubre calienta | sesgo estimado por composición mensual | §12.6 |
+| **Meteorología del paso** | Las escenas se tomaron con aire más cálido y seco, más radiación o menos nube | T2m, VPD, radiación, CMF, nubosidad ERA5 total y baja, humedad de suelo, lluvia 24 h, capa límite | §11.2–11.4, solo los **validados** |
+| **Superficie** | El territorio cambió: más sellado, menos verde por unidad sellada, mosaico más caliente | superficie impermeable, ISU, RVC, ITC | §12.2–12.3 |
+| **Medida** | El error de recuperación de la LST cambió | agua precipitable (control, sin signo esperado) | §12.4 |
+| **Clima de gran escala** | Fase ENSO y sequías amazónicas | ONI, catálogo de eventos | §11.1 |
+
+Solo se usan los indicadores meteorológicos **validados** en §11.4 —significativos
+y con el signo que predice la física—; meter los demás añadiría ruido con
+apariencia de información.
+
+**Al ajuste entran solo las tres primeras familias.** «Medida» queda fuera porque
+el agua precipitable es una variable de control sin signo esperado (§12.4): meterla
+le permitiría absorber varianza sin que ese ajuste signifique nada. «Clima de gran
+escala» queda fuera porque el ONI es prácticamente constante dentro de un año y
+común a las 15 ciudades, de modo que en un diseño en diferencias aporta casi la
+misma información a todos los pares y no discrimina entre ellos; su lugar es el
+sombreado de eventos de §11.1, no un regresor. Ambas se dejan enunciadas porque son
+candidatas legítimas si en el futuro se dispone de la resolución que hoy falta.
+
+#### La técnica
+
+1. **Trabajar en diferencias** entre años consecutivos y publicables de la misma
+   ciudad. Cancela la tendencia y el nivel de la ciudad, que son justo lo que no
+   interesa para esta pregunta.
+2. **Un solo modelo con las tres familias**, no tres modelos sueltos. Ajustar una
+   familia a la vez y restar del observado **no** es una descomposición: cada
+   modelo se lleva también la parte que comparte con las otras y el resto queda
+   mal definido. Con un ajuste conjunto, la contribución de cada familia es la
+   suma de sus propios términos y el resto es el residuo real.
+3. **Estandarizar** las variables antes de ajustar, porque conviven hectáreas con
+   kilopascales.
+4. **Declarar el factor dominante** de cada año como el de mayor valor absoluto,
+   incluido el resto. Si domina el resto, el año queda como *no explicado*.
+
+#### El resultado, y es más modesto de lo que se querría
+
+| | |
+|---|---|
+| R² del modelo conjunto (14 variables, 3 familias) | **0.127** |
+| Años donde domina «no explicado» | **287 de 402 (71 %)** |
+| Años donde domina el muestreo | 71 |
+| Años donde domina la meteorología | 28 |
+| Años donde domina la superficie | 3 |
+
+**Las tres familias juntas explican el 13 % de la variación interanual del SUHI.**
+El 87 % restante no lo captura ninguna de ellas. No es un fallo del análisis: es
+la respuesta, y tiene una consecuencia operativa de primer orden.
+
+**Consecuencia: el cambio de un año concreto no es interpretable.** Con lo que hoy
+se mide no se puede afirmar por qué el SUHI de un año dado subió o bajó respecto
+al anterior. Lo interpretable son las **tendencias multianuales**, que promedian
+ese ruido, y por eso el protocolo las calcula con Mann-Kendall y Sen sobre años
+publicables (§7.5) en vez de comentar variaciones puntuales. Cuando en un año
+concreto domina «fechas de captura» o «meteorología», la lectura correcta es *«hay
+motivo para desconfiar de ese punto»*, nunca *«la causa está identificada»*.
+
+**Qué queda en ese 87 %.** Candidatos que este protocolo no separa hoy: nube
+residual y bruma fina que sobreviven al cribado (§7.2), ruido de la máscara urbana
+de ese año concreto, variabilidad dentro del propio mes —dos escenas de julio con
+dos semanas de diferencia no son equivalentes—, y cambios reales de superficie de
+corto plazo (obra, quema, inundación) que la clasificación anual no resuelve.
+Discriminarlos exigiría trabajo a nivel de escena y no de compuesto anual.
+
+**Las contribuciones no son independientes.** Un año con más escenas de octubre
+tiende también a tener más radiación, de modo que las familias se solapan y sus
+contribuciones **no deben sumarse** como efectos separados. Se reportan para
+ordenar la sospecha, no para cerrar la explicación. Es atribución estadística, no
+causal (§12.1).
+
+Implementado en `build_explicacion_interanual.py`. Salidas por ciudad:
+`explicacion_interanual.csv` —un año por fila con las cuatro contribuciones y el
+factor dominante—, `explicacion_interanual.json` y
+`fig_explicacion_interanual.png`, que se incrustan en los dos reportes;
+consolidado `explicacion_interanual_multiciudad.csv` y procedencia en
+`explicacion_interanual_FUENTES.json`.
 
 ## 13. Descarga de productos (sin Google Drive)
 

@@ -47,7 +47,7 @@ def main():
         print(f"[{i}/{len(ciudades)}] {c}", flush=True)
         rc = []
         # primero la composicion temporal: las series anuales copian de ella
-        # las columnas de fechas y meses (§7.5bis)
+        # las columnas de fechas y meses (§7.7)
         rc.append(("escenas", run([py, "build_serie_anual_escenas.py",
                                    "--ciudades", c], log)))
         rc.append(("mb_series", run([py, "build_mapbiomas_series.py", "--ciudad", c], log)))

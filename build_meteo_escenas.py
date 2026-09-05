@@ -47,7 +47,7 @@ INST = ["temperature_2m", "dewpoint_temperature_2m", "skin_temperature",
 # Es mas grueso (~28 km vs ~11 km) y por eso NO sustituye a ERA5-Land en las
 # variables de superficie y suelo; se usa solo para lo que la otra no ofrece.
 #   - nubosidad INDEPENDIENTE de la escena: la del metadato Landsat es circular,
-#     porque la propia nube decide que pixeles sobreviven al enmascarado (§11.5).
+#     porque la propia nube decide que pixeles sobreviven al enmascarado (§11.4).
 #   - radiacion de cielo despejado: permite el factor de modificacion por nube
 #     CMF = ssrd/ssrdc, que quita la geometria solar (estacion, hora, latitud)
 #     y aisla la atenuacion por nube, comparable entre ciudades y meses.

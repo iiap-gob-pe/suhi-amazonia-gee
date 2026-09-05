@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""INDICES DERIVADOS que explican el SUHI, su causa y su impacto (METODOLOGIA §11.7).
+"""INDICES DERIVADOS que explican el SUHI, su causa y su impacto (METODOLOGIA §12.3).
 
-§11.6 mide variables de cobertura en hectareas. Una hectarea no es comparable
+§12.2 mide variables de cobertura en hectareas. Una hectarea no es comparable
 entre ciudades de tamano distinto ni dice por si sola que proceso esta detras, asi
 que aqui se derivan **indices**: cocientes y tasas normalizados, cada uno con una
 pregunta explicita detras. Todos salen de `drivers_cobertura.csv`, salvo el ITC,
@@ -37,7 +37,7 @@ EXPLICACION — cuanto exceso termico predice la propia composicion de cobertura
        ciudad, el ITC cuanto calienta el territorio.
 
 Se contrastan con las TRES series de SUHI sin mezclarlas (§9.1): diurna MapBiomas,
-diurna Dynamic World y nocturna MODIS. Asociacion, NO causalidad (§11.2).
+diurna Dynamic World y nocturna MODIS. Asociacion, NO causalidad (§12.1).
 
 DATOS GUARDADOS para replicar y verificar:
   <ciudad>/indices_suhi.csv            una fila por ano, con los insumos crudos

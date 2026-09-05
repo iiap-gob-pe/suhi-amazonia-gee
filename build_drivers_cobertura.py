@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """DRIVERS DE COBERTURA del SUHI: que cambios del territorio acompanan al SUHI.
 
-Responde al objetivo 6 de §1.3 e implementa §11.6. `build_drivers.py` ya mide dos
+Responde al objetivo 6 de §1.3 e implementa §12.2. `build_drivers.py` ya mide dos
 variables (area impermeable y LST del bosque de referencia); aqui se anade la
 dimension que faltaba: **como cambia la cobertura del suelo** — cuanto bosque se
 pierde, a que se convierte y que reparto de coberturas queda — usando la serie
@@ -32,7 +32,7 @@ Se asocian con las TRES series de SUHI, sin mezclarlas (§9.1):
   SUHI dia DW          resumen_anual_dw.csv          2016-2025
   SUHI noche MODIS     lst_fina/modis_suhi_utfvi_series.csv  2000-2025
 
-Se reporta **asociacion, no causalidad** (§11.2): Spearman sobre anios publicables,
+Se reporta **asociacion, no causalidad** (§12.1): Spearman sobre anios publicables,
 con su n y su p. Con n pequeno -sobre todo en la ventana DW- una correlacion alta
 no significa gran cosa, y por eso el n va siempre al lado.
 
@@ -83,7 +83,7 @@ DRIVERS = ["bosque_ha", "bosque_frac", "deforestacion_ha", "deforestacion_acum_h
            "suelo_desnudo_ha", "agua_ha", "bosque_a_urbano_ha", "bosque_a_agro_ha"]
 
 # Signo que predice la fisica, para no dar por buena una correlacion que apunte
-# al reves (mismo criterio que §11.3). None = sin expectativa direccional clara.
+# al reves (mismo criterio que §11.2). None = sin expectativa direccional clara.
 SIGNO_ESPERADO = {
     "bosque_ha": "-", "bosque_frac": "-", "deforestacion_ha": "+",
     "deforestacion_acum_ha": "+", "impermeable_ha": "+", "agropecuario_ha": "+",
@@ -262,7 +262,7 @@ def procesa(city, y0, y1):
         json.dump({"ciudad": city, "periodo": [filas[0]["anio"], filas[-1]["anio"]],
                    "n_anios": len(filas), "correlaciones": corr,
                    "nota": ("Spearman sobre anios publicables; asociacion, NO "
-                            "causalidad (§11.2). 'utilizable' exige p<0.05 Y que "
+                            "causalidad (§12.1). 'utilizable' exige p<0.05 Y que "
                             "el signo coincida con el esperado por la fisica.")},
                   fh, ensure_ascii=False, indent=2)
 
@@ -308,7 +308,7 @@ def main():
             w.writeheader()
             w.writerows(todas)
         doc = {
-            "producto": "drivers de cobertura del SUHI (METODOLOGIA §11.6)",
+            "producto": "drivers de cobertura del SUHI (METODOLOGIA §12.2)",
             "n_ciudad_anio": len(todas),
             "variables": DRIVERS,
             "signo_esperado": SIGNO_ESPERADO,
@@ -317,7 +317,7 @@ def main():
                 "veg_no_boscosa": list(G_VEG_NB), "suelo_desnudo": list(G_SUELO),
                 "agua": list(G_AGUA), "urbano": [URB]},
             "criterio_utilizable": ("Spearman p<0.05 Y signo coincidente con el "
-                                   "esperado; asociacion, NO causalidad (§11.2)"),
+                                   "esperado; asociacion, NO causalidad (§12.1)"),
             "series_contrastadas": [
                 "resumen_anual_mapbiomas.csv (dia, 1985-2025)",
                 "resumen_anual_dw.csv (dia, 2016-2025)",

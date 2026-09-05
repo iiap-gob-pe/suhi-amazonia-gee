@@ -53,7 +53,7 @@ from suhi_gee import report as R
 CIUDAD_TITULO = "Iquitos"   # se fija en main()
 
 
-# Columnas de COMPOSICION TEMPORAL: que dias y meses componen el ano (§7.5bis).
+# Columnas de COMPOSICION TEMPORAL: que dias y meses componen el ano (§7.7).
 # Las produce build_serie_anual_escenas.py; se copian a la serie anual para que
 # un ano pueda auditarse sin abrir otro fichero. Si falta, la serie sale igual
 # que antes: son columnas anadidas, no requeridas.

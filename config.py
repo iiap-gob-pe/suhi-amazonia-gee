@@ -212,7 +212,7 @@ COVERAGE_PUBLISHABLE = 0.90 # calidad publicable
 # esta medido sobre menos area. Se reporta con advertencia (figuras, discusion,
 # anexos) pero NO entra en las tendencias formales, que siguen exigiendo publicable.
 #
-# Motivacion medida: al activar el cribado por escena (§7.1bis) la cobertura baja
+# Motivacion medida: al activar el cribado por escena (§7.2) la cobertura baja
 # de forma sistematica, y años cuyo VALOR mejoro quedaban descartados junto a años
 # cuyo dato no existe. Caso Iquitos 1991: el SUHI paso de 2.53 (contaminado) a 4.89
 # -coherente con sus vecinos 1989=6.36, 1993=5.01, 1994=5.36- y la cobertura urbana

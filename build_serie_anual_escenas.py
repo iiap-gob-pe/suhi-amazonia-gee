@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""SERIE ANUAL DE ESCENAS: que dias y meses componen la LST de cada ano (§7.5bis).
+"""SERIE ANUAL DE ESCENAS: que dias y meses componen la LST de cada ano (§7.7).
 
 El compuesto anual de LST no se hace con "el ano": se hace con las escenas
 concretas que sobrevivieron a la cascada de filtros de §7, y esas escenas caen en
@@ -10,7 +10,7 @@ Por que importa y no es un dato de archivo: si la composicion estacional deriva
 con el tiempo -por ejemplo, si en los anos recientes sobreviven mas escenas de
 estacion seca porque hay mas revisitas y el filtro de nubes puede permitirse ser
 selectivo- entonces la LST anual sube sin que la superficie haya cambiado. Es la
-hipotesis 2 de §11.8 para explicar el calentamiento aparente del bosque, y sin
+hipotesis 2 de §12.4 para explicar el calentamiento aparente del bosque, y sin
 las fechas no se puede contrastar.
 
 Por ciudad y ano:
@@ -182,7 +182,7 @@ def procesa(city):
     if d_seca["p"] is not None and d_seca["p"] < 0.05:
         aviso = ("la fracción de escenas en estación seca deriva de forma "
                  "significativa a lo largo de la serie: parte de la tendencia de "
-                 "LST puede ser cambio del muestreo y no de la superficie (§11.8)")
+                 "LST puede ser cambio del muestreo y no de la superficie (§12.4)")
     with open(os.path.join(root, "serie_anual_escenas.json"), "w",
               encoding="utf-8") as fh:
         json.dump({"ciudad": city, "subregion": sub,
@@ -224,7 +224,7 @@ def main():
         w.writeheader(); w.writerows(todas)
 
     doc = {
-        "producto": "serie anual de escenas Landsat por ciudad (METODOLOGIA §7.5bis)",
+        "producto": "serie anual de escenas Landsat por ciudad (METODOLOGIA §7.7)",
         "motivo": ("la serie solo guardaba cuantas escenas componian cada ano; "
                    "aqui se guardan CUALES, con su fecha, para poder auditar la "
                    "composicion temporal y contrastar la deriva estacional"),

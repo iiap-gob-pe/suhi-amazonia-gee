@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""HORA, DIA Y MES de cada adquisicion, para los CINCO sensores (§7.5ter).
+"""HORA, DIA Y MES de cada adquisicion, para los CINCO sensores (§7.8).
 
-§7.5bis registra que dias componen el compuesto anual de Landsat. Aqui se extiende
+§7.7 registra que dias componen el compuesto anual de Landsat. Aqui se extiende
 a los cinco sensores y se anade la HORA, porque en un analisis termico la hora del
 paso no es un metadato: es la variable que decide en que punto de la curva diurna
 se mide la superficie. Dos observaciones del mismo dia a las 10:00 y a las 13:00
@@ -288,7 +288,7 @@ def main():
         w.writeheader(); w.writerows(largo)
 
     doc = {
-        "producto": "hora, dia y mes de cada adquisicion, 5 sensores (§7.5ter)",
+        "producto": "hora, dia y mes de cada adquisicion, 5 sensores (§7.8)",
         "zona_horaria": "Peru, UTC-5 (sin horario de verano)",
         "conversion": {
             "Landsat/ASTER/ECOSTRESS": ("el inventario guarda el instante UTC; "

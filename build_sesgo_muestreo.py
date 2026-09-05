@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""SESGO DE MUESTREO por composicion mensual: cuanto desplaza a cada ano (§12.7).
+"""SESGO DE MUESTREO por composicion mensual: cuanto desplaza a cada ano (§12.6).
 
-§12.6 establecio que la composicion mensual del muestreo mueve el valor anual, y
-que el efecto se concentra en dos meses: julio enfria y octubre calienta. Aqui se
+El contraste mes a mes sobre los pares de anos consecutivos muestra que el efecto
+del muestreo se concentra en dos meses: julio enfria y octubre calienta. Aqui se
 convierte ese hallazgo en un NUMERO POR ANO, para poder mirar la serie y saber si
 un ano concreto esta desplazado por sus fechas de captura.
 
@@ -177,7 +177,7 @@ def main():
         w = csv.DictWriter(fh, fieldnames=list(todas[0]))
         w.writeheader(); w.writerows(todas)
 
-    doc = {"producto": "sesgo de muestreo por composicion mensual (§12.7)",
+    doc = {"producto": "sesgo de muestreo por composicion mensual (§12.6)",
            "modelo": modelo,
            "interpretacion": ("positivo = las fechas de captura de ese ano lo "
                               "hacen salir mas caliente de lo que saldria con el "

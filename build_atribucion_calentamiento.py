@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""ATRIBUCION del calentamiento: ¿es clima global o es el uso del suelo? (§11.9).
+"""ATRIBUCION del calentamiento: ¿es clima global o es el uso del suelo? (§12.5).
 
-§11.8 dejo una pregunta abierta: si TANTO el bosque de referencia COMO la
+§12.4 dejo una pregunta abierta: si TANTO el bosque de referencia COMO la
 superficie impermeable se calientan en las 15 ciudades, ¿que los calienta? Este
 script separa las dos explicaciones candidatas con los datos del propio proyecto.
 
@@ -9,7 +9,7 @@ LA PRUEBA. Si el calentamiento fuera solo forzamiento atmosferico de gran escala
 -el aire se calienta y con el todas las superficies-, la LST del bosque deberia
 subir aproximadamente al mismo ritmo que la temperatura del AIRE en el instante
 del paso. Se dispone de esa temperatura: ERA5-Land a la hora exacta de cada escena
-(§11.3), agregada por ano. El EXCESO
+(§11.2), agregada por ano. El EXCESO
 
     exceso_bosque = tendencia(LST_bosque) - tendencia(T_aire)
 
@@ -29,7 +29,7 @@ Ojo con la comparacion T_aire vs LST: no son la misma magnitud. El aire a 2 m y 
 piel de la superficie estan acopladas pero la superficie responde con mucha mas
 amplitud a cambios de humedad y evapotranspiracion. El exceso NO se interpreta
 como error, sino como la senal de superficie que el aire no captura; y la T_aire
-de ERA5 es un reanalisis de ~11 km que no ve la ciudad (§11.4).
+de ERA5 es un reanalisis de ~11 km que no ve la ciudad (§11.3).
 
 Salidas:
   atribucion_calentamiento_multiciudad.csv   una fila por ciudad

@@ -84,7 +84,7 @@ FUENTE = "\n".join([
     "~11 km) y CHIRPS v2.0 diario (Climate Hazards Center, UCSB, ~5.5 km).",
     "Cuenta cuántos de los 6 indicadores validados (T del aire, VPD, radiación solar, humedad del suelo, lluvia en 24 h "
     "y fracción de escenas con lluvia) están en su extremo de enfriamiento. Método y citas en "
-    "METODOLOGIA_GEE_variante.md §11.3–11.5.",
+    "METODOLOGIA_GEE_variante.md §11.2–11.5.",
 ])
 
 

@@ -32,7 +32,7 @@ VARS = {
     "rad_solar_hora_MJm2": ("Radiación solar en la hora del paso (MJ/m²)", +1),
     "vpd_kPa":            ("Déficit de presión de vapor (kPa)", +1),
     "t2m_C":              ("Temperatura del aire a 2 m (°C)", +1),
-    # --- ERA5 single levels (§11.3): columna atmosferica ---
+    # --- ERA5 single levels (§11.2): columna atmosferica ---
     # La nubosidad de ERA5 es INDEPENDIENTE de la escena, al contrario que
     # cloud_cover del metadato Landsat, que es circular (la nube decide que
     # pixeles sobreviven al enmascarado).
@@ -44,7 +44,7 @@ VARS = {
     # (aire humedo y calido) pero a la vez es el principal termino de error de la
     # correccion atmosferica del termico, que sesga la LST a la BAJA. Los dos
     # efectos tiran en sentidos opuestos y por eso se reporta sin expectativa
-    # direccional, como variable de CONTROL DE MEDIDA (§11.8).
+    # direccional, como variable de CONTROL DE MEDIDA (§12.4).
     "tcwv_kgm2":          ("Agua precipitable en columna (kg/m²)", 0),
     "cape_Jkg":           ("CAPE (J/kg)", 0),
     "racha_viento_ms":    ("Racha de viento a 10 m (m/s)", -1),
@@ -124,7 +124,7 @@ def correlaciones(filas):
                         n=int(x.size), spearman_rho=round(float(rho), 3),
                         p_valor=float(f"{p:.3g}"),
                         # signo 0 = variable de CONTROL DE MEDIDA, sin expectativa
-                        # direccional (§11.8): se reporta pero nunca entra al
+                        # direccional (§12.4): se reporta pero nunca entra al
                         # diagnostico, y decir "no coincide" seria enganoso porque
                         # no habia nada con lo que coincidir.
                         coincide_con_lo_esperado=(

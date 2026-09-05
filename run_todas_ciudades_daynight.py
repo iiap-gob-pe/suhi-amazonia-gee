@@ -4,7 +4,7 @@ Cierra lo que la metodología exige para las 15 ciudades y solo existía en Iqui
 
   1. Serie MODIS SUHI+UTFVI día/noche 2000-2025   (§10.1)  -> modis_suhi_utfvi_series.csv
   2. Serie VIIRS SUHI día/noche 2012-2025         (§10.2)  -> viirs_suhi_series.csv
-  3. Inventario de escenas MODIS (trazabilidad)   (§7.5)   -> modis_scene_inventory.csv
+  3. Inventario de escenas MODIS (trazabilidad)   (§7.6)   -> modis_scene_inventory.csv
 
 Secuencial por ciudad (evita 429 de GEE) y REANUDABLE: si el CSV de salida ya
 existe, ese paso se omite salvo --force.

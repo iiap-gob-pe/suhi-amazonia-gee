@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""DESCOMPOSICION del SUHI en sus dos terminos, y drivers de cada uno (§11.8).
+"""DESCOMPOSICION del SUHI en sus dos terminos, y drivers de cada uno (§12.4).
 
 El SUHI es una RESTA:  SUHI = LST_impermeable - LST_bosque_referencia.
 Analizarlo solo como un numero agregado esconde el hecho de que puede subir por
@@ -11,7 +11,7 @@ los drivers de cada termino por separado.
   LST_bosque       viene en la serie como ref_bosque_LST_C
   LST_impermeable  se reconstruye: SUHI + ref_bosque_LST_C
 
-QUE PUEDE MOVER CADA TERMINO (§11.8 lo desarrolla):
+QUE PUEDE MOVER CADA TERMINO (§12.4 lo desarrolla):
 
   LST del BOSQUE de referencia
     - forzamiento atmosferico: T del aire, VPD, radiacion recibida, humedad del
@@ -33,7 +33,7 @@ pendientes:  sen(SUHI) = sen(LST_urb) - sen(LST_bos). Se reporta cuanto aporta
 cada termino y su peso relativo, que es la respuesta directa a "por que sube o
 baja el SUHI".
 
-Es ASOCIACION, no causalidad (§11.2). Y ojo con una asimetria importante: el
+Es ASOCIACION, no causalidad (§12.1). Y ojo con una asimetria importante: el
 forzamiento atmosferico afecta a los dos terminos a la vez, asi que una
 correlacion fuerte con el SUHI *neto* es mas exigente -y mas informativa- que una
 correlacion con cualquiera de los terminos por separado.
@@ -72,7 +72,7 @@ SERIES = [("mapbiomas", "resumen_anual_mapbiomas.csv"),
           ("dw", "resumen_anual_dw.csv")]
 
 # Drivers ATMOSFERICOS / de medida, del contexto meteorologico de las escenas
-# (§11.3). Signo esperado sobre una LST (no sobre el SUHI): el aire caliente y
+# (§11.2). Signo esperado sobre una LST (no sobre el SUHI): el aire caliente y
 # seco y la radiacion alta suben la LST de CUALQUIER superficie; la lluvia, la
 # humedad del suelo y la nube la bajan.
 DRV_ATM = {
@@ -88,7 +88,7 @@ DRV_ATM = {
     "tcwv_kgm2": ("Agua precipitable (control de medida)", None),
 }
 
-# Drivers de SUPERFICIE, de §11.6/§11.7. Se esperan sobre la LST del impermeable.
+# Drivers de SUPERFICIE, de §12.2/§12.3. Se esperan sobre la LST del impermeable.
 DRV_SUP = {
     "impermeable_ha": ("Superficie impermeable", "+"),
     "ISU_pct": ("Índice de Sellado Urbano", "+"),
@@ -345,7 +345,7 @@ def main():
         w.writeheader(); w.writerows(todas)
 
     doc = {
-        "producto": "descomposicion del SUHI en sus dos terminos (METODOLOGIA §11.8)",
+        "producto": "descomposicion del SUHI en sus dos terminos (METODOLOGIA §12.4)",
         "identidad": "SUHI = LST_impermeable - LST_bosque_referencia",
         "reconstruccion": ("LST_bosque viene en la serie como ref_bosque_LST_C; "
                            "LST_impermeable se reconstruye como SUHI + ref"),

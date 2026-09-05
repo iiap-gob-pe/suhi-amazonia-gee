@@ -276,6 +276,71 @@ def tabla_horas_sensores(out_root):
             f"<tbody>{''.join(filas)}</tbody></table>")
 
 
+def tabla_modis_viirs_anual(out_root):
+    """Hora y reparto por mes de MODIS y VIIRS, año a año (§7.8).
+
+    La 2d lista cada adquisición, pero MODIS y VIIRS tienen entre 100 y 700
+    observaciones al año y esa lista no cabe en un reporte. Aquí van al nivel que
+    sí es legible y responde la misma pregunta —cuándo se midió cada año—: rango
+    horario del paso y cuántas escenas aportó cada mes.
+    """
+    fp = os.path.join(out_root, "horas_adquisicion_anual.csv")
+    if not os.path.exists(fp):
+        return ""
+    # dos letras: con una sola, marzo/mayo, abril/agosto y junio/julio
+    # colisionan justo en los meses que mas importan
+    MES = {"ene": "En", "feb": "Fe", "mar": "Mr", "abr": "Ab", "may": "My",
+           "jun": "Jn", "jul": "Jl", "ago": "Ag", "sep": "Se", "oct": "Oc",
+           "nov": "No", "dic": "Di"}
+    ORD = list(MES)
+    filas, bases = [], set()
+    with open(fp, encoding="utf-8") as fh:
+        for r in csv.DictReader(fh):
+            if r.get("sensor") not in ("MODIS", "VIIRS"):
+                continue
+            cuenta = {}
+            for p in (r.get("n_por_mes") or "").split(";"):
+                if ":" in p:
+                    k, _s, v = p.partition(":")
+                    cuenta[k.strip()] = v.strip()
+            rep = " ".join(f"<span title='{m}'>{MES[m]}{cuenta[m]}</span>"
+                           for m in ORD if m in cuenta) or "—"
+            if r.get("base_horaria"):
+                bases.add(r["base_horaria"])
+            filas.append(
+                (r.get("sensor", ""), r.get("fase", ""), r.get("anio", ""),
+                 f"<tr><td>{r.get('sensor','')}</td><td>{r.get('fase','')}</td>"
+                 f"<td>{r.get('anio','')}</td><td>{r.get('n_obs','')}</td>"
+                 f"<td>{r.get('hora_min','')}</td>"
+                 f"<td><b>{r.get('hora_mediana','')}</b></td>"
+                 f"<td>{r.get('hora_max','')}</td>"
+                 f"<td><small>{rep}</small></td></tr>"))
+    if not filas:
+        return ""
+    filas.sort(key=lambda t: (t[0], t[1], t[2]))
+    nota = ""
+    if bases:
+        nota = ("<p><small>Base horaria: " + "; ".join(sorted(bases)) +
+                ". MODIS y VIIRS entregan hora <i>solar</i> local, que se "
+                "convierte a hora de Perú con la longitud del AOI; el residuo "
+                "de esa conversión es de minutos y no afecta a la lectura "
+                "(§7.8).</small></p>")
+    return ("<h3>2e. MODIS y VIIRS: hora del paso y reparto por mes, año a año"
+            "</h3>"
+            "<p>Estos dos sensores aportan entre cien y setecientas "
+            "observaciones al año, así que su lista completa no cabe en la tabla "
+            "2d. Este es el nivel que sí se lee: en qué franja horaria se midió "
+            "cada año —mínima, <b>mediana</b> y máxima, en hora de Perú— y "
+            "cuántas escenas puso cada mes (dos letras para el mes y el número "
+            "de escenas: <code>Jl14</code> son catorce escenas de julio). El "
+            "detalle adquisición a adquisición, con su día exacto, está en "
+            "<code>adquisiciones_multisensor.csv</code>.</p>" + nota +
+            "<table><thead><tr><th>Sensor</th><th>Fase</th><th>Año</th>"
+            "<th>Obs.</th><th>Hora mín.</th><th>Hora mediana</th>"
+            "<th>Hora máx.</th><th>Escenas por mes</th></tr></thead>"
+            f"<tbody>{''.join(f[3] for f in filas)}</tbody></table>")
+
+
 def tabla_adquisiciones_sensores(out_root):
     """Hora, dia y mes de CADA adquisicion de los sensores distintos de Landsat.
 
@@ -319,48 +384,6 @@ def tabla_adquisiciones_sensores(out_root):
             "<table><thead><tr><th>Sensor</th><th>Fase</th><th>Año</th>"
             "<th>Obs.</th><th>Hora y fecha de cada adquisición</th></tr></thead>"
             f"<tbody>{''.join(filas)}</tbody></table>")
-
-
-def tabla_estacionalidad(out_root):
-    """Efecto del muestreo estacional sobre la variacion interanual (§12.6)."""
-    fp = os.path.join(os.path.dirname(out_root), "drivers_estacionalidad.json")
-    if not os.path.exists(fp):
-        return ""
-    with open(fp, encoding="utf-8") as fh:
-        d = json.load(fh)
-    ag = d.get("agrupado", {})
-    if not ag:
-        return ""
-    claves = ["frac_estacion_seca", "doy_mediano", "rad_solar_hora_MJm2",
-              "t2m_C", "blh_m", "tcwv_kgm2", "n_escenas"]
-    resp = [("d_SUHI", "ΔSUHI"), ("d_LST_urb", "ΔLST imperm."),
-            ("d_LST_bos", "ΔLST bosque")]
-    filas = []
-    for k in claves:
-        cel, etq = "", k
-        hay = False
-        for rk, _e in resp:
-            v = ag.get(rk, {}).get("drivers", {}).get(k, {})
-            etq = v.get("etiqueta", etq)
-            rho, p = v.get("rho"), v.get("p")
-            if rho is None:
-                cel += "<td>—</td>"
-                continue
-            hay = True
-            b = "<b>" if (p is not None and p < 0.05) else ""
-            c = "</b>" if b else ""
-            cel += f"<td>{b}{rho:+.3f}{c} <small>p={p:.3f}</small></td>"
-        if hay:
-            filas.append(f"<tr><td>Δ {etq}</td>{cel}</tr>")
-    if not filas:
-        return ""
-    n = ag.get("d_SUHI", {}).get("drivers", {}).get(
-        "frac_estacion_seca", {}).get("n", "")
-    return ("<table><thead><tr><th>Variación respecto al año anterior</th>"
-            + "".join(f"<th>{e}</th>" for _k, e in resp) + "</tr></thead>"
-            f"<tbody>{''.join(filas)}</tbody></table>"
-            f"<p><small>Agrupado sobre {n} pares de años consecutivos y "
-            f"publicables de las 15 ciudades.</small></p>")
 
 
 def load_atribucion(out_root, ciudad):
@@ -822,8 +845,113 @@ def fig_modis_daynight(out_root, fig_dir):
     return out
 
 
+def load_explicacion(out_root):
+    """Filas de explicacion_interanual.csv (§12.7) de esta ciudad."""
+    fp = os.path.join(out_root, "explicacion_interanual.csv")
+    if not os.path.exists(fp):
+        return []
+    with open(fp, encoding="utf-8") as fh:
+        return list(csv.DictReader(fh))
+
+
+def tabla_explicacion(filas):
+    """Anos ordenados por magnitud del cambio, con su factor dominante."""
+    if not filas:
+        return ""
+    ETQ = {"muestreo": "fechas de captura", "meteo": "meteorología del paso",
+           "superficie": "cambio de la superficie", "resto": "no explicado",
+           "sin_datos_suficientes": "sin datos suficientes"}
+
+    def f(r, k):
+        try:
+            return float(r[k])
+        except (TypeError, ValueError, KeyError):
+            return None
+
+    con = [r for r in filas if f(r, "d_SUHI") is not None]
+    con.sort(key=lambda r: -abs(f(r, "d_SUHI")))
+    top = con[:12]
+    fil = []
+    for r in top:
+        d = f(r, "d_SUHI")
+        cel = ""
+        for k in ("muestreo", "meteo", "superficie", "resto"):
+            v = f(r, "c_" + k)
+            dom = r.get("factor_dominante") == k
+            cel += (f"<td>{'<b>' if dom else ''}{v:+.2f}{'</b>' if dom else ''}</td>"
+                    if v is not None else "<td>—</td>")
+        fil.append(f"<tr><td>{r['anio']}</td>"
+                   f"<td>{'▲' if d > 0 else '▼'} {d:+.2f}</td>{cel}"
+                   f"<td>{ETQ.get(r.get('factor_dominante'), '—')}</td></tr>")
+    cuenta = {}
+    for r in filas:
+        k = r.get("factor_dominante")
+        cuenta[k] = cuenta.get(k, 0) + 1
+    res = ", ".join(f"{ETQ.get(k, k)}: {v}" for k, v in
+                    sorted(cuenta.items(), key=lambda kv: -kv[1]))
+    return ("<table><thead><tr><th>Año</th><th>ΔSUHI (°C)</th>"
+            "<th>Fechas</th><th>Meteo</th><th>Superficie</th><th>No expl.</th>"
+            "<th>Factor dominante</th></tr></thead>"
+            f"<tbody>{''.join(fil)}</tbody></table>"
+            f"<p><small>Los 12 años con mayor cambio, de {len(filas)} con par "
+            f"consecutivo. Factor dominante en el conjunto de la ciudad — "
+            f"{res}.</small></p>")
+
+
+def load_efecto_mes(out_root):
+    """efecto_mes.json de esta ciudad (§12.6), o {} si no se generó."""
+    fp = os.path.join(out_root, "efecto_mes.json")
+    if not os.path.exists(fp):
+        return {}
+    with open(fp, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def tabla_efecto_mes(d):
+    """Un mes por fila: cuánto desplaza a la LST y al SUHI DE ESTA CIUDAD."""
+    meses = (d or {}).get("meses") or []
+    if not meses:
+        return ""
+    RESP = [("LST_impermeable", "Δ LST impermeable"),
+            ("LST_bosque", "Δ LST bosque"), ("SUHI", "Δ SUHI")]
+    filas = []
+    for m in meses:
+        cel = ""
+        hay = False
+        for k, _e in RESP:
+            v, p = m.get(f"efecto_{k}_C_por_10pp"), m.get(f"p_{k}")
+            if v is None:
+                cel += "<td class=\"na\">—</td>"
+                continue
+            hay = True
+            sol = m.get("solido_" + k)
+            col = "#c0392b" if v > 0 else "#2874a6"
+            ini = f"<b style='color:{col}'>" if sol else "<span style='color:#888'>"
+            fin = "</b>" if sol else "</span>"
+            cel += f"<td>{ini}{v:+.2f}{fin} <small>p={p:.3f}</small></td>"
+        if not hay:
+            cel = "<td colspan='3'><small>sin variación suficiente para "\
+                  "evaluarlo</small></td>"
+        filas.append(f"<tr><td>{m['mes_nombre'].capitalize()}</td>"
+                     f"<td>{m.get('n_anios_con_escenas', '')}</td>"
+                     f"<td>{m.get('frac_media_pct', '')} %</td>{cel}</tr>")
+    n = meses[0].get("n_pares", "")
+    fdr = int(round((d.get("fdr") or 0.10) * 100))
+    return ("<table><thead><tr><th>Mes de captura</th><th>Años con escenas</th>"
+            "<th>Peso medio</th>"
+            + "".join(f"<th>{e}</th>" for _k, e in RESP) + "</tr></thead>"
+            f"<tbody>{''.join(filas)}</tbody></table>"
+            f"<p><small>Efecto en °C por cada <b>+10 puntos porcentuales</b> de "
+            f"escenas de ese mes, sobre {n} pares de años consecutivos y "
+            f"publicables de esta ciudad. <b>En negrita</b> los que superan el "
+            f"control de falsos positivos (Benjamini-Hochberg, FDR {fdr} %) "
+            f"aplicado a los 12 meses; en gris, indicios que no lo superan y no "
+            f"deben leerse como resultado. Rojo calienta, azul enfría.</small>"
+            "</p>")
+
+
 def load_sesgo_muestreo(out_root, termino="SUHI"):
-    """{anio: sesgo en C} estimado por la composicion mensual (§12.7).
+    """{anio: sesgo en C} estimado por la composicion mensual (§12.6).
 
     Lo calcula build_sesgo_muestreo.py. Positivo = las fechas de captura de ese
     ano lo empujan al alza respecto del muestreo tipico de la ciudad.
@@ -849,12 +977,12 @@ def fig_suhi_series(rows, fig_dir, mk_a, mk_c, mk_ref, panel=None, sesgo=None):
     c = np.array([r["suhi_c"] for r in rows])
     ref = np.array([r["ref"] for r in rows])
     pub = np.array([r["flag"] == "publicable" for r in rows])
-    # Franja inferior bajo el panel de la serie: sesgo de muestreo (§12.7).
+    # Franja inferior bajo el panel de la serie: sesgo de muestreo (§12.6).
     # Va pegada al eje de la serie y comparte el eje X, para poder leer de un
     # vistazo si un ano concreto esta desplazado por sus fechas de captura.
     if sesgo:
-        fig = plt.figure(figsize=(13, 5.5))
-        gs = fig.add_gridspec(2, 2, height_ratios=[4.0, 0.85], hspace=0.06)
+        fig = plt.figure(figsize=(13, 6.1))
+        gs = fig.add_gridspec(2, 2, height_ratios=[3.4, 1.25], hspace=0.10)
         ax = [fig.add_subplot(gs[0, 0]), fig.add_subplot(gs[0, 1])]
         ax_ses = fig.add_subplot(gs[1, 0], sharex=ax[0])
     else:
@@ -903,19 +1031,42 @@ def fig_suhi_series(rows, fig_dir, mk_a, mk_c, mk_ref, panel=None, sesgo=None):
             cols = ["#c0392b" if v > 0 else "#2874a6" for v in vs]
             ax_ses.bar(ys, vs, color=cols, width=0.8, lw=0)
             ax_ses.axhline(0, color="#666", lw=0.8)
-            ax_ses.set_ylim(-lim * 1.15, lim * 1.15)
-            ax_ses.set_ylabel("sesgo\nmuestreo (°C)", fontsize=7)
+            # holgura amplia: el encabezado y las anotaciones van dentro del eje
+            ax_ses.set_ylim(-lim * 1.75, lim * 1.75)
+            ax_ses.set_ylabel("Efecto de las FECHAS\nde captura (°C)",
+                              fontsize=7.5)
             ax_ses.set_xlabel("Año")
             ax_ses.tick_params(labelsize=7)
             ax_ses.grid(True, axis="y", color="#e8e8e8", lw=0.6)
             ax_ses.set_axisbelow(True)
             for s in ("top", "right"):
                 ax_ses.spines[s].set_visible(False)
-            ax_ses.text(0.005, 0.93,
-                        "rojo: las fechas de captura empujan el valor al alza  ·  "
-                        "azul: a la baja  ·  estimado, no corregido (§12.7)",
+            # Etiquetas DENTRO del eje, a la derecha: fuera chocaban con el
+            # rotulo del eje Y.
+            ax_ses.text(0.997, 0.90, "▲ el año sale más CALIENTE",
+                        transform=ax_ses.transAxes, fontsize=6, va="top",
+                        ha="right", color="#c0392b")
+            ax_ses.text(0.997, 0.10, "▼ el año sale más FRÍO",
+                        transform=ax_ses.transAxes, fontsize=6, va="bottom",
+                        ha="right", color="#2874a6")
+            ax_ses.text(0.003, 0.985,
+                        "Cuánto desplaza a cada año la composición mensual de sus "
+                        "escenas (julio enfría, octubre calienta) · estimación, "
+                        "NO corregida en la serie (§12.6)",
                         transform=ax_ses.transAxes, fontsize=6.2, va="top",
-                        color="#555")
+                        color="#666")
+            # Se anota el ano mas desplazado en cada sentido -lo que el lector
+            # busca: que ano mirar con recelo-, con el texto siempre HACIA DENTRO
+            # para no invadir las etiquetas del eje X.
+            i_max, i_min = int(np.argmax(vs)), int(np.argmin(vs))
+            for i, col in ((i_max, "#c0392b"), (i_min, "#2874a6")):
+                if abs(vs[i]) > 0.15:
+                    ax_ses.annotate(f"{ys[i]}: {vs[i]:+.2f} °C",
+                                    xy=(ys[i], vs[i]),
+                                    xytext=(0, 7 if vs[i] > 0 else -7),
+                                    textcoords="offset points", fontsize=6.2,
+                                    ha="center", color=col,
+                                    va="bottom" if vs[i] > 0 else "top")
         ax[0].set_xlabel("")
         plt.setp(ax[0].get_xticklabels(), visible=False)
     fig.tight_layout()
@@ -1397,7 +1548,11 @@ def build_html(out_root, ciudad, rows, areas, mk_a, mk_c, mk_ref, mk_u,
     comp_temporal_tab = tabla_composicion_temporal(out_root, ciudad)
     horas_sensores_tab = tabla_horas_sensores(out_root)
     adquisiciones_tab = tabla_adquisiciones_sensores(out_root)
-    estacionalidad_tab = tabla_estacionalidad(out_root)
+    modis_viirs_tab = tabla_modis_viirs_anual(out_root)
+    explicacion_tab = tabla_explicacion(load_explicacion(out_root))
+    _efm = load_efecto_mes(out_root)
+    efecto_mes_tab = tabla_efecto_mes(_efm)
+    efecto_mes_txt = _efm.get("resumen", "")
     _clave_desc = "dw" if SERIE["suffix"] == "_dw" else "mapbiomas"
     descomp_tab = tabla_descomposicion(load_descomposicion(out_root, _clave_desc))
     _fil_idx, _corr_idx = load_indices_suhi(out_root)
@@ -1509,7 +1664,8 @@ tendencia {trend_label(mk_u, "ha/año")}.</li>
 {comp_temporal_tab}
 {horas_sensores_tab}
 {adquisiciones_tab}
-{img(figs.get('suhi'), "Figura 1. Intensidad SUHI anual (métodos A y C, y panel de píxeles fijos) y LST de referencia de bosque, con eventos climáticos superpuestos: bandas El Niño (rojo) / La Niña (azul) por índice ONI de NOAA, sequías amazónicas (▼), inundaciones récord (▲) y la erupción del Pinatubo (★). La franja bajo la serie estima cuánto desplaza a cada año la composición mensual de sus escenas: en rojo, las fechas de captura empujan el valor al alza; en azul, a la baja. Es una estimación para leer la serie con criterio, no una corrección aplicada (§12.7).")}
+{modis_viirs_tab}
+{img(figs.get('suhi'), "Figura 1. Intensidad SUHI anual (métodos A y C, y panel de píxeles fijos) y LST de referencia de bosque, con eventos climáticos superpuestos: bandas El Niño (rojo) / La Niña (azul) por índice ONI de NOAA, sequías amazónicas (▼), inundaciones récord (▲) y la erupción del Pinatubo (★). La franja bajo la serie estima cuánto desplaza a cada año la composición mensual de sus escenas: en rojo, las fechas de captura empujan el valor al alza; en azul, a la baja. Es una estimación para leer la serie con criterio, no una corrección aplicada (§12.6).")}
 {img(figs.get('enso'), f"Figura 2. Composición de la respuesta térmica de {ciudad.replace('_',' ').title()} por fase ENSO (años publicables): SUHI A y LST de bosque medias en El Niño, Neutral y La Niña.")}
 {img(figs.get('compare'), "Figura 2b. Los dos análisis paralelos (§9.1): SUHI A de la serie homogénea MapBiomas (clase 24, 30 m, 1985–2025) frente a la de Dynamic World (BUILT&gt;0.3, 10 m), que solo existe desde 2016. La diferencia en la ventana común mide cuánto separan las dos definiciones de «urbano»: es un artefacto de definición, no una señal física, y por eso las dos series se reportan por separado en vez de unirse.") if SERIE["suffix"] == "_mapbiomas" else ""}
 {img(figs.get('urban'), "Figura 3. Expansión de la superficie impermeable/construida.")}
@@ -1664,23 +1820,44 @@ interna</b>, porque la LST y el aire se muestrean en los mismos instantes. La
 afirmación defendible es «el bosque no se desvía de su contexto atmosférico y la
 ciudad sí», no una cifra de calentamiento regional (§12.5).</p>
 
-<h2>La estación del muestreo: ¿un año con más escenas secas sale más caliente?</h2>
-<p>El compuesto de un año no se toma en las mismas fechas que el del año anterior.
-Esta sección contrasta si ese desplazamiento mueve el resultado, comparando la
-<b>variación respecto al año anterior</b> — misma ciudad y años consecutivos, con
-lo que se cancelan la tendencia y el nivel de la ciudad.</p>
-{estacionalidad_tab}
-{img(figs.get('estac'), "Figura 8. Variación interanual de cada término frente al cambio en la fracción de escenas de estación seca, en las 15 ciudades.")}
-<p class="cav"><b>El resultado va en contra de la intuición y conviene leerlo con
-cuidado.</b> Un año con <b>más</b> escenas de estación seca sale <b>más frío</b>,
-no más caliente. La razón está en las otras filas: en la Amazonía peruana
-—hemisferio sur— la estación seca de junio a septiembre coincide con el
-<b>mínimo anual de radiación solar</b>, no con el máximo; y los años cuyo muestreo
-se corre hacia octubre–diciembre, de alta radiación, salen más calientes. La
-equivalencia «seco = caliente» vale en climas de verano seco, no aquí. Conclusión
-operativa: el muestreo estacional <b>sí</b> introduce ruido interanual, pero
-<b>no</b> sesgo de tendencia, porque su composición no deriva a lo largo de la
-serie (§7.7). Ambas cosas son ciertas a la vez (§12.6).</p>
+<h2>¿Qué mes de captura calienta esta ciudad y qué mes la enfría?</h2>
+<p>El compuesto de un año no se toma en las mismas fechas que el del anterior.
+Esta sección mide, <b>mes a mes y solo con los años de esta ciudad</b>, cuánto se
+desplaza cada término cuando sube el peso de un mes en el muestreo. Se compara la
+<b>variación respecto al año anterior</b> —misma ciudad, años consecutivos—, con
+lo que se cancelan la tendencia y el nivel de la ciudad. Con doce meses puestos a
+prueba y unas decenas de pares, la mitad de los «hallazgos» a p&lt;0,05 serían
+azar: se aplica un control de falsos positivos y solo lo que lo supera se marca en
+negrita.</p>
+{efecto_mes_tab}
+<p class="cav">{efecto_mes_txt}</p>
+<p class="cav">Es <b>atribución estadística, no causal</b>: que un mes coincida con
+años más calientes no prueba que la fecha sea la causa —el mes arrastra consigo
+radiación, humedad y estado de la vegetación—. Y nada de esto se resta de la serie
+publicada: sirve para juzgar qué años merecen desconfianza, no para corregirlos.
+Que el muestreo mueva un año concreto y que la pendiente de cuatro décadas esté
+limpia son compatibles: §7.7 comprobó que la composición del muestreo <b>no
+deriva</b> a lo largo de la serie (§12.6).</p>
+
+<h2>¿Por qué el SUHI subió o bajó respecto al año anterior?</h2>
+<p>Esta sección aplica a cada par de años consecutivos las piezas que el protocolo
+ya tiene —fechas de captura (§12.6), meteorología del día del paso (§11.2–11.4) y
+cambio de la superficie (§12.2–12.3)— y estima cuánto aporta cada una a la
+variación observada. Se trabaja en <b>diferencias</b>, que cancelan la tendencia y
+el nivel de la ciudad.</p>
+{img(figs.get('explic'), "Figura 9. Descomposición del cambio interanual del SUHI. Las barras apilan la contribución estimada de cada familia; la línea negra es el cambio realmente observado. La distancia entre ambas es lo que ninguna familia explica.")}
+{explicacion_tab}
+<p class="cav"><b>Lo que este análisis dice de verdad, y conviene no exagerarlo.</b>
+El modelo conjunto explica solo el <b>13 %</b> de la variación interanual del SUHI,
+y en la mayoría de los años el término dominante es <b>«no explicado»</b>. Es un
+resultado honesto y tiene una consecuencia operativa clara: <b>el cambio de un año
+concreto no es interpretable</b> con lo que hoy se mide; lo interpretable son las
+tendencias multianuales, que promedian ese ruido. Cuando en un año concreto domina
+«fechas de captura» o «meteorología», la lectura correcta es «hay motivo para
+desconfiar de ese punto», no «la causa está identificada». Y las tres familias no
+son independientes —un año con más escenas de octubre también tiende a tener más
+radiación—, así que sus contribuciones se solapan y no deben sumarse como efectos
+separados (§12.7).</p>
 
 <h2>Anexo A. Área de estudio (AOI) y máscaras</h2>
 {img(figs.get('aoi'), f"Figura A1. AOI fijo de {ciudad.replace('_',' ').title()} sobre RGB Landsat.")}
@@ -1851,9 +2028,9 @@ def main():
     atr_fig = os.path.join(fig_dir, "fig_atribucion_calentamiento.png")
     if os.path.exists(atr_fig):
         figs["atrib"] = atr_fig
-    est_fig = os.path.join(fig_dir, "fig_estacionalidad.png")
-    if os.path.exists(est_fig):
-        figs["estac"] = est_fig
+    exp_fig = os.path.join(fig_dir, "fig_explicacion_interanual.png")
+    if os.path.exists(exp_fig):
+        figs["explic"] = exp_fig
 
     # figuras de contexto (AOI + mascaras sobre RGB) para el anexo metodologico
     import figuras_contexto

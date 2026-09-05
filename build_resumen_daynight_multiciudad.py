@@ -63,7 +63,7 @@ def _serie_mean(fp, col):
 def _landsat_day(city):
     """SUHI diurno fino (Landsat 30 m sobre impermeable_t), media de la serie DW.
 
-    Solo AÑOS PUBLICABLES (cobertura >=90 % en ambas mascaras, §7.4); si la ciudad
+    Solo AÑOS PUBLICABLES (cobertura >=90 % en ambas mascaras, §7.5); si la ciudad
     no tiene ninguno, cae a los `valido` y lo declara en `calidad_dia`.
     """
     fp = os.path.join(ROOT, city, "resumen_anual_dw.csv")

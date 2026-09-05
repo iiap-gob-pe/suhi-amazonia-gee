@@ -5,7 +5,7 @@ orden de dependencias documentado en §9.4 —que importa, porque cada eslabon l
 del anterior—:
 
   1. re-etiquetado global con el piso de SUHI POR BIOMA (§4.5) y el nivel
-     diagnostico de cobertura (§7.4). No recalcula nada: solo reevalua banderas.
+     diagnostico de cobertura (§7.5). No recalcula nada: solo reevalua banderas.
   2. serie MapBiomas (recomputa SUHI local) y serie DW (idem), por ciudad.
      Son los DOS analisis PARALELOS de §9.1 y NO se unen: la serie hibrida
      que antes se ensamblaba aqui quedo retirada.

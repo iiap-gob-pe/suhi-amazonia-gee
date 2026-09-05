@@ -194,6 +194,62 @@ INDICE_FAMILIA = {
 }
 
 
+def load_atribucion(out_root, ciudad):
+    """Fila de esta ciudad en atribucion_calentamiento_multiciudad.csv (§11.9)."""
+    fp = os.path.join(os.path.dirname(out_root),
+                      "atribucion_calentamiento_multiciudad.csv")
+    if not os.path.exists(fp):
+        return {}
+    with open(fp, encoding="utf-8") as fh:
+        for r in csv.DictReader(fh):
+            if r.get("ciudad") == ciudad:
+                return r
+    return {}
+
+
+def bloque_atribucion(a):
+    """Tabla aire vs superficies y su lectura."""
+    if not a:
+        return ""
+
+    def f(k):
+        try:
+            return float(a[k])
+        except (TypeError, ValueError, KeyError):
+            return None
+
+    aire, bos, urb = (f("tend_T_aire_C_ano"), f("tend_LST_bosque_C_ano"),
+                      f("tend_LST_impermeable_C_ano"))
+    if None in (aire, bos, urb):
+        return ""
+    ex_b, ex_u = f("exceso_bosque_C_ano"), f("exceso_impermeable_C_ano")
+    frac = f("frac_bosque_explicada_por_aire")
+    tabla = (f"<table><tr><th>Serie</th><th>Tendencia (°C/año)</th>"
+             f"<th>Exceso sobre el aire</th></tr>"
+             f"<tr><td>Temperatura del aire a 2 m (ERA5, hora del paso)</td>"
+             f"<td>{aire:+.4f}</td><td>—</td></tr>"
+             f"<tr><td>LST del bosque de referencia</td><td>{bos:+.4f}</td>"
+             f"<td>{ex_b:+.4f}</td></tr>"
+             f"<tr><td>LST de la superficie impermeable</td><td>{urb:+.4f}</td>"
+             f"<td><b>{ex_u:+.4f}</b></td></tr></table>")
+    if ex_b is not None and abs(ex_b) < 0.02:
+        lec = ("el bosque de referencia <b>sigue a su atmósfera</b>: su "
+               "calentamiento superficial queda explicado por el del aire, así que "
+               "no hay señal de degradación de la referencia en esta ciudad")
+    elif ex_b is not None and ex_b > 0:
+        lec = ("el bosque de referencia se calienta <b>por encima</b> de lo que "
+               "explica el aire, lo que sugiere degradación de la propia "
+               "referencia (fragmentación, efecto de borde)")
+    else:
+        lec = ("el bosque de referencia se calienta <b>menos</b> de lo que explica "
+               "el aire")
+    pct = f" El aire explica el {100 * frac:.0f} % del calentamiento del bosque." \
+        if frac is not None and 0 <= frac <= 2 else ""
+    return (tabla + f"<p><b>Lectura.</b> {lec}.{pct} El exceso de la superficie "
+            f"impermeable ({ex_u:+.4f} °C/año) es la parte que la atmósfera "
+            f"<b>no</b> explica y que es atribuible a la superficie urbana.</p>")
+
+
 def load_descomposicion(out_root, clave):
     """Bloque de descomposicion (§11.8) de la serie indicada."""
     fp = os.path.join(out_root, "descomposicion_suhi.json")
@@ -1114,6 +1170,7 @@ def build_html(out_root, ciudad, rows, areas, mk_a, mk_c, mk_ref, mk_u,
     _, _corr_cob = load_drivers_cobertura(out_root)
     drivers_tab = tabla_drivers_cobertura(
         _corr_cob, [_dia, ("noche_modis", "SUHI noche (MODIS)")])
+    atrib_tab = bloque_atribucion(load_atribucion(out_root, ciudad))
     _clave_desc = "dw" if SERIE["suffix"] == "_dw" else "mapbiomas"
     descomp_tab = tabla_descomposicion(load_descomposicion(out_root, _clave_desc))
     _fil_idx, _corr_idx = load_indices_suhi(out_root)
@@ -1362,6 +1419,21 @@ propósito: sube la LST real pero sesga a la baja la recuperada por la correcci�
 atmosférica, así que es una variable de control de medida y no un driver físico
 (§11.8).</p>
 
+<h2>¿Clima o superficie? Atribución del calentamiento</h2>
+<p>Si las dos superficies se calientan, conviene saber qué las calienta. La prueba
+compara cada término con la <b>temperatura del aire</b> medida en el mismo
+instante del paso (ERA5-Land, §11.3): lo que el aire no explica es señal de la
+propia superficie.</p>
+{atrib_tab}
+{img(figs.get('atrib'), "Figura 7. Tendencia del aire frente a la de las superficies, en las 15 ciudades. Donde la barra verde iguala a la azul, el bosque solo refleja su atmósfera; la distancia entre la roja y la azul es el exceso urbano.")}
+<p class="cav"><b>La magnitud absoluta no es una tendencia climática.</b> La
+temperatura del aire aquí es la del <b>instante del paso y en días despejados</b>,
+una muestra sesgada del clima por construcción: los días nublados quedan fuera del
+compuesto y de esta agregación. Lo que sí es válido es la <b>comparación
+interna</b>, porque la LST y el aire se muestrean en los mismos instantes. La
+afirmación defendible es «el bosque no se desvía de su contexto atmosférico y la
+ciudad sí», no una cifra de calentamiento regional (§11.9).</p>
+
 <h2>Anexo A. Área de estudio (AOI) y máscaras</h2>
 {img(figs.get('aoi'), f"Figura A1. AOI fijo de {ciudad.replace('_',' ').title()} sobre RGB Landsat.")}
 {img(figs.get('mascaras'), "Figura A2. Máscaras fijas del periodo: urbano_max (rojo) y bosque_ref_fijo (verde) sobre el RGB Landsat.")}
@@ -1527,6 +1599,9 @@ def main():
     dsc_fig = os.path.join(fig_dir, "fig_descomposicion_suhi.png")
     if os.path.exists(dsc_fig):
         figs["descomp"] = dsc_fig
+    atr_fig = os.path.join(fig_dir, "fig_atribucion_calentamiento.png")
+    if os.path.exists(atr_fig):
+        figs["atrib"] = atr_fig
 
     # figuras de contexto (AOI + mascaras sobre RGB) para el anexo metodologico
     import figuras_contexto

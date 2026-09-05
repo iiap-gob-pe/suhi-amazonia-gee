@@ -2821,6 +2821,103 @@ Salidas por ciudad: `descomposicion_suhi.csv`, `descomposicion_suhi.json` y
 `descomposicion_suhi_multiciudad.csv` y `descomposicion_suhi_FUENTES.json` con
 sello de procedencia (§11.7).
 
+### 11.9. ¿Qué calienta estas zonas: el clima o el uso del suelo?
+
+§11.8 dejó la pregunta abierta: si **tanto el bosque de referencia como la
+superficie impermeable se calientan** en las 15 ciudades, ¿qué los calienta? Esta
+sección la responde con los datos del propio proyecto en vez de suponerlo.
+
+**La prueba.** Si el calentamiento fuera solo forzamiento atmosférico de gran
+escala, la LST del bosque debería subir al mismo ritmo que la **temperatura del
+aire** en el instante del paso. Ese dato existe: ERA5-Land a la hora exacta de
+cada escena (§11.3), agregado por año. El **exceso**
+
+`exceso = tendencia(LST) − tendencia(T_aire)`
+
+es la parte del calentamiento superficial que la atmósfera **no** explica. Cerca
+de cero apunta a causa climática; grande y positivo, a que la superficie misma ha
+cambiado.
+
+**Resultado sobre las 15 ciudades** (`atribucion_calentamiento_multiciudad.csv`):
+
+| Serie | Tendencia mediana | Exceso sobre el aire |
+|---|---:|---:|
+| Temperatura del aire a 2 m (hora del paso) | **+0.084 °C/año** | — |
+| LST del **bosque de referencia** | +0.079 °C/año | **+0.0003 °C/año** |
+| LST de la **superficie impermeable** | +0.132 °C/año | **+0.049 °C/año** |
+
+**El bosque no se está degradando: está siguiendo a su atmósfera.** El
+**99.6 %** de su calentamiento superficial lo explica el calentamiento del aire en
+esos mismos instantes, y el aire sube en **15 de 15** ciudades. El bosque de
+referencia se comporta como lo que el protocolo asume que es: un indicador pasivo
+del forzamiento regional. Esto **cierra en buena medida la hipótesis 1 de §11.8**
+—degradación de la referencia— como explicación general, aunque no la elimina en
+casos concretos (ver abajo).
+
+**Lo que sí es local es el exceso urbano.** La superficie impermeable se calienta
+**+0.049 °C/año por encima del aire**: unos **+2 °C en cuatro décadas** que no
+explica la atmósfera y que son, por tanto, atribuibles a la propia superficie
+urbana. Ese exceso es la señal que la SUHI captura.
+
+#### ¿Qué puede hacer que el impermeable se caliente más que el bosque?
+
+Los mecanismos que la literatura documenta y que este protocolo puede o no
+observar, ordenados por lo que aporta cada uno:
+
+| Mecanismo | Qué hace | ¿Se observa aquí? |
+|---|---|---|
+| **Pérdida de evapotranspiración** | El dosel disipa buena parte de la radiación como calor latente; el asfalto y el techo no tienen esa vía y la convierten en calor sensible. Es el mecanismo dominante | Sí, indirectamente: RVC e ITC (§11.7) |
+| **Inercia térmica y almacenamiento** | Hormigón, asfalto y metal almacenan más calor y lo liberan de noche; sostiene la SUHI nocturna (§10) | Sí, vía el contraste día/noche |
+| **Albedo y materiales** | Un techo metálico o asfalto nuevo absorbe más que teja o superficie envejecida. En ciudades amazónicas el techo de calamina es dominante | Parcialmente: el albedo está en §6.2, pero no hay inventario de materiales |
+| **Densificación del sellado** | Más fracción impermeable por píxel: menos vegetación intersticial que enfríe | Sí: ISU y fracción impermeable (§11.6) |
+| **Geometría urbana** | Cañones urbanos atrapan radiación por reflexión múltiple y reducen la ventilación | **No**: exigiría altura de edificación, que no se mide aquí |
+| **Calor antropogénico** | Tráfico, aire acondicionado, industria | **No**: no observable desde satélite térmico |
+| **Sequedad del suelo urbano** | Suelo compactado y drenado retiene menos agua tras la lluvia | Parcialmente, vía la humedad de suelo de §11.3 |
+
+**Contraste entre ciudades** (n = 15, Spearman):
+
+| Contraste | ρ | p | Lectura |
+|---|---:|---:|---|
+| Exceso del **bosque** vs tasa de deforestación | **+0.514** | **0.050** | donde el bosque **sí** se calienta más de lo que explica el aire, la deforestación lo acompaña |
+| Exceso del **impermeable** vs sellado urbano | +0.339 | 0.216 | dirección esperada, sin significación con n = 15 |
+| Tendencia del SUHI vs tasa de consumo de suelo | +0.136 | 0.630 | sin relación detectable |
+
+La primera fila es importante y matiza lo anterior: aunque **en mediana** el
+bosque no muestra exceso, las ciudades que **más deforestan sí lo muestran**. Es
+decir, la degradación de la referencia existe como mecanismo, pero está
+concentrada donde hay transformación intensa y no es un fenómeno general. Es
+coherente con el forzamiento no-GHG por expansión agrícola que documenta la
+literatura amazónica (§16).
+
+Las dos últimas filas conviene leerlas con cuidado: **no detectar relación con
+n = 15 ciudades no es evidencia de ausencia**. El poder estadístico de una
+correlación entre 15 puntos es bajo, y además todas estas ciudades comparten
+región y periodo, lo que reduce la variabilidad disponible para detectar señal.
+
+#### Advertencia sobre la magnitud absoluta
+
+La tendencia del aire, +0.084 °C/año, equivale a **~+3.4 °C en cuatro décadas**,
+bastante por encima del calentamiento medio global del periodo. **No debe leerse
+como la tendencia climática de la región.** Es la temperatura del aire **en el
+instante del paso del satélite y en días despejados**, es decir, una muestra
+sesgada del clima por construcción: los días con nube quedan fuera del compuesto
+y también de esta agregación. §7.5bis verificó que esa muestra no deriva
+estacionalmente, pero sigue siendo una muestra de cielo despejado a media mañana,
+no una climatología.
+
+Lo que sí es sólido —y es lo que sostiene la conclusión de esta sección— es la
+**comparación interna**: la LST del bosque y la T del aire se muestrean en los
+**mismos instantes**, así que su cociente es válido aunque ninguna de las dos
+represente la climatología. La afirmación defendible es *«el bosque no se desvía
+de su contexto atmosférico, la ciudad sí»*, no *«el clima regional se ha calentado
+3.4 °C»*.
+
+Implementado en `build_atribucion_calentamiento.py`. Salidas:
+`atribucion_calentamiento_multiciudad.csv` (una fila por ciudad),
+`atribucion_calentamiento.json` (contrastes entre ciudades) y
+`fig_atribucion_calentamiento.png`, que se incrusta en los dos reportes de cada
+ciudad; procedencia en `atribucion_calentamiento_FUENTES.json` (§11.7).
+
 ## 12. Descarga de productos (sin Google Drive)
 
 Cada producto se recorta al `AOI_fijo` en la nube y se descarga con
@@ -2902,6 +2999,10 @@ publicables, con contextualización por eventos climáticos (§11).
   vulnerability to extreme heat: a critical assessment of heat vulnerability
   indices created using principal components analysis. *Environmental Health
   Perspectives*, 128(9), 097001. doi:10.1289/EHP4030.
+- Arraut, J. M. et al. / Ver también la línea de forzamiento no-GHG por cambio de
+  uso del suelo en la Amazonía: *Agricultural expansion dominates climate changes
+  in southeastern Amazonia: the overlooked non-GHG forcing*. *Environmental
+  Research Letters*, 10(10), 104015. doi:10.1088/1748-9326/10/10/104015.
 - Flores R., J. L., Pereira Filho, A. J. & Karam, H. A. (2016). Estimation of
   long term low resolution surface urban heat island intensities for tropical
   cities using MODIS remote sensing data. *Urban Climate*, 17, 32–66.

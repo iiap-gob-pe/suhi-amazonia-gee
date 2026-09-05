@@ -246,15 +246,79 @@ exhaustividad; bajarlo, al revés.
   periurbano amazónico la vivienda se mezcla con el dosel dentro del mismo píxel
   de 10 m, de modo que el reparto de probabilidad entre `built` y `trees` deja el
   borde de la ciudad por debajo de un corte estricto de 0.5 y la mancha urbana se
-  amputa. **Estado de la validación:** este umbral proviene del código base del
-  proyecto y, a diferencia del umbral leñoso de valle seco (§4.5), **todavía no
-  tiene un análisis de sensibilidad propio publicado**; versiones anteriores de
-  este documento remitían a un `manifest_delimitacion.json` que no existe en el
-  repositorio. El análisis está previsto con
-  `run_sensibilidad_built.py`, que replica el diseño de §4.5 sobre los cortes
-  0.2 / 0.3 / 0.4 / 0.5 y reporta área impermeable y SUHI resultante por ciudad.
-  Hasta que se ejecute, el 0.3 debe leerse como **criterio adoptado con
-  justificación física, no como umbral calibrado**.
+  amputa.
+
+**Análisis de sensibilidad del umbral (`run_sensibilidad_built.py`) — el resultado
+obliga a cambiar cómo se declara este parámetro.** Versiones anteriores de este
+documento describían el 0.3 como "calibrado" y remitían su validación a un
+`manifest_delimitacion.json` que **no existe en el repositorio**. Ejecutado el
+análisis con el mismo diseño de §4.5 —variar solo el umbral, misma referencia de
+bosque, misma LST— sobre las **15 ciudades** (año 2020):
+
+SUHI (°C) resultante por umbral, y variación del área impermeable entre el corte
+más permisivo y el más estricto:
+
+| Ciudad | 0.2 | **0.3** (adoptado) | 0.4 | 0.5 | Rango | Δ área 0.2→0.5 |
+|---|---:|---:|---:|---:|---:|---:|
+| Jaén | **−0.26** | **+0.48** | +1.05 | **+1.63** | 1.89 | −45 % |
+| La Merced | +5.06 | +5.79 | +6.42 | +6.94 | 1.88 | −38 % |
+| Iquitos | +7.99 | +8.66 | +9.18 | +9.74 | 1.75 | −25 % |
+| Bagua Grande | **−0.20** | **+0.55** | +1.03 | **+1.40** | 1.60 | −45 % |
+| Yurimaguas | +6.01 | +6.60 | +7.03 | +7.41 | 1.40 | −32 % |
+| Satipo | +4.04 | +4.40 | +4.69 | +4.99 | 0.95 | −42 % |
+| Puerto Maldonado | +7.66 | +8.02 | +8.31 | +8.59 | 0.93 | −28 % |
+| Pucallpa | +7.66 | +8.01 | +8.30 | +8.57 | 0.91 | −22 % |
+| Tingo María | +3.57 | +3.88 | +4.12 | +4.39 | 0.82 | −38 % |
+| Tarapoto | +3.81 | +4.06 | +4.27 | +4.50 | 0.69 | −38 % |
+| Moyobamba | +4.21 | +4.51 | +4.70 | +4.86 | 0.65 | −38 % |
+| Tocache | +3.61 | +3.86 | +4.07 | +4.26 | 0.65 | −36 % |
+| Rioja | +4.37 | +4.62 | +4.82 | +5.01 | 0.64 | −34 % |
+| Nueva Cajamarca | +4.36 | +4.55 | +4.69 | +4.84 | 0.48 | −38 % |
+| Chachapoyas | +5.36 | +5.52 | +5.65 | +5.82 | 0.46 | −43 % |
+
+**El umbral es SENSIBLE, no estable: solo 2 de 15 ciudades** quedan por debajo
+del disparador de 0.5 °C que §4.5 usa como criterio de estabilidad. El rango
+mediano es **0.91 °C** y llega a **1.89 °C** en Jaén. El área impermeable cambia
+entre **−22 % y −45 %** según el corte. El comportamiento es **monótono en las 15
+ciudades**, así que es un efecto sistemático y no ruido: subir el corte retiene
+solo el núcleo densamente construido, que es más caliente, y descarta el borde
+mezclado con dosel — exactamente el borde que motivaba adoptar 0.3.
+
+**Y en los valles secos cambia el signo, no solo la magnitud.** En Jaén el SUHI va
+de **−0.26 °C** (corte 0.2) a **+1.63 °C** (corte 0.5); en Bagua Grande, de −0.20
+a +1.40. Es decir: en esas dos ciudades **la elección del umbral decide si la
+ciudad aparece más caliente o más fría que su entorno natural**. La conclusión de
+§4.5 —que allí la SUHI real ronda cero— se sostiene precisamente porque el
+contraste es tan pequeño que cae dentro de la incertidumbre de la definición; lo
+que **no** puede afirmarse es el signo con un umbral concreto. Esto es coherente
+con la física de §4.5 (vegetación natural que evapotranspira poco y se calienta
+casi como el pavimento) y con la firma térmica de §9.2, donde el matorral seco y
+el bosque seco son térmicamente indistinguibles de lo construido.
+
+Consecuencias que se adoptan:
+
+1. El 0.3 es un **criterio adoptado con justificación física**, no un umbral
+   calibrado contra verdad-terreno. Mientras no exista esa calibración —que
+   exigiría una referencia independiente de superficie impermeable— no debe
+   describirse como calibrado.
+2. El rango entre umbrales se reporta como **incertidumbre de la definición**,
+   igual que en §4.5: p. ej. Iquitos = +8.66 °C con rango definicional +7.99 a
+   +9.74. La tabla de arriba es la fuente de ese rango para cada ciudad
+   (`sensibilidad_built_umbral.csv`).
+5. En **Jaén y Bagua Grande no se afirma el signo** de la SUHI a partir de un
+   umbral concreto: se reporta que el contraste es indistinguible de cero dentro
+   de la incertidumbre de la definición.
+3. La comparación **entre ciudades y entre años sigue siendo válida**, porque el
+   umbral es el mismo en todas; lo que no es directamente comparable es la
+   magnitud absoluta frente a estudios que usen otra definición de impermeable.
+4. Las tendencias son las menos afectadas: al ser el corte constante en toda la
+   serie, un sesgo de nivel no genera pendiente. El estimador de **panel**
+   (píxeles fijos, §4.2) es además inmune por construcción.
+
+*Alcance:* el barrido es del año 2020 en las 15 ciudades, sobre la máscara antes
+de excluir el anillo de transición de 500 m (§4.3, Paso 6), igual que la tabla de
+§4.5. Reproducible con `run_sensibilidad_built.py --todas` (~4,5 min por ciudad);
+salida en `sensibilidad_built_umbral.csv`.
 - `urbano_max`: unión temporal de `urbano_t` del periodo.
 - `bosque_ref_fijo`: `TREES > 0.7` ∧ `FLOODED < 0.1` ∧ (sin agua/cultivo/suelo/
   built) ∧ fuera del anillo de transición de 500 m ∧ banda altitudinal ±150 m
@@ -1869,6 +1933,8 @@ el inventario multisensor la integre sin cambiar de formato:
 | Plataforma / paso diurno | ISS, hora variable (órbita precesante) | Terra, ~10:30 local |
 | Cobertura | 2018 en adelante | 2000 en adelante |
 | Gránulos diurnos sobre los 15 AOI | **8 476** | **2 820** |
+| Adquisiciones diurnas inventariadas | **3 363** | **1 729** |
+| De ellas, que superan los controles | **650 (19 %)** | **310 (18 %)** |
 
 **Separación por fase en disco.** Los gránulos diurnos van a
 `<ciudad>/ecostress_dia` y `<ciudad>/aster_dia`, **no** a las carpetas nocturnas.
@@ -1894,6 +1960,21 @@ hora local, píxeles claros, fracción de AOI despejada, mediana y el SUHI que
 daría), y no compone ningún ráster diurno. Sirve para responder qué hay disponible
 y con qué calidad antes de decidir si merece la pena un producto diurno fino.
 
+**Lo que revela el inventario, ya construido.** La fase diurna es
+**sistemáticamente más aprovechable que la nocturna** en estos dos sensores: pasa
+los controles el 19 % de las adquisiciones ECOSTRESS y el 18 % de las ASTER,
+frente al 11 % y 10 % de sus equivalentes nocturnas. Y aporta volumen: ECOSTRESS
+suma 3 363 adquisiciones diurnas frente a 1 247 nocturnas, y ASTER 1 729 frente a
+1 237. El registro **ASTER se extiende además hasta 2000** por la vía diurna,
+cinco años antes que el nocturno, que empieza en 2005 (§10.4).
+
+Que la fase diurna rinda más no la convierte en preferible para el SUHI: de día
+el estimador principal sigue siendo **Landsat a 30 m**, con hora de paso estable y
+serie continua desde 1985 (§10.1). El valor de este inventario es distinto —
+permite decidir si compensa construir un producto diurno fino de 70/90 m para
+casos donde 30 m no basta, y da la base para un análisis diurno/nocturno con el
+**mismo** sensor, que evita mezclar plataformas al comparar fases.
+
 Salidas: `<ciudad>/lst_fina/ECOSTRESS_day_inventory.csv` y
 `ASTER_day_inventory.csv`, más `inventario_diurno_lpdaac_FUENTES.json` con
 productos, bandas, citas y criterios. `build_inventario_multisensor.py` los
@@ -1914,14 +1995,18 @@ aunque se impriman con los mismos decimales. Recuento del proyecto
 | MODIS | noche | 2000–2025 | 140 588 | serie temporal nocturna |
 | VIIRS | día | 2012–2025 | 38 857 | corroboración independiente |
 | VIIRS | noche | 2012–2025 | 37 618 | corroboración independiente |
-| ECOSTRESS | noche | 2018–2025 | 1 247 | **compuesto climatológico**, no serie |
-| ASTER | noche | 2005–2025 | 1 237 | **compuesto climatológico**, no serie |
+| ECOSTRESS | noche | 2018–2025 | 1 247 (142 usables) | **compuesto climatológico**, no serie |
+| ECOSTRESS | día | 2018–2025 | 3 363 (650 usables) | inventario (§10.9) |
+| ASTER | noche | 2005–2025 | 1 237 (124 usables) | **compuesto climatológico**, no serie |
+| ASTER | día | 2000–2025 | 1 729 (310 usables) | inventario (§10.9) |
 
 Reglas que se derivan:
 
 1. **Declarar siempre N**, por ciudad y por fase, junto al valor. Para ECOSTRESS
    y ASTER, además, el número de adquisiciones que **superaron** los controles,
-   que es mucho menor que el descargado (en Iquitos, ~16 noches usables de 223).
+   que es mucho menor que el descargado: en el conjunto del proyecto solo pasan
+   los controles el 10–11 % de las adquisiciones nocturnas y el 18–19 % de las
+   diurnas (en Iquitos, ~16 noches usables de 223).
 2. **No presentar como climatología** un producto con pocas escenas válidas. Con
    ~80 adquisiciones nocturnas por ciudad en veinte años (ASTER), el resultado es
    una **mediana de las noches disponibles**, condicionada a que fueran despejadas

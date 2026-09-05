@@ -998,7 +998,7 @@ tendencia {trend_label(mk_u, "ha/año")}.</li>
 <tbody>{rows_html}</tbody></table>
 {img(figs.get('suhi'), "Figura 1. Intensidad SUHI anual (métodos A y C, y panel de píxeles fijos) y LST de referencia de bosque, con eventos climáticos superpuestos: bandas El Niño (rojo) / La Niña (azul) por índice ONI de NOAA, sequías amazónicas (▼), inundaciones récord (▲) y la erupción del Pinatubo (★).")}
 {img(figs.get('enso'), f"Figura 2. Composición de la respuesta térmica de {ciudad.replace('_',' ').title()} por fase ENSO (años publicables): SUHI A y LST de bosque medias en El Niño, Neutral y La Niña.")}
-{img(figs.get('compare'), "Figura 2b. Comparación de fuentes de máscara urbana: SUHI A con la serie híbrida (Dynamic World desde 2016) vs la serie homogénea pura MapBiomas. Antes de 2016 coinciden (misma fuente); en el solape 2016–2025 Dynamic World queda sistemáticamente por encima — el salto es un artefacto de definición, no una señal física.") if SERIE["suffix"] == "_mapbiomas" else ""}
+{img(figs.get('compare'), "Figura 2b. Los dos análisis paralelos (§9.1): SUHI A de la serie homogénea MapBiomas (clase 24, 30 m, 1985–2025) frente a la de Dynamic World (BUILT&gt;0.3, 10 m), que solo existe desde 2016. La diferencia en la ventana común mide cuánto separan las dos definiciones de «urbano»: es un artefacto de definición, no una señal física, y por eso las dos series se reportan por separado en vez de unirse.") if SERIE["suffix"] == "_mapbiomas" else ""}
 {img(figs.get('urban'), "Figura 3. Expansión de la superficie impermeable/construida.")}
 {img(figs.get('growth'), "Figura 4. Crecimiento urbano en el periodo sobre RGB Landsat.")}
 {modis_sec}
@@ -1037,9 +1037,9 @@ techos y explanadas impermeables muy por encima del dosel.</p>
   'World: Sentinel-2 10 m, red neuronal por escena) con definiciones de "urbano" '
   'diferentes. Esta serie usa MapBiomas Perú C4 (clase 24) en TODOS los años '
   '(1985–2025), por lo que la tendencia de expansión es homogénea y sin el salto '
-  'de fuente del reporte híbrido. En el solape 2016–2025 la máscara Dynamic World '
+  'de fuente que tendría unirlas. En la ventana común 2016–2025 la máscara Dynamic World '
   'da un SUHI A sistemáticamente más alto (ver Figura 2b): parte del "aumento" '
-  'moderno del reporte híbrido es artefacto de definición. La tendencia de '
+  'moderno que se obtendría al unirlas sería artefacto de definición. La tendencia de '
   'expansión homogénea aquí (más conservadora) y la del panel de píxeles fijos '
   '(idéntica en ambas series) son las cifras defendibles para el cambio a largo '
   'plazo.</p>') if SERIE["suffix"] == "_mapbiomas" else ""}
@@ -1224,7 +1224,8 @@ def main():
     figs["tabla_sens"] = tabla_series_sensores(series_sens)
     # figura de comparacion de fuentes (la genera build_mapbiomas_series);
     # solo se incrusta en el reporte MapBiomas puro (donde la comparacion aplica)
-    cmp_fig = os.path.join(out_root, "reporte_historico", "fig_comparacion_fuentes.png")
+    cmp_fig = os.path.join(out_root, "reporte_historico_mapbiomas",
+                           "fig_comparacion_fuentes.png")
     if SERIE["suffix"] == "_mapbiomas" and os.path.exists(cmp_fig):
         figs["compare"] = cmp_fig
 

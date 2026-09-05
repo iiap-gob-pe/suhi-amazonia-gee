@@ -2,8 +2,9 @@
 
 Motivacion (ver METODOLOGIA §4bis): MapBiomas (Landsat 30 m, RF) y Dynamic World
 (Sentinel-2 10 m, red neuronal) NO son directamente comparables en terminos
-absolutos de "urbano"; el reporte hibrido tiene un salto de fuente en 2015->2016
-que contamina los metodos de EXPANSION. Para una tendencia multidecadal
+absolutos de "urbano". Unirlas en una sola curva mete un salto de fuente en
+2015->2016 que contamina los metodos de EXPANSION -por eso la serie hibrida se
+retiro (§9.1)-. Para una tendencia multidecadal
 homogenea se recomputa la SUHI usando la mascara urbana de MapBiomas (clase 24)
 en TODOS los anios, incluidos 2016-2025.
 
@@ -14,7 +15,8 @@ limpia con la misma morfologia (postproc.clean_urban_file).
 
 Salidas: resumen_anual_mapbiomas.csv, reporte_calidad_mapbiomas.json,
 mask_urbano_t_mb_<ano>.tif y mask_impermeable_mb_<ano>.tif por ano, y una figura
-de comparacion fig_comparacion_fuentes.png (expansion DW-hibrida vs MapBiomas-pura).
+de comparacion fig_comparacion_fuentes.png (los dos analisis paralelos de §9.1:
+MapBiomas homogenea vs Dynamic World).
 
 TODOS los productos propios de esta serie llevan el sufijo _mb, incluido el
 numerador `mask_impermeable_mb_<ano>.tif`. Es deliberado: el fichero sin sufijo
@@ -139,7 +141,7 @@ def main():
     out_root = config.city_output_dir(opts.ciudad)
     urbmax = os.path.join(out_root, "mask_urbano_max.tif")
     bos = os.path.join(out_root, "mask_bosque_ref_fijo.tif")
-    n_esc, hyb_a = read_scene_counts(out_root)
+    n_esc, dw_a = read_scene_counts(out_root)
 
     # Umbral fisico de ref_bosque AJUSTADO POR ALTITUD: se lee la elevacion mediana
     # del AOI ya calculada por el pilot en reporte_calidad.json (100% local, sin GEE).
@@ -209,7 +211,7 @@ def main():
                    "serie": "pura MapBiomas Peru C4 (clase 24) 1985-2025",
                    "anios": per_year}, f, ensure_ascii=False, indent=2)
 
-    _fig_comparacion(out_root, hyb_a, pure_a, per_year)
+    _fig_comparacion(out_root, dw_a, pure_a, per_year)
     print(f"\nSerie pura MapBiomas: {len(per_year)} anios -> {csv_path}")
 
 
@@ -220,9 +222,16 @@ def _r(v, nd=3):
         return None
 
 
-def _fig_comparacion(out_root, hyb_a, pure_a, per_year):
-    """Overlay SUHI A expansion: hibrida (DW moderno) vs pura MapBiomas, para
-    visualizar el salto de fuente en 2016 y la coherencia del solape."""
+def _fig_comparacion(out_root, dw_a, pure_a, per_year):
+    """Overlay SUHI A expansion: los DOS analisis paralelos de §9.1.
+
+    MapBiomas homogenea (1985-2025, clase 24 a 30 m) frente a Dynamic World
+    (2016-2025, BUILT>0.3 a 10 m). Antes se comparaba contra la serie HIBRIDA,
+    que unia ambas en una sola curva y por tanto coincidia con MapBiomas en el
+    tramo historico por construccion: el grafico no comparaba nada ahi. Con las
+    dos series paralelas la figura ensena lo que importa, que es cuanto difieren
+    las dos definiciones de "urbano" en el periodo en que ambas existen.
+    """
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -231,24 +240,24 @@ def _fig_comparacion(out_root, hyb_a, pure_a, per_year):
     # excluir anios descartados (nube residual / pocas escenas) del overlay
     keep = {y["anio"] for y in per_year
             if y["flag_calidad"] in ("publicable", "valido")}
-    hyb_a = {y: v for y, v in hyb_a.items() if y in keep}
+    dw_a = {y: v for y, v in dw_a.items() if y in keep}
     pure_a = {y: v for y, v in pure_a.items() if y in keep}
-    yrs = sorted(set(hyb_a) | set(pure_a))
+    yrs = sorted(set(dw_a) | set(pure_a))
     fig, ax = plt.subplots(figsize=(11, 4.6))
-    xh = [y for y in yrs if y in hyb_a]
+    xh = [y for y in yrs if y in dw_a]
     xp = [y for y in yrs if y in pure_a]
-    ax.plot(xh, [hyb_a[y] for y in xh], "o-", color="#5f4b8b", lw=1.8, ms=4,
+    ax.plot(xh, [dw_a[y] for y in xh], "o-", color="#5f4b8b", lw=1.8, ms=4,
             label="SUHI A Dynamic World (BUILT>0.3, 10 m; 2016-2025)")
     ax.plot(xp, [pure_a[y] for y in xp], "s-", color="#b5651d", lw=1.8, ms=4,
             label="SUHI A pura MapBiomas C4 (clase 24, 1985-2025)")
     # sombrear el solape 2016-2025 donde difieren las dos fuentes
     ax.axvspan(2015.5, 2025.5, color="#cccccc", alpha=0.25, lw=0,
-               label="solape (ambas fuentes disponibles)")
+               label="ventana nativa de Dynamic World (ambas disponibles)")
     ax.axvline(2015.5, color="#888", ls="--", lw=1)
     # offset medio en el solape (solo publicables comunes)
-    common = [y for y in range(2016, 2026) if y in hyb_a and y in pure_a and y in pub]
+    common = [y for y in range(2016, 2026) if y in dw_a and y in pure_a and y in pub]
     if common:
-        off = np.mean([hyb_a[y] - pure_a[y] for y in common])
+        off = np.mean([dw_a[y] - pure_a[y] for y in common])
         ax.text(2020, ax.get_ylim()[1] * 0.97,
                 f"offset medio DW−MapBiomas en el solape (2016-25): {off:+.2f} °C",
                 ha="center", va="top", fontsize=9,
@@ -260,7 +269,10 @@ def _fig_comparacion(out_root, hyb_a, pure_a, per_year):
         ax.spines[s].set_visible(False)
     ax.legend(fontsize=8, frameon=False, loc="lower right")
     fig.tight_layout()
-    out = os.path.join(out_root, "reporte_historico", "fig_comparacion_fuentes.png")
+    # Va en la carpeta del reporte MapBiomas: antes se escribia en
+    # reporte_historico/, que era la del reporte HIBRIDO y ya no existe.
+    out = os.path.join(out_root, "reporte_historico_mapbiomas",
+                       "fig_comparacion_fuentes.png")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     fig.savefig(out, dpi=110, bbox_inches="tight"); plt.close(fig)
     print("  figura comparacion:", out)

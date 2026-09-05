@@ -7,7 +7,7 @@ en paralelo a descargas.
 
 Por ciudad:
   1. build_mapbiomas_series.py   -> resumen_anual_mapbiomas.csv (impermeable clase 24)
-  2. build_dw_series.py          -> resumen_anual_dw.csv (filtro DW 2016+)
+  2. rebuild_dw_series_local.py  -> resumen_anual_dw.csv (recomputa DW 2016+)
   3. analisis_historico.py (x2)  -> reporte_historico_[mapbiomas|dw].html + .md
 
 Uso:
@@ -47,7 +47,12 @@ def main():
         print(f"[{i}/{len(ciudades)}] {c}", flush=True)
         rc = []
         rc.append(("mb_series", run([py, "build_mapbiomas_series.py", "--ciudad", c], log)))
-        rc.append(("dw_series", run([py, "build_dw_series.py", "--ciudad", c], log)))
+        # rebuild_dw_series_local, NO build_dw_series: este ultimo no recalcula,
+        # solo filtraba los anos DW de la serie hibrida, y con la hibrida retirada
+        # acabaria copiando valores obsoletos de resumen_anual.csv (que hoy es
+        # salida de FASE 1) sobre la serie DW recien recomputada.
+        rc.append(("dw_series", run([py, "rebuild_dw_series_local.py",
+                                     "--ciudad", c], log)))
         # Los DOS reportes paralelos de §9.1: MapBiomas puro y DW puro. El
         # reporte hibrido (analisis_historico.py sin --suffix) se retiro.
         rc.append(("rep_mapbiomas", run(

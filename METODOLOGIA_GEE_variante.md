@@ -1089,6 +1089,186 @@ abiertos y reproducibles para las 15 ciudades y sostener en una serie anual. Los
 detallado, arbolado individual) se marcan como **dependientes de dato local** y se
 reportan solo donde exista.
 
+#### 6.5.1. Qué de todo esto se puede calcular, y con qué
+
+La tabla anterior enumera los índices *pertinentes*; esta dice cuáles se
+**pueden calcular** con lo que hay. El criterio es el de §6.5: dato abierto,
+reproducible, sostenible como serie anual para las 15 ciudades.
+
+| Índice | Veredicto | Qué lo permite o lo impide |
+|---|---|---|
+| **Capacidad de enfriamiento del verde** | **calculado** | LST, NDVI y máscaras impermeables, todo ya en disco |
+| **Área verde por habitante** | **calculado, con reserva** | cobertura en disco + serie de población; la reserva es de definición, no de dato (§6.5.3) |
+| **ODS 11.3.1** | **calculado** | serie `impermeable_t` + población quinquenal GHS-POP, ambas disponibles |
+| **RSEI** | **calculado tras corregir un insumo** | exigió exportar la humedad de *tasseled cap*; con el NDWI que había en disco el índice no era válido (§6.5.4) |
+| **Métricas de paisaje** | calculable, no priorizado | las máscaras bastan; queda fuera de esta entrega por no añadir dimensión térmica nueva |
+| **HVI por manzana** | **no calculable** | el protocolo ARSET exige censo INEI a nivel de manzana, que no está disponible |
+| **Regla 3-30-300** y **ODS 11.7.1** | **no calculable** | exigen inventario de espacio público; OSM no tiene cobertura suficiente en estas 15 ciudades |
+| **ODS 11.6.2 / 15.3.1 / 6.6.1**, **ICAU** | fuera de alcance | contexto ambiental, no explican la SUHI |
+
+Los tres marcados como no calculables **no se aproximan con sustitutos**: un HVI
+sin censo de manzana o un 11.7.1 sin espacio público serían números con nombre de
+indicador y sin el contenido que ese nombre promete.
+
+#### 6.5.2. Capacidad de enfriamiento del verde urbano
+
+Responde la pregunta que un municipio puede accionar: **si se conserva o se
+planta verde dentro de la ciudad, cuánto enfría y hasta dónde llega**.
+
+- **CEV** (°C): LST mediana del dominio impermeable menos la del **verde
+  intraurbano**, ambos dentro de la huella urbana del año (sellado dilatado
+  300 m). No es el SUHI: el SUHI contrasta la ciudad con el bosque de referencia
+  **exterior**, y la CEV con el verde que sobrevive **dentro**, cuyo enfriamiento
+  está amortiguado por el entorno construido. La CEV es por eso sistemáticamente
+  menor, y esa diferencia es información.
+- **Distancia de influencia** (m): punto de giro de la curva LST-distancia,
+  donde la temperatura deja de subir al alejarse del parche.
+- **Amplitud** (°C): cuánto sube la LST entre el borde del parche y ese punto.
+
+**Por qué se mide por parche y no desde «el verde» en bloque.** La primera
+implementación tomaba la distancia al píxel verde más cercano fuese cual fuese, y
+la curva resultante **crecía de forma monótona hasta 900 m sin aplanarse**:
+alejarse de todo lo verde es lo mismo que adentrarse en el núcleo denso, de modo
+que lo que se medía era el gradiente de densidad urbana, no el efecto del parche.
+Asignando cada píxel impermeable al **parche que realmente lo influye** —una sola
+transformada de distancia con índices da a la vez distancia y parche más
+cercano—, cada curva recupera su punto de giro. Se exige un mínimo de 1 ha por
+parche y de 30 píxeles por anillo.
+
+**Resultados.** Mediana global **+3.52 °C**, con un rango entre ciudades de
++0.94 a +4.70 °C, y distancia de influencia mediana **210 m** (90–450 m), que cae
+dentro de lo que reporta la literatura para verde urbano.
+
+| Ciudad | CEV (°C) | Influencia (m) | Tendencia CEV | ODS 11.3.1 | AVH intraurb. (m²/hab) |
+|---|---:|---:|---|---:|---:|
+| Iquitos | +4.70 | 270 | +0.014 °C/año n.s. | **1.06** | 234 |
+| Puerto Maldonado | +4.28 | 210 | **+0.019 °C/año** | 0.83 | 232 |
+| La Merced | +4.17 | 210 | **+0.033 °C/año** | 0.83 | 219 |
+| Bagua Grande | +4.10 | 120 | **−0.028 °C/año** | **5.69** | 357 |
+| Yurimaguas | +4.02 | 210 | **+0.035 °C/año** | **1.84** | 288 |
+| Jaén | +3.99 | 210 | −0.017 °C/año n.s. | **3.17** | 370 |
+| Pucallpa | +3.65 | 150 | −0.003 °C/año n.s. | **3.77** | 276 |
+| Tingo María | +3.52 | 150 | −0.012 °C/año n.s. | **2.73** | 272 |
+| Satipo | +3.20 | 330 | **+0.014 °C/año** | 0.54 | 195 |
+| Tarapoto | +3.12 | 330 | **+0.025 °C/año** | 0.63 | 276 |
+| Tocache | +2.56 | 450 | **+0.033 °C/año** | no interpr. | 869 |
+| Moyobamba | +2.10 | 135 | **+0.018 °C/año** | 0.59 | 304 |
+| Rioja | +1.88 | 120 | **+0.010 °C/año** | 0.80 | 510 |
+| Nueva Cajamarca | +1.85 | 270 | **+0.022 °C/año** | **1.04** | 570 |
+| Chachapoyas | +0.94 | 90 | **+0.029 °C/año** | **5.13** | 393 |
+
+La CEV **crece** de forma significativa en 10 de las 15 ciudades y solo cae en
+una (Bagua Grande). Es coherente con el resto del protocolo y no es una buena
+noticia: si el sellado se calienta más rápido que el verde que le queda al lado,
+el contraste entre ambos aumenta aunque el verde no mejore.
+
+**Dos límites que hay que declarar.** Primero, es **asociación espacial, no un
+experimento**: un parche grande suele estar donde ya había condiciones distintas
+—agua, topografía, menor densidad— y parte del contraste puede venir de ahí.
+Segundo, alrededor del 40 % de los parches **no alcanzan punto de giro** dentro
+de los 900 m evaluados; su distancia queda censurada y se reporta como tal en la
+columna `n_parches_sin_giro`, no se rellena con la cota.
+
+Implementado en `build_cev.py`. Salidas: `<ciudad>/cev.csv`,
+`<ciudad>/cev_perfil.csv` con la curva por parche y anillo, `<ciudad>/cev.json`,
+`cev_multiciudad.csv` y `cev_FUENTES.json`.
+
+#### 6.5.3. Área verde por habitante y ODS 11.3.1
+
+Ambos cruzan cobertura con población, y por eso estaban pendientes: hasta ahora
+solo había población para 2020 y 2024, y una tasa de crecimiento sobre cuatro
+años no es un dato. **GHS-POP publica épocas quinquenales 1975–2030 y está en el
+catálogo de GEE**, así que la serie se extrae sin descargar nada a mano
+(`build_poblacion_serie.py`, 1990–2025; WorldPop 2000–2020 como segunda fuente).
+
+**La incertidumbre de la población no es un detalle aquí.** Las tres fuentes
+difieren hasta un **factor 2** sobre el mismo AOI —Iquitos 2020: 301 388
+GHS-POP, 218 807 WorldPop, 143 108 GPW—, y esa población es la que cae dentro del
+AOI del estudio, que no coincide con el distrito ni con la ciudad censal. Todo lo
+que se divide por población se reporta **por fuente** y nunca como cifra única.
+
+**ODS 11.3.1** (*Land Consumption Rate to Population Growth Rate*): razón entre
+la tasa anual compuesta de consumo de suelo y la de crecimiento poblacional sobre
+el mismo periodo. Por encima de 1 la ciudad se expande **perdiendo densidad**.
+Sale > 1 en **8 de 14** ciudades interpretables con GHS-POP, con extremos en
+Bagua Grande (5.69) y Chachapoyas (5.13). En Tocache la población GHS-POP
+**decrece** (−0.16 %/año), el cociente cambia de signo y deja de significar lo que
+el indicador dice: se marca como no interpretable en vez de publicarse.
+
+**Y el veredicto depende de la fuente de población, lo que conviene no ocultar.**
+Contrastando GHS-POP con WorldPop sobre las 15 ciudades: coinciden en si la razón
+está por encima o por debajo de 1 en **12**, la **invierten en 2** —Iquitos (1.06
+frente a 0.53) y Pucallpa (3.77 frente a 0.90)— y en una solo hay una fuente. Aun
+donde coinciden, la magnitud puede diferir en un factor 4. El numerador —la
+superficie sellada— se mide en este protocolo y es firme; **toda la
+incertidumbre está en el denominador**. Por eso el indicador se publica como par
+de filas, una por fuente, y la lectura defendible es la conjunta.
+
+**Área verde por habitante.** Se reporta en dos versiones y solo una se
+interpreta. La del AOI incluye el bosque circundante y da miles de m²/hab, que no
+es área verde urbana; la **intraurbana** —vegetación dentro de la huella sellada
+más 300 m— es la comparable, y va de 195 a 869 m²/hab.
+
+**No se emite veredicto de cumplimiento frente al estándar de ~9 m²/hab.** Ese
+umbral se refiere a área verde **pública y accesible**, y aquí se mide vegetación
+de cualquier tipo y titularidad: separar una de otra exige el inventario de
+espacio público que no existe para estas ciudades, exactamente el motivo por el
+que el ODS 11.7.1 queda fuera de alcance. La razón frente a los 9 m²/hab se da
+como orden de magnitud, no como conformidad.
+
+Implementado en `build_poblacion_serie.py` y `build_indices_sostenibilidad.py`.
+Salidas: `<ciudad>/poblacion_serie.csv`, `<ciudad>/indices_sostenibilidad.csv|.json`,
+los dos consolidados multi-ciudad y sus `_FUENTES.json`.
+
+#### 6.5.4. RSEI, y por qué hubo que exportar una capa nueva
+
+El RSEI se define como la **primera componente principal** de cuatro capas:
+verdor, humedad, calor y sequedad. En disco estaban tres —NDVI, LST y
+NDBI/BSI— y como capa de humedad solo el **NDWI de McFeeters**. Parecía una
+sustitución razonable y no lo era.
+
+**El diagnóstico.** Con NDWI, la PCA sobre Iquitos dio cargas de **verdor +0.72,
+humedad −0.69, calor +0.04 y sequedad −0.06**: la humedad entraba con el signo
+contrario al que exige su papel y el calor —la variable de interés de todo este
+estudio— no pesaba nada. La causa es directa: el NDWI de McFeeters es un índice
+de **lámina de agua** y su correlación con el NDVI es **−0.997**, es decir, es su
+espejo. Metido en la PCA, la primera componente sale como un eje NDVI-contra-NDWI
+y no como un eje de calidad ecológica.
+
+**La corrección.** Se añadió la componente de **humedad de la transformación
+*tasseled cap*** —la que pide la definición— calculada por escena en
+`suhi_gee/landsat.py` con coeficientes de reflectancia por sensor: Crist (1985)
+para TM/ETM+ y Baig et al. (2014) para OLI. Validación sobre Iquitos 2020:
+corr(WET, NDVI) = **−0.27** (frente al −0.997 del NDWI) y corr(WET, LST) =
+**−0.61**, que es la física esperada —lo húmedo está más frío—.
+
+**Y una segunda corrección: hay que enmascarar el agua.** Con la humedad correcta
+las cargas seguían sin cuadrar —verdor +0.70, humedad −0.59, calor +0.28,
+sequedad +0.29—, porque en un AOI amazónico con un 10 % de superficie de agua
+(Iquitos: 15 527 ha de 160 039) el eje de mayor varianza no es la calidad
+ecológica sino **agua contra tierra**: el agua tiene NDVI muy bajo, humedad muy
+alta y LST baja, y arrastra la primera componente. Xu excluye las láminas de agua
+antes de la PCA por este mismo motivo. Enmascarándolas —NDWI de McFeeters ≥ 0,
+que ahí sí es el uso para el que ese índice sirve— las cargas quedan **verdor
++0.43, humedad +0.44, calor −0.47, sequedad −0.63**: las cuatro con el signo que
+exige su papel físico, y la PC1 explica el 51 % de la varianza. El protocolo
+comprueba esos signos en cada ciudad y marca el resultado (`signos_coherentes`)
+si alguno no cuadra, para que este modo de fallo no vuelva a pasar inadvertido.
+
+**Comparabilidad entre años, que es donde suele fallar el RSEI.** La formulación
+original normaliza cada capa por el mínimo y el máximo *de esa imagen*, lo que
+vuelve el índice relativo: un 0.6 de 1990 y uno de 2020 no significan lo mismo y
+la serie no se puede leer. Aquí los **límites de normalización y las cargas de la
+PCA son fijos para toda la serie de cada ciudad**, calculados una sola vez sobre
+una muestra de todos los años. El signo se orienta con el criterio de Xu —carga
+del verdor positiva—, de modo que **RSEI alto = mejor calidad ecológica**.
+
+Sigue siendo una **síntesis, no una explicación**: sus cuatro componentes ya se
+analizan por separado en este protocolo y mandan ellas cuando discrepen (§6.5).
+
+Implementado en `run_wet_export.py` (capa `WET_landsat_<año>.tif`) y `build_rsei.py`.
+Salidas: `<ciudad>/rsei.csv|.json`, `rsei_multiciudad.csv` y `rsei_FUENTES.json`.
+
 ### 6.6. Prioridad de implementación
 
 | Prioridad | Índice | Estado |
@@ -1097,16 +1277,26 @@ reportan solo donde exista.
 | 1 | NDVI, fracción impermeable, dosel, anomalía continua | **implementado** (§4, §5) |
 | 1 | Días/noches de superficie sobre umbral y su fracción, exceso urbano | **implementado** — `run_exposicion_calor.py`, MODIS diario 2000–2025 |
 | 1 | Población expuesta y persona-grados (GHS-POP, WorldPop, GPW) | **implementado** — `run_exposicion_calor.py` |
-| 2 | **Capacidad de enfriamiento del verde urbano** (ΔLST parche verde ↔ entorno construido y distancia de influencia) | pendiente — reutiliza LST fina y máscaras ya en disco; es el producto con aplicación más directa a planificación (arbolado, infraestructura verde, áreas prioritarias) |
-| 2 | Área verde por habitante y SDG 11.3.1 | pendiente — cruza las series existentes con población en grilla o censo; 11.3.1 aporta una dimensión que ningún otro indicador da: si la ciudad consume suelo más rápido de lo que crece su población |
-| 3 | RSEI anual por ciudad | pendiente — Landsat en GEE; **síntesis**, no explicación (§6.5): sus cuatro componentes ya se analizan por separado |
-| 3 | HVI por manzana (protocolo ARSET §6.4) | pendiente — requiere censo INEI a nivel manzana y ENDES |
-| 4 | 3-30-300, SDG 11.7.1, métricas de paisaje | dependientes de dato local o de esfuerzo adicional |
+| 2 | **Capacidad de enfriamiento del verde urbano** y su distancia de influencia | **implementado** — `build_cev.py`; medida por parche, no desde el verde en bloque (§6.5.2) |
+| 2 | Área verde por habitante y ODS 11.3.1 | **implementado** — `build_poblacion_serie.py` + `build_indices_sostenibilidad.py`; el 11.3.1 se cerró al extraer la serie quinquenal de GHS-POP (§6.5.3) |
+| 3 | RSEI anual por ciudad | **implementado** — `run_wet_export.py` + `build_rsei.py`; exigió exportar la humedad de *tasseled cap*, porque con NDWI el índice no era válido (§6.5.4) |
+| 3 | HVI por manzana (protocolo ARSET §6.4) | **no calculable** — exige censo INEI a nivel de manzana, que no está disponible |
+| 4 | 3-30-300 y ODS 11.7.1 | **no calculable** — exigen inventario de espacio público; OSM no cubre estas 15 ciudades |
+| 4 | Métricas de paisaje | calculable con las máscaras en disco; no priorizado, no añade dimensión térmica nueva |
 
 Salidas de lo implementado en esta sección: por ciudad,
 `<ciudad>/exposicion/exposicion_superficie_modis.csv`, `poblacion_expuesta.csv`
 y `exposicion_calor.json`; consolidado multi-ciudad con
-`build_resumen_exposicion.py` en `resumen_exposicion_multiciudad.csv/.md`.
+`build_resumen_exposicion.py` en `resumen_exposicion_multiciudad.csv/.md`. De los
+índices de §6.5: `cev.csv`, `cev_perfil.csv`, `poblacion_serie.csv`,
+`indices_sostenibilidad.csv` y `rsei.csv` por ciudad, cada uno con su `.json` de
+definiciones y su consolidado multi-ciudad con sello de procedencia.
+
+**Lo que queda fuera y por qué.** Tres índices de la tabla anterior **no se
+pueden calcular** con datos abiertos para estas 15 ciudades: el HVI por manzana
+—necesita censo INEI de manzana—, la regla 3-30-300 y el ODS 11.7.1 —necesitan
+inventario de espacio público—. No se sustituyen por aproximaciones: un HVI sin
+censo de manzana sería un número con nombre de indicador y sin su contenido.
 
 ## 7. Control de calidad: cascada de filtros y descarte
 

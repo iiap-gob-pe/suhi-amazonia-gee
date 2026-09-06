@@ -898,6 +898,169 @@ def tabla_explicacion(filas):
             f"{res}.</small></p>")
 
 
+def _jload(out_root, nombre):
+    fp = os.path.join(out_root, nombre)
+    if not os.path.exists(fp):
+        return {}
+    with open(fp, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def tabla_cev(out_root):
+    """Capacidad de enfriamiento del verde urbano y su alcance (§6.5.2)."""
+    d = _jload(out_root, "cev.json")
+    if not d:
+        return ""
+    fp = os.path.join(out_root, "cev.csv")
+    filas = []
+    if os.path.exists(fp):
+        with open(fp, encoding="utf-8") as fh:
+            filas = list(csv.DictReader(fh))
+    if not filas:
+        return ""
+
+    def f(r, k):
+        try:
+            return float(r[k])
+        except (TypeError, ValueError, KeyError):
+            return None
+
+    def cel(v, fmt):
+        return "<td>—</td>" if v is None else f"<td>{v:{fmt}}</td>"
+
+    cuerpo = ""
+    for r in filas[-8:]:
+        cuerpo += ("<tr>"
+                   f"<td>{r['anio']}</td>"
+                   + cel(f(r, "CEV_C"), "+.2f")
+                   + cel(f(r, "DIV_m"), ".0f")
+                   + cel(f(r, "amplitud_C"), "+.2f")
+                   + f"<td>{r.get('n_parches', '')}</td>"
+                   + f"<td>{r.get('n_parches_sin_giro', '')}</td>"
+                   + cel(f(r, "LST_verde_intraurbano_C"), ".1f")
+                   + cel(f(r, "LST_impermeable_C"), ".1f")
+                   + "</tr>")
+    t = d.get("tendencia_CEV", {})
+    sen, p = t.get("sen_C_por_anio"), t.get("p_mann_kendall")
+    tend = "sin tendencia calculable"
+    if sen is not None and p is not None:
+        tend = (f"la capacidad de enfriamiento <b>{'crece' if sen > 0 else 'cae'} "
+                f"{abs(sen):.3f} °C/año</b> (Mann-Kendall p={p:.3f})"
+                if p < 0.05 else
+                f"la tendencia ({sen:+.3f} °C/año) no es significativa "
+                f"(p={p:.3f})")
+    return (f"<p>Mediana de la serie: <b>{d.get('CEV_mediana_C'):+.2f} °C</b> de "
+            f"enfriamiento y <b>{d.get('DIV_mediana_m'):.0f} m</b> de alcance; "
+            f"sobre {d.get('n_anios')} años, {tend}.</p>"
+            "<table><thead><tr><th>Año</th><th>Enfriamiento (°C)</th>"
+            "<th>Alcance (m)</th><th>Amplitud (°C)</th><th>Parches</th>"
+            "<th>Sin punto de giro</th><th>LST verde</th>"
+            "<th>LST sellado</th></tr></thead>"
+            f"<tbody>{cuerpo}</tbody></table>"
+            "<p><small>Últimos 8 años de la serie; el histórico completo está en "
+            "<code>cev.csv</code> y la curva por parche en "
+            "<code>cev_perfil.csv</code>.</small></p>")
+
+
+def tabla_sostenibilidad(out_root):
+    """ODS 11.3.1 y area verde por habitante, por fuente de poblacion (§6.5.3)."""
+    d = _jload(out_root, "indices_sostenibilidad.json")
+    if not d:
+        return ""
+    ods = d.get("ods_11_3_1") or {}
+    fil = ""
+    for fu in sorted(ods):
+        o = ods[fu]
+        r = o.get("LCRPGR")
+        cel = ("<td><i>no interpretable</i></td>" if r is None
+               else f"<td><b>{r:.2f}</b></td>" if r > 1 else f"<td>{r:.2f}</td>")
+        fil += (f"<tr><td>{fu}</td>"
+                f"<td>{o['periodo'][0]}–{o['periodo'][1]}</td>"
+                f"<td>{o.get('TCS_pct_anual')}</td>"
+                f"<td>{o.get('TCP_pct_anual')}</td>{cel}"
+                f"<td><small>{o.get('interpretacion','')}</small></td></tr>")
+    ep = d.get("epocas") or []
+    avh = ""
+    for fu in sorted({e["fuente_poblacion"] for e in ep}):
+        ee = [e for e in ep if e["fuente_poblacion"] == fu]
+        if not ee:
+            continue
+        u = ee[-1]
+        avh += (f"<tr><td>{fu}</td><td>{u['epoca']}</td>"
+                f"<td>{u['poblacion_aoi']:,}</td>"
+                f"<td>{u.get('AVH_intraurbano_m2_hab')}</td>"
+                f"<td>{u.get('AVH_aoi_m2_hab')}</td></tr>").replace(",", " ")
+    return ("<h3>ODS 11.3.1: ¿la ciudad se expande más rápido de lo que crece su "
+            "gente?</h3>"
+            "<table><thead><tr><th>Fuente de población</th><th>Periodo</th>"
+            "<th>Suelo (%/año)</th><th>Población (%/año)</th><th>Razón</th>"
+            "<th>Lectura</th></tr></thead>"
+            f"<tbody>{fil}</tbody></table>"
+            "<p><small>Razón por encima de 1 = la ciudad consume suelo más "
+            "rápido de lo que crece su población, es decir se expande perdiendo "
+            "densidad.</small></p>"
+            "<p class=\"cav\"><b>El indicador depende de qué fuente de población "
+            "se use, y no poco.</b> Sobre las 15 ciudades, GHS-POP y WorldPop "
+            "coinciden en el veredicto —por encima o por debajo de 1— en 12, "
+            "pero lo invierten en 2 (Iquitos y Pucallpa) y la magnitud puede "
+            "diferir en un factor 4 incluso cuando coinciden (Pucallpa: 3.77 "
+            "frente a 0.90). El numerador, la superficie sellada, se mide aquí "
+            "y es firme; la incertidumbre está toda en el denominador. Lo "
+            "defendible es la lectura conjunta de las dos filas, no una de "
+            "ellas.</p>"
+            "<h3>Área verde por habitante</h3>"
+            "<table><thead><tr><th>Fuente</th><th>Época</th><th>Población AOI</th>"
+            "<th>Intraurbana (m²/hab)</th><th>Todo el AOI (m²/hab)</th></tr>"
+            "</thead>"
+            f"<tbody>{avh}</tbody></table>"
+            "<p class=\"cav\"><b>Ninguna de estas cifras es un veredicto de "
+            "cumplimiento.</b> El estándar de ~9 m²/hab que suele citarse se "
+            "refiere a área verde <b>pública y accesible</b>, y aquí se mide "
+            "vegetación de cualquier tipo y titularidad: separarlas exige un "
+            "inventario de espacio público que no existe para estas ciudades. "
+            "La columna del AOI incluye además el bosque circundante y no es "
+            "área verde urbana: se da para trazabilidad. Y las tres fuentes de "
+            "población difieren hasta un factor 2 sobre el mismo AOI, así que "
+            "todo lo que se divide por población se lee por fuente, nunca como "
+            "cifra única (§6.5.3).</p>")
+
+
+def tabla_rsei(out_root):
+    """RSEI: calidad ecologica sintetica, serie comparable entre anos (§6.5.4)."""
+    d = _jload(out_root, "rsei.json")
+    if not d:
+        return ""
+    an = d.get("anios") or []
+    if len(an) < 5:
+        return ""
+    car = d.get("cargas_pc1", {})
+    cuerpo = "".join(
+        f"<tr><td>{a['anio']}</td><td>{a['RSEI_aoi']:.3f}</td>"
+        f"<td>{a['RSEI_impermeable'] if a['RSEI_impermeable'] is not None else '—'}"
+        f"</td><td>{a['verdor_medio']}</td><td>{a['humedad_medio']}</td>"
+        f"<td>{a['calor_medio']}</td><td>{a['sequedad_medio']}</td></tr>"
+        for a in an[-8:])
+    t = d.get("tendencia_aoi", {})
+    sen, p = t.get("sen_por_anio"), t.get("p_mann_kendall")
+    tend = ("sin tendencia calculable" if sen is None else
+            (f"<b>{'mejora' if sen > 0 else 'empeora'} {abs(sen):.4f}/año</b> "
+             f"(p={p:.3f})" if (p is not None and p < 0.05)
+             else f"tendencia {sen:+.4f}/año no significativa (p={p:.3f})"))
+    cargas = ", ".join(f"{k} {v:+.2f}" for k, v in car.items())
+    return (f"<p>La primera componente explica el "
+            f"<b>{d.get('varianza_explicada_pc1', 0)*100:.0f} %</b> de la "
+            f"varianza, con cargas {cargas}. Sobre {d.get('n_anios')} años, la "
+            f"calidad ecológica {tend}.</p>"
+            "<table><thead><tr><th>Año</th><th>RSEI (AOI)</th>"
+            "<th>RSEI (sellado)</th><th>Verdor</th><th>Humedad</th>"
+            "<th>Calor (°C)</th><th>Sequedad</th></tr></thead>"
+            f"<tbody>{cuerpo}</tbody></table>"
+            "<p><small>Últimos 8 años; serie completa en <code>rsei.csv</code>. "
+            "RSEI alto = mejor calidad ecológica. Los límites de normalización y "
+            "las cargas son <b>fijos para toda la serie</b>, que es lo que "
+            "permite comparar un año con otro (§6.5.4).</small></p>")
+
+
 def load_efecto_mes(out_root):
     """efecto_mes.json de esta ciudad (§12.6), o {} si no se generó."""
     fp = os.path.join(out_root, "efecto_mes.json")
@@ -1553,6 +1716,9 @@ def build_html(out_root, ciudad, rows, areas, mk_a, mk_c, mk_ref, mk_u,
     _efm = load_efecto_mes(out_root)
     efecto_mes_tab = tabla_efecto_mes(_efm)
     efecto_mes_txt = _efm.get("resumen", "")
+    cev_tab = tabla_cev(out_root)
+    sostenibilidad_tab = tabla_sostenibilidad(out_root)
+    rsei_tab = tabla_rsei(out_root)
     _clave_desc = "dw" if SERIE["suffix"] == "_dw" else "mapbiomas"
     descomp_tab = tabla_descomposicion(load_descomposicion(out_root, _clave_desc))
     _fil_idx, _corr_idx = load_indices_suhi(out_root)
@@ -1858,6 +2024,44 @@ desconfiar de ese punto», no «la causa está identificada». Y las tres famili
 son independientes —un año con más escenas de octubre también tiende a tener más
 radiación—, así que sus contribuciones se solapan y no deben sumarse como efectos
 separados (§12.7).</p>
+
+<h2>Productos derivados: enfriamiento del verde, sostenibilidad y calidad ecológica</h2>
+<p>Los índices de §12.3 se derivan solo de cobertura y temperatura. Estos tres
+responden preguntas distintas —de gestión, de planificación urbana y de calidad
+ambiental— y cierran los productos derivados que la metodología define en §6.5.</p>
+
+<h3>¿Cuánto enfría el verde que queda dentro de la ciudad, y hasta dónde llega?</h3>
+<p>Se compara la LST del suelo sellado con la del verde <b>intraurbano</b>, y se
+mide hasta qué distancia de cada parche verde se sigue notando su efecto. <b>No es
+el SUHI</b>: el SUHI contrasta la ciudad con el bosque de referencia exterior,
+mientras que esto contrasta el sellado con el verde que sobrevive dentro, cuyo
+enfriamiento está amortiguado por el entorno construido; por eso sale
+sistemáticamente menor, y esa diferencia es información.</p>
+{cev_tab}
+<p class="cav">Es <b>asociación espacial, no un experimento</b>: un parche grande
+suele estar donde ya había condiciones distintas —agua, topografía, menor
+densidad— y parte del contraste puede venir de ahí y no del verde. La columna
+«sin punto de giro» cuenta los parches cuyo alcance no llega a estabilizarse
+dentro de los 900 m evaluados: su distancia está censurada y no se rellena con la
+cota (§6.5.2).</p>
+
+<h2>Suelo consumido frente a población, y verde por habitante</h2>
+{sostenibilidad_tab}
+
+<h2>Calidad ecológica sintética (RSEI)</h2>
+<p>Resume en un número el verdor, la humedad, el calor y la sequedad del
+territorio, con pesos que salen de los propios datos por análisis de componentes
+principales.</p>
+{rsei_tab}
+<p class="cav">Es una <b>síntesis, no una explicación</b>: sus cuatro componentes
+ya se analizan por separado en este reporte y mandan ellas cuando discrepen. Para
+que el índice signifique lo que dice hicieron falta dos cosas que no son opcionales:
+la capa de humedad tiene que ser la de la transformación <i>tasseled cap</i> —el
+NDWI resultó ser el espejo del NDVI, correlación −0.997— y hay que <b>excluir las
+láminas de agua</b> antes del análisis de componentes, porque en un AOI amazónico
+el agua domina la primera componente y la convierte en un eje agua-tierra. Con
+ambas correcciones las cuatro cargas salen con el signo que exige la física, y el
+reporte lo verifica en cada ciudad (§6.5.4).</p>
 
 <h2>Anexo A. Área de estudio (AOI) y máscaras</h2>
 {img(figs.get('aoi'), f"Figura A1. AOI fijo de {ciudad.replace('_',' ').title()} sobre RGB Landsat.")}

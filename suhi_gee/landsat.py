@@ -7,6 +7,7 @@ unica para L5/L7/L8/L9 con parametrizacion de bits por sensor (secc. 4.7.2, 6.2)
 
 from __future__ import annotations
 
+import time
 from typing import Dict, List
 
 import ee
@@ -30,15 +31,23 @@ SENSORS = {
 
 
 def _qa_mask(img: ee.Image, cirrus: bool) -> ee.Image:
-    """Mascara QA_PIXEL: descarta nube dilatada(1), cirros(2, solo L8/9),
-    nube(3) y sombra de nube(4). Equivale a (QA_PIXEL & 30)==0 en L8/9.
+    """Mascara QA_PIXEL: bits binarios + bits de CONFIANZA (Tabla 3).
+
+    Binarios: nube dilatada(1), cirros(2, solo L8/9), nube(3), sombra(4).
+    Confianza: nube(8-9), sombra(10-11) y cirros(14-15, solo L8/9) se descartan
+    cuando son media/alta (valor >= 2). Los bits binarios marcan la nube densa;
+    los de confianza son los que atrapan la NUBE FINA que, si entra, no se ve en
+    el pixel pero enfria el compuesto (ver cribado por escena en `collection`).
     """
     qa = img.select("QA_PIXEL")
     m = (qa.bitwiseAnd(1 << 1).eq(0)
          .And(qa.bitwiseAnd(1 << 3).eq(0))
-         .And(qa.bitwiseAnd(1 << 4).eq(0)))
+         .And(qa.bitwiseAnd(1 << 4).eq(0))
+         .And(qa.rightShift(8).bitwiseAnd(3).lt(2))       # confianza de nube
+         .And(qa.rightShift(10).bitwiseAnd(3).lt(2)))     # confianza de sombra
     if cirrus:
-        m = m.And(qa.bitwiseAnd(1 << 2).eq(0))
+        m = (m.And(qa.bitwiseAnd(1 << 2).eq(0))
+             .And(qa.rightShift(14).bitwiseAnd(3).lt(2)))  # confianza de cirros
     return m
 
 
@@ -74,8 +83,19 @@ def _process(img: ee.Image, bands: Dict) -> ee.Image:
               .add(swir1.multiply(0.085)).add(swir2.multiply(0.072))
               .subtract(0.0018).rename("Albedo").clamp(0, 1))
 
+    # Componente HUMEDAD de la transformacion tasseled cap. Es la capa de humedad
+    # que pide el RSEI (§6.5): el NDWI de McFeeters es un indice de LAMINA DE
+    # AGUA, esta anticorrelacionado con el NDVI y no sirve para ese papel.
+    # Coeficientes de reflectancia por sensor: Crist (1985) para TM/ETM+ y Baig
+    # et al. (2014) para OLI, que son los que usa la literatura de RSEI.
+    cw = ((0.1511, 0.1973, 0.3283, 0.3407, -0.7117, -0.4559) if bands["cirrus"]
+          else (0.0315, 0.2021, 0.3102, 0.1594, -0.6806, -0.6109))
+    wet = (blue.multiply(cw[0]).add(green.multiply(cw[1])).add(red.multiply(cw[2]))
+           .add(nir.multiply(cw[3])).add(swir1.multiply(cw[4]))
+           .add(swir2.multiply(cw[5])).rename("WET"))
+
     optical = (ee.Image.cat([
-        ndvi, ndbi, ndwi, bsi, albedo,
+        ndvi, ndbi, ndwi, bsi, albedo, wet,
         red.rename("red"), green.rename("green"), blue.rename("blue"),
         nir.rename("nir"), red.rename("red_fcc"), green.rename("green_fcc"),
     ]).updateMask(cloud))
@@ -85,8 +105,74 @@ def _process(img: ee.Image, bands: Dict) -> ee.Image:
     return ee.Image(out)
 
 
-def collection(aoi: ee.Geometry, year: int, sensors: List[str]) -> ee.ImageCollection:
-    """Coleccion Landsat anual combinada y procesada para los sensores dados."""
+def screen_scene(img: ee.Image, aoi: ee.Geometry, elev_m: float = None) -> ee.Image:
+    """Marca una escena como valida/invalida segun su PLAUSIBILIDAD FISICA.
+
+    Mismo criterio ya validado de noche en ECOSTRESS/ASTER, trasladado al dia: el
+    QA por pixel no detecta la nube fina, asi que se evalua la ESCENA COMPLETA
+    sobre el AOI antes de componer.
+
+    Se rechaza si la mediana cae por debajo del sobre fisico del bioma (ajustado
+    por altitud) o si el CONTRASTE (p95-p05) sale de rango:
+      - contraste MUY BAJO  -> velo uniforme de nube fina (campo termico plano;
+        una escena real con ciudad, bosque y rio abarca varios grados);
+      - contraste MUY ALTO  -> nube parcial mezclada con superficie despejada.
+
+    Devuelve la imagen con las propiedades `scene_med_C`, `scene_contrast_C` y
+    `scene_ok` (1/0), de modo que el descarte queda auditable escena por escena.
+    """
+    # UNA sola reduccion por escena (percentiles + conteo combinados). Hacer dos
+    # reducciones separadas duplicaba las agregaciones concurrentes y disparaba
+    # `Too many concurrent aggregations` (429) en los años con muchas escenas.
+    st = img.select("LST_C").reduceRegion(
+        reducer=(ee.Reducer.percentile([5, 50, 95])
+                 .combine(ee.Reducer.count(), sharedInputs=True)),
+        geometry=aoi, scale=config.SCENE_SCREEN_SCALE_M, maxPixels=int(1e12),
+        bestEffort=True, tileScale=4)
+
+    def _num(clave, defecto=-999):
+        """Estadistico como numero; una escena SIN pixeles validos (100 %
+        enmascarada) devuelve null -> centinela que la hace fallar el cribado,
+        en vez de romper la evaluacion de la coleccion."""
+        v = st.get(clave)
+        return ee.Number(ee.Algorithms.If(v, v, defecto))
+
+    p05, med, p95 = _num("LST_C_p5"), _num("LST_C_p50"), _num("LST_C_p95")
+    contraste = p95.subtract(p05)
+
+    # Fraccion del AOI con LST valida: del mismo conteo, sin otra reduccion. El
+    # contraste solo es diagnostico si la escena cubre area suficiente: un
+    # recorte pequeño (p. ej. solo bosque tras enmascarar la nube) es homogeneo
+    # POR SER PEQUEÑO, no por estar velado, y rechazarlo descartaria dato limpio.
+    # Verificado: en 1994 (año publicable) una escena de mediana 32.6 C -sana-
+    # caia solo por contraste bajo.
+    n_val = _num("LST_C_count", 0)
+    n_tot = ee.Number(aoi.area(maxError=100)).divide(
+        config.SCENE_SCREEN_SCALE_M ** 2).max(1)
+    frac = n_val.divide(n_tot).min(1)
+
+    med_min = config.scene_lst_med_min(elev_m)
+    # Criterio PRIMARIO: la mediana. Un velo o una nube parcial deprimen la
+    # temperatura de la escena; es la señal comun a ambas firmas.
+    ok_med = med.gte(med_min).And(med.lte(config.SCENE_LST_MED_MAX_C))
+    # Criterio SECUNDARIO: el contraste, solo con cobertura suficiente.
+    ok_con = (contraste.gte(config.SCENE_CONTRAST_MIN_C)
+              .And(contraste.lte(config.SCENE_CONTRAST_MAX_C))
+              .Or(frac.lt(config.SCENE_SCREEN_MIN_COV)))
+    ok = ok_med.And(ok_con)
+    return img.set("scene_med_C", med, "scene_contrast_C", contraste,
+                   "scene_cov_aoi", frac, "scene_ok", ee.Number(ok).int())
+
+
+def collection(aoi: ee.Geometry, year: int, sensors: List[str],
+               screen: bool = True, elev_m: float = None) -> ee.ImageCollection:
+    """Coleccion Landsat anual combinada y procesada para los sensores dados.
+
+    Con `screen=True` (por defecto) se aplica el cribado por escena de
+    `screen_scene`: las escenas veladas por nube fina se descartan ANTES de
+    componer, en vez de contaminar el compuesto y descartar el año entero
+    despues. `elev_m` ajusta el umbral por altitud; None = tierra baja.
+    """
     start = ee.Date.fromYMD(year, 1, 1)
     end = start.advance(1, "year")
     merged = None
@@ -102,7 +188,37 @@ def collection(aoi: ee.Geometry, year: int, sensors: List[str]) -> ee.ImageColle
         merged = col if merged is None else merged.merge(col)
     if merged is None:
         return ee.ImageCollection([])
+    if screen:
+        merged = _aplicar_cribado(merged, aoi, elev_m)
     return merged
+
+
+def _aplicar_cribado(col: ee.ImageCollection, aoi: ee.Geometry,
+                     elev_m: float = None) -> ee.ImageCollection:
+    """Evalua el cribado UNA VEZ y devuelve la coleccion filtrada por id.
+
+    Es deliberado no devolver `col.map(screen_scene).filter(...)`: esa coleccion
+    arrastra un reduceRegion POR ESCENA que se re-evalua en cada uso posterior
+    (compuesto, descarga, estadistica), y en los años con ~20 escenas dispara
+    `Too many concurrent aggregations` (429), tumbando el año completo.
+
+    Aqui el cribado se resuelve en UNA sola peticion (`aggregate_array` sobre los
+    ids que pasan) y lo que se devuelve es una coleccion filtrada por lista de
+    ids: sin computo incrustado, tan barata de usar como la original.
+    """
+    marcada = col.map(lambda im: screen_scene(im, aoi, elev_m))
+    ok = marcada.filter(ee.Filter.eq("scene_ok", 1))
+    for intento in range(4):
+        try:
+            ids = ok.aggregate_array("system:index").getInfo()
+            break
+        except Exception:
+            if intento == 3:
+                # si el cribado no se puede evaluar, es preferible seguir con la
+                # coleccion sin cribar que perder el año entero
+                return col
+            time.sleep(15 * (intento + 1))
+    return col.filter(ee.Filter.inList("system:index", ids))
 
 
 def annual_composite(col: ee.ImageCollection, aoi: ee.Geometry) -> ee.Image:

@@ -1040,25 +1040,50 @@ def tabla_rsei(out_root):
         f"</td><td>{a['verdor_medio']}</td><td>{a['humedad_medio']}</td>"
         f"<td>{a['calor_medio']}</td><td>{a['sequedad_medio']}</td></tr>"
         for a in an[-8:])
-    t = d.get("tendencia_aoi", {})
-    sen, p = t.get("sen_por_anio"), t.get("p_mann_kendall")
-    tend = ("sin tendencia calculable" if sen is None else
-            (f"<b>{'mejora' if sen > 0 else 'empeora'} {abs(sen):.4f}/año</b> "
-             f"(p={p:.3f})" if (p is not None and p < 0.05)
-             else f"tendencia {sen:+.4f}/año no significativa (p={p:.3f})"))
+    def _frase(t):
+        s, p = t.get("sen_por_anio"), t.get("p_mann_kendall")
+        if s is None:
+            return "sin tendencia calculable"
+        if p is not None and p < 0.05:
+            return (f"<b>{'mejora' if s > 0 else 'empeora'} {abs(s):.4f}/año</b> "
+                    f"(p={p:.3f})")
+        return f"{s:+.4f}/año, no significativa (p={p:.3f})"
+
+    e = d.get("escalon_2013") or {}
+    a, b = (d.get("tendencia_aoi_era_TM_ETM", {}),
+            d.get("tendencia_aoi_era_OLI", {}))
+    salto = e.get("salto")
+    tend = (f"<b>no se publica tendencia de periodo completo.</b> El cambio de "
+            f"sensor Landsat 5/7 → 8 de 2013 mete aquí un escalón de "
+            f"<b>{salto:+.3f}</b>"
+            + (f" (el ruido de los demás cortes de la serie es "
+               f"{e.get('ruido_p95_otros_cortes'):.3f})"
+               if e.get("ruido_p95_otros_cortes") is not None else "")
+            + ", y el RSEI es un nivel: a diferencia del SUHI, que es una "
+              "diferencia, ese salto no se cancela. Dentro de cada era: "
+              f"1985–2012 {_frase(a)}; 2013–2025 {_frase(b)}"
+            if salto is not None else
+            "no se publica tendencia de periodo completo por el cambio de sensor "
+            f"de 2013. Dentro de cada era: 1985–2012 {_frase(a)}; "
+            f"2013–2025 {_frase(b)}")
     cargas = ", ".join(f"{k} {v:+.2f}" for k, v in car.items())
     return (f"<p>La primera componente explica el "
             f"<b>{d.get('varianza_explicada_pc1', 0)*100:.0f} %</b> de la "
-            f"varianza, con cargas {cargas}. Sobre {d.get('n_anios')} años, la "
-            f"calidad ecológica {tend}.</p>"
+            f"varianza, con cargas {cargas}; los cuatro signos son los que exige "
+            f"su papel físico"
+            f"{'' if d.get('signos_coherentes', True) else ' <b>SALVO ' + ','.join(d.get('componentes_con_signo_inesperado', [])) + '</b>'}"
+            f". Sobre {d.get('n_anios')} años, {tend}.</p>"
             "<table><thead><tr><th>Año</th><th>RSEI (AOI)</th>"
             "<th>RSEI (sellado)</th><th>Verdor</th><th>Humedad</th>"
             "<th>Calor (°C)</th><th>Sequedad</th></tr></thead>"
             f"<tbody>{cuerpo}</tbody></table>"
             "<p><small>Últimos 8 años; serie completa en <code>rsei.csv</code>. "
             "RSEI alto = mejor calidad ecológica. Los límites de normalización y "
-            "las cargas son <b>fijos para toda la serie</b>, que es lo que "
-            "permite comparar un año con otro (§6.5.4).</small></p>")
+            "las cargas son <b>fijos para toda la serie</b>: sin eso el índice "
+            "sería relativo a cada imagen y no habría serie en absoluto. Es "
+            "condición necesaria pero no suficiente — la comparación sigue sin "
+            "cruzar 2013, por el motivo que explica el párrafo siguiente "
+            "(§6.5.4).</small></p>")
 
 
 def load_efecto_mes(out_root):
@@ -2062,6 +2087,14 @@ láminas de agua</b> antes del análisis de componentes, porque en un AOI amazó
 el agua domina la primera componente y la convierte en un eje agua-tierra. Con
 ambas correcciones las cuatro cargas salen con el signo que exige la física, y el
 reporte lo verifica en cada ciudad (§6.5.4).</p>
+<p class="cav"><b>Y una limitación que conviene tener presente al leer la
+columna.</b> El RSEI mide un <b>nivel</b>, no una diferencia, así que el cambio de
+sensor de 2013 no se cancela como sí se cancela en el SUHI. Medido sobre las 15
+ciudades, ese escalón vale <b>+0.116</b> de mediana frente a los +0.015 que
+predice la tendencia de fondo, y es positivo en <b>todas</b>. Dentro de cada era
+de sensor las tendencias son planas: la aparente mejora de la calidad ecológica
+era instrumental. Cerrar el corte exigiría calibración cruzada sobre años con
+Landsat 7 y 8 simultáneos, que no está hecha (§6.5.4).</p>
 
 <h2>Anexo A. Área de estudio (AOI) y máscaras</h2>
 {img(figs.get('aoi'), f"Figura A1. AOI fijo de {ciudad.replace('_',' ').title()} sobre RGB Landsat.")}

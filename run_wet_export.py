@@ -48,7 +48,7 @@ def sensores_de(year):
 def export_city(ciudad, y0, y1, overwrite=False):
     aoi = gc.load_aoi(ciudad)
     root = config.city_output_dir(ciudad)
-    hechos = saltados = fallos = 0
+    hechos = saltados = fallos = vacios = 0
     for year in range(y0, y1 + 1):
         ydir = os.path.join(root, str(year))
         # solo donde ya hay producto optico: si no hay indices de ese ano, es que
@@ -63,6 +63,16 @@ def export_city(ciudad, y0, y1, overwrite=False):
         try:
             col = L.collection(aoi, year, sensores_de(year),
                                elev_m=config.city_elev_m(ciudad))
+            # Un ano puede quedarse sin escenas tras el cribado por escena
+            # (§7.2). La mediana de una coleccion vacia no tiene bandas y
+            # download_image falla con un EEException confuso: mejor decir que
+            # ese ano no tiene material y seguir. Son los mismos anos que el
+            # control de calidad ya descarta.
+            if int(col.size().getInfo() or 0) == 0:
+                vacios += 1
+                print(f"  {ciudad} {year}: sin escenas utilizables tras el "
+                      f"cribado -> se omite")
+                continue
             wet = col.select("WET").median().rename("WET").clip(aoi)
             gc.download_image(wet, aoi, config.SCALE_LANDSAT, fp)
             hechos += 1
@@ -70,7 +80,8 @@ def export_city(ciudad, y0, y1, overwrite=False):
         except Exception as e:
             fallos += 1
             print(f"  {ciudad} {year}: ERROR {type(e).__name__}: {str(e)[:110]}")
-    print(f"  [{ciudad}] {hechos} nuevos, {saltados} ya estaban, {fallos} fallos")
+    print(f"  [{ciudad}] {hechos} nuevos, {saltados} ya estaban, {vacios} sin "
+          f"escenas, {fallos} fallos")
     return fallos
 
 

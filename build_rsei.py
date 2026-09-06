@@ -80,6 +80,7 @@ SENTIDO = {"verdor": +1, "humedad": +1, "calor": -1, "sequedad": -1}
 N_MUESTRA = 40_000          # pixeles por ano para la PCA y el reparto por clases
 MIN_PIX = 5_000             # por debajo de esto el ano no es representativo
 UMBRAL_AGUA = 0.0           # NDWI de McFeeters: por encima, lamina de agua
+SENSOR_CORTE = 2013         # primer ano de OLI: frontera entre eras de sensor
 
 # Clases de Xu, sobre el RSEI ya en 0-1
 CLASES = [(0.0, 0.2, "pobre"), (0.2, 0.4, "regular"), (0.4, 0.6, "moderada"),
@@ -253,13 +254,54 @@ def analiza(city):
                nom: round(float(((r_mues >= a) & (r_mues < b)).mean() * 100), 1)
                for a, b, nom in CLASES},
            "anios": filas}
+    # --- el escalon de 2013, que decide si hay serie o solo dos tramos --------
+    # El RSEI es un NIVEL, no una diferencia, asi que el cambio de sensor
+    # TM/ETM+ -> OLI no se cancela como si se cancela en el SUHI. Se mide el
+    # escalon con ventanas de 5 anos a cada lado y se compara con el escalon
+    # tipico de los demas cortes de la serie, que da el nivel de ruido.
+    serie = {f["anio"]: f["RSEI_aoi"] for f in filas}
+
+    def _escalon(corte, v=5):
+        a = [serie[y] for y in range(corte - v, corte) if y in serie]
+        b = [serie[y] for y in range(corte, corte + v) if y in serie]
+        if len(a) < 3 or len(b) < 3:
+            return None
+        return float(np.mean(b) - np.mean(a))
+
+    s13 = _escalon(SENSOR_CORTE)
+    otros = [abs(v) for y in range(min(serie) + 5, max(serie) - 4)
+             if y != SENSOR_CORTE and (v := _escalon(y)) is not None]
+    ruido = float(np.percentile(otros, 95)) if otros else None
+    doc["escalon_2013"] = {
+        "salto": (round(s13, 4) if s13 is not None else None),
+        "ruido_p95_otros_cortes": (round(ruido, 4) if ruido is not None else None),
+        "supera_el_ruido": bool(s13 is not None and ruido is not None
+                                and abs(s13) > ruido),
+        "nota": ("cambio de sensor Landsat 5/7 -> 8 en 2013; el RSEI es un nivel "
+                 "y no se cancela como una diferencia")}
+
+    # --- tendencias: por era de sensor, no a traves del corte ----------------
+    tramos = {"era_TM_ETM": [f for f in filas if f["anio"] < SENSOR_CORTE],
+              "era_OLI": [f for f in filas if f["anio"] >= SENSOR_CORTE]}
     for k, col in (("aoi", "RSEI_aoi"), ("impermeable", "RSEI_impermeable")):
-        ys = [f[col] for f in filas if f[col] is not None]
-        xr = [f["anio"] for f in filas if f[col] is not None]
-        s, pv = sen_mk(xr, ys) if len(ys) >= 5 else (None, None)
-        doc[f"tendencia_{k}"] = {"sen_por_anio": (round(s, 5) if s else s),
-                                 "p_mann_kendall": (round(pv, 4) if pv else pv),
-                                 "n": len(ys)}
+        for nom, sub in tramos.items():
+            ys = [f[col] for f in sub if f[col] is not None]
+            xr = [f["anio"] for f in sub if f[col] is not None]
+            s, pv = sen_mk(xr, ys) if len(ys) >= 5 else (None, None)
+            doc[f"tendencia_{k}_{nom}"] = {
+                "sen_por_anio": (round(s, 5) if s is not None else None),
+                "p_mann_kendall": (round(pv, 4) if pv is not None else None),
+                "n": len(ys), "periodo": ([min(xr), max(xr)] if xr else None)}
+        # NUNCA se publica tendencia a traves de 2013. El cambio de sensor afecta
+        # a las 15 ciudades por construccion; que el escalon no destaque sobre el
+        # ruido local en alguna es falta de potencia, no ausencia de salto.
+        # Condicionarlo al contraste por ciudad daria una serie publicable aqui y
+        # no alla por un umbral, que es justo la incoherencia que hay que evitar.
+        doc[f"tendencia_{k}"] = {
+            "sen_por_anio": None, "p_mann_kendall": None, "n": 0,
+            "motivo": ("no se calcula: el RSEI es un nivel, no una diferencia, y "
+                       "el cambio de sensor de 2013 no se cancela. Usar las "
+                       "tendencias por era de sensor")}
     return filas, doc
 
 
@@ -289,14 +331,18 @@ def main():
         with open(os.path.join(root, "rsei.json"), "w", encoding="utf-8") as fh:
             json.dump(doc, fh, ensure_ascii=False, indent=2)
         todas += filas
-        t = doc["tendencia_aoi"]
         aviso = ("" if doc["signos_coherentes"] else
                  "  ¡SIGNOS INESPERADOS en "
                  + ",".join(doc["componentes_con_signo_inesperado"]) + "!")
+        e = doc["escalon_2013"]
+        a, b = doc["tendencia_aoi_era_TM_ETM"], doc["tendencia_aoi_era_OLI"]
+        tend = (f"escalón 2013 {e['salto']:+.3f} "
+                f"(ruido {e['ruido_p95_otros_cortes']:.3f}"
+                f"{'' if e['supera_el_ruido'] else ', no destaca'})"
+                f" · por eras: TM/ETM+ {a['sen_por_anio']} (p={a['p_mann_kendall']}), "
+                f"OLI {b['sen_por_anio']} (p={b['p_mann_kendall']})")
         print(f"    {len(filas)} años · PC1 explica "
-              f"{doc['varianza_explicada_pc1']*100:.0f} % · RSEI "
-              f"{filas[0]['RSEI_aoi']:.3f}->{filas[-1]['RSEI_aoi']:.3f} · "
-              f"Sen {t['sen_por_anio']}/año (p={t['p_mann_kendall']}){aviso}")
+              f"{doc['varianza_explicada_pc1']*100:.0f} % · {tend}{aviso}")
 
     if not todas:
         raise SystemExit("ninguna ciudad con datos")
@@ -328,6 +374,15 @@ def main():
            "advertencia": ("es una SINTESIS, no una explicacion: sus cuatro "
                            "componentes ya se analizan por separado en el "
                            "protocolo y mandan ellas cuando discrepen (§6.5)"),
+           "limite_temporal": (
+               "el RSEI es un NIVEL y no una diferencia, asi que el cambio de "
+               "sensor Landsat 5/7 -> 8 de 2013 NO se cancela como si se cancela "
+               "en el SUHI. Medido con ventanas de 5 anos, el escalon de 2013 es "
+               "de +0.116 de mediana frente a +0.015 que predice la tendencia de "
+               "fondo, positivo en las 15 ciudades y por encima del ruido local "
+               "en 13. Por eso NO se publica tendencia de periodo completo: solo "
+               "tendencias DENTRO de cada era de sensor. Cerrar el corte "
+               "exigiria calibracion cruzada sobre anos con L7 y L8 simultaneos"),
            "n_ciudad_anio": len(todas)}
     doc.update(sello("build_rsei.py", argv=sys.argv))
     with open(os.path.join(config.OUTPUT_DIR, "rsei_FUENTES.json"), "w",

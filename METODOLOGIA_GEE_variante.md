@@ -1263,8 +1263,71 @@ PCA son fijos para toda la serie de cada ciudad**, calculados una sola vez sobre
 una muestra de todos los años. El signo se orienta con el criterio de Xu —carga
 del verdor positiva—, de modo que **RSEI alto = mejor calidad ecológica**.
 
-Sigue siendo una **síntesis, no una explicación**: sus cuatro componentes ya se
-analizan por separado en este protocolo y mandan ellas cuando discrepen (§6.5).
+**Y aun así la serie no cruza 2013, que es el hallazgo más importante de este
+producto.** Con las dos correcciones aplicadas, el RSEI parecía **mejorar de
+forma significativa en 8 de las 15 ciudades y empeorar en ninguna** — un resultado
+sospechosamente unánime en ciudades que se están sellando. Al medir el escalón del
+cambio de sensor Landsat 5/7 → 8 con ventanas de cinco años a cada lado y
+compararlo con el escalón típico del resto de cortes de la serie, que da el nivel
+de ruido:
+
+| | |
+|---|---:|
+| Escalón mediano en 2013 | **+0.116** |
+| Lo que predice la tendencia de fondo en el mismo intervalo | +0.015 |
+| Ciudades con escalón positivo | **15 de 15** |
+| Ciudades donde supera el ruido de los demás cortes | **13 de 15** |
+
+El salto es **siete veces** mayor de lo que explicaría la tendencia y va en la
+misma dirección en todas las ciudades. **La mejora era instrumental.**
+
+**Y al corregirlo, el resultado se invierte.** Calculadas dentro de cada era de
+sensor, las tendencias no solo dejan de mejorar: en **1985–2012 siete ciudades
+empeoran de forma significativa y ninguna mejora**, y en 2013–2025 empeoran dos y
+mejora una. La calidad ecológica de estas ciudades **se degrada**, que es lo
+coherente con la expansión del sellado y lo contrario de lo que decía el artefacto.
+
+| Ciudad | PC1 (%) | Escalón 2013 | Ruido | 1985–2012 | 2013–2025 |
+|---|---:|---:|---:|---:|---:|
+| La Merced | 68 | +0.191 | 0.138 | +0.0014 n.s. | +0.0009 n.s. |
+| Tocache | 61 | +0.174 | 0.133 | −0.0008 n.s. | −0.0045 n.s. |
+| Tingo María | 62 | +0.173 | 0.140 | −0.0011 n.s. | −0.0013 n.s. |
+| Satipo | 63 | +0.169 | 0.131 | +0.0009 n.s. | +0.0001 n.s. |
+| Tarapoto | 73 | +0.138 | 0.102 | **−0.0040** | −0.0053 n.s. |
+| Yurimaguas | 52 | +0.127 | 0.125 | **−0.0059** | −0.0049 n.s. |
+| Puerto Maldonado | 65 | +0.125 | 0.087 | **−0.0041** | −0.0041 n.s. |
+| Iquitos | 54 | +0.116 | 0.094 | +0.0001 n.s. | −0.0000 n.s. |
+| Nueva Cajamarca | 68 | +0.109 | 0.084 | **−0.0035** | −0.0063 n.s. |
+| Jaén | 83 | +0.109 | 0.135 | +0.0015 n.s. | +0.0013 n.s. |
+| Moyobamba | 66 | +0.107 | 0.085 | **−0.0048** | **−0.0065** |
+| Chachapoyas | 79 | +0.105 | 0.101 | −0.0005 n.s. | **+0.0043** |
+| Bagua Grande | 76 | +0.091 | 0.108 | −0.0006 n.s. | +0.0011 n.s. |
+| Pucallpa | 68 | +0.088 | 0.069 | **−0.0051** | **−0.0063** |
+| Rioja | 65 | +0.081 | 0.070 | **−0.0054** | −0.0051 n.s. |
+
+En negrita, tendencias significativas (Mann-Kendall p < 0.05). La era 2013–2025
+tiene solo trece años y por eso muchas de sus pendientes, del mismo orden que las
+de la era larga, no alcanzan significación: es falta de recorrido, no ausencia de
+señal.
+
+La razón de fondo es una propiedad del indicador y merece subrayarse porque
+justifica el diseño del resto del protocolo: **el RSEI es un nivel, y el SUHI es
+una diferencia**. Un desplazamiento radiométrico entre sensores se cancela al
+restar dos dominios de la misma imagen —por eso la serie de SUHI cruza 2013 sin
+problema— pero no se cancela en un nivel absoluto. Por eso este producto **no
+publica tendencia de periodo completo**, solo tendencias dentro de cada era, y
+cada ciudad lleva su escalón medido en `escalon_2013`. La regla es **incondicional
+en las 15**: el sensor cambió para todas, y que en dos ciudades el escalón no
+destaque sobre el ruido local es falta de potencia, no ausencia de salto —
+condicionarlo a un umbral por ciudad daría una serie publicable aquí y no allá por
+un contraste, que es justo la incoherencia que hay que evitar. Cerrar el corte exigiría
+**calibración cruzada** sobre los años en que Landsat 7 y 8 operaron a la vez, que
+no está hecha; se deja declarado como el paso pendiente en vez de publicar una
+tendencia que sería un artefacto.
+
+Sigue siendo, además, una **síntesis, no una explicación**: sus cuatro componentes
+ya se analizan por separado en este protocolo y mandan ellas cuando discrepen
+(§6.5).
 
 Implementado en `run_wet_export.py` (capa `WET_landsat_<año>.tif`) y `build_rsei.py`.
 Salidas: `<ciudad>/rsei.csv|.json`, `rsei_multiciudad.csv` y `rsei_FUENTES.json`.

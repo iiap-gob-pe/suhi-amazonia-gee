@@ -54,6 +54,14 @@ NOM = {"bagua_grande": "Bagua Grande", "chachapoyas": "Chachapoyas",
 L_TITULO, L_TITOBJ, L_SECCION, L_SOLOTIT, L_BLANCO = 0, 1, 2, 5, 6
 GRIS = RGBColor(0x55, 0x55, 0x55)
 ROJO = RGBColor(0xC0, 0x39, 0x2B)
+FUENTE = "Calibri"
+
+# La plantilla lleva DOS LOGOS en el layout "Titulo y objetos": el izquierdo
+# ocupa x 0.48-2.53 / y 0.41-0.85 y el derecho x 10.12-13.01 / y 0.27-1.07. El
+# marcador de titulo de la plantilla arranca en y=0.40 y se extiende de x=0.92 a
+# x=12.42, de modo que por defecto el texto del titulo PASA POR ENCIMA de los
+# dos. Se baja el titulo por debajo del logo mas alto.
+LOGO_ABAJO = 1.12       # pulgadas: donde termina el logo derecho, el mas bajo
 
 
 # ------------------------------------------------------------------- lectura
@@ -150,7 +158,11 @@ class Baraja:
 
     def vinetas(self, titulo, items, tam=17):
         s = self._nueva(L_TITOBJ)
-        s.placeholders[0].text = titulo
+        t = s.placeholders[0]
+        # sin esto el titulo se dibuja encima de los logos de la plantilla
+        t.top = Inches(LOGO_ABAJO)
+        t.height = Inches(0.80)
+        t.text = titulo
         tf = s.placeholders[1].text_frame
         tf.word_wrap = True
         for i, it in enumerate(items):
@@ -264,6 +276,33 @@ class Baraja:
 
 
 # --------------------------------------------------------------------- guion
+def aplica_fuente(prs, nombre=FUENTE):
+    """Fija la tipografia en TODO el texto, incluidas tablas.
+
+    La plantilla trae Aptos como fuente de tema. Cambiar el tema no basta: los
+    runs que python-pptx crea heredan del tema pero los de los marcadores ya
+    traen su propia definicion, asi que se recorre todo y se fija explicitamente.
+    """
+    def _tf(tf):
+        for par in tf.paragraphs:
+            if par.font is not None:
+                par.font.name = nombre
+            for r in par.runs:
+                r.font.name = nombre
+
+    n = 0
+    for s in prs.slides:
+        for sh in s.shapes:
+            if sh.has_text_frame:
+                _tf(sh.text_frame); n += 1
+            if getattr(sh, "has_table", False) and sh.has_table:
+                for fila in sh.table.rows:
+                    for cel in fila.cells:
+                        _tf(cel.text_frame)
+                n += 1
+    return n
+
+
 def construye(z):
     prs = Presentation(PLANTILLA)
     # La plantilla trae una lamina vacia de ejemplo. Hay que quitar TAMBIEN la
@@ -371,8 +410,25 @@ def construye(z):
             nota="La resolución importa: a 1 km el núcleo urbano se diluye "
                  "entre píxeles mixtos y el SUHI se subestima.")
 
+    b.vinetas("¿Cómo se elige el área de estudio (AOI)?", [
+        "El AOI es **fijo para todo el periodo**, y esa es la decisión de "
+        "diseño: un AOI que cambiara cada año mezclaría cambios térmicos reales "
+        "con cambios de extensión espacial, y no se podrían distinguir.",
+        "Se construye en dos pasos:",
+        (1, "**envolvente de la máxima extensión urbana del periodo** — la unión "
+            "de la superficie construida de todos los años, no la de un año"),
+        (1, "más un **buffer de 10 km** (20 km para MODIS, por su píxel de 1 km), "
+            "que garantiza capturar bosque de referencia suficiente alrededor"),
+        "Se escribe en el **EPSG UTM local** de cada ciudad, no en un sistema "
+        "global: a estas latitudes la deformación de un sistema único "
+        "distorsionaría las áreas en hectáreas que se reportan.",
+        "Dentro de ese AOI se recortan **cuatro máscaras anidadas** con papeles "
+        "que NO son intercambiables: `impermeable_t` (numerador del año), "
+        "`urbano_t` (polígono funcional con huecos rellenos), `urbano_max` "
+        "(panel fijo del periodo) y `bosque_ref_fijo` (la referencia).",
+    ], tam=15)
     b.imagen("Qué se está midiendo, exactamente: las máscaras",
-             os.path.join(FIGS, "f13_mascaras_15ciudades.png"),
+             os.path.join(FIGS, "f13h_mascaras_15ciudades.png"),
              "En rojo urbano_max —la unión de la superficie sellada de todos los "
              "años, la máscara fija con la que se mide siempre sobre los MISMOS "
              "píxeles— y en verde el bosque de referencia. El área de referencia "
@@ -705,6 +761,7 @@ def construye(z):
         "Metodología completa en `METODOLOGIA_GEE_variante.md`; resultados en "
         "`INFORME_SUHI_15ciudades.pdf`.",
     ])
+    aplica_fuente(prs)
     return prs
 
 

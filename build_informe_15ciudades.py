@@ -255,7 +255,7 @@ Fecha: {hoy} · 15 ciudades · Landsat 5/7/8/9, MODIS, VIIRS, ECOSTRESS y ASTER
    es «no explicado». Lo interpretable son las tendencias multianuales.
 5. **Dos análisis paralelos, nunca fundidos**: MapBiomas C4 (30 m, 1985–2025) y
    Dynamic World (10 m, 2016–2025). Se publican por separado porque no son la
-   misma medida (§2.8).
+   misma medida (§2.9).
 
 ---
 
@@ -314,7 +314,38 @@ catálogo y se descargan de LP DAAC.
 | ASTER L2 Surface Kinetic Temperature | LP DAAC `AST_08` | 90 m | 2000– | NASA/METI |
 | Índice ONI (fases ENSO) | NOAA CPC | mensual | 1950– | NOAA Climate Prediction Center |
 
-### 2.3 Qué se está midiendo, exactamente: las máscaras
+### 2.3 Cómo se elige el área de estudio (AOI)
+
+El AOI es **fijo para todo el periodo**, y esa es la decisión de diseño que
+sostiene toda la serie: un AOI que cambiara cada año mezclaría cambios térmicos
+reales con cambios de extensión espacial, y no habría forma de distinguirlos.
+
+Se construye en dos pasos:
+
+1. **Envolvente de la máxima extensión urbana del periodo** — la unión de la
+   superficie construida de todos los años, no la de un año concreto.
+2. Más un **buffer de 10 km** alrededor (20 km para MODIS, por su píxel de 1 km),
+   que garantiza capturar bosque de referencia suficiente en el entorno.
+
+Se escribe en el **EPSG UTM local** de cada ciudad y no en un sistema global: a
+estas latitudes un sistema único deformaría las áreas, y todo lo que aquí se
+reporta en hectáreas depende de esa métrica.
+
+Dentro del AOI se recortan **cuatro máscaras anidadas**, con papeles que **no son
+intercambiables**:
+
+| Máscara | Qué es | Papel |
+|---|---|---|
+| `impermeable_t` | superficie sellada del año *t*, solo apertura morfológica y **sin rellenar huecos** | **numerador** del SUHI |
+| `urbano_t` | polígono urbano funcional continuo, con huecos rellenos | dominio/envolvente; **no** es numerador |
+| `urbano_max` | unión temporal de todos los años | **panel fijo**: mide siempre los mismos píxeles |
+| `bosque_ref_fijo` | bosque estable, fuera del anillo de transición, en banda altitudinal y pendiente comparables | **referencia** (denominador) |
+
+La distinción entre `impermeable_t` y `urbano_t` es la que más consecuencias
+tiene: rellenar los huecos convertiría parques, patios y cochas interiores en
+superficie caliente que no existe, e inflaría el SUHI.
+
+### 2.4 Qué se está midiendo, exactamente: las máscaras
 """)
     A(fig("f13_mascaras_15ciudades.png",
           "Máscaras fijas del periodo de las 15 ciudades: `urbano_max` en rojo "
@@ -338,7 +369,7 @@ más superficie, y eso hay que tenerlo presente al leer esas dos ciudades. Es la
 misma advertencia que la de la referencia no homologable en valle seco, por otra
 vía.
 
-### 2.4 A qué hora mira cada satélite, en cada ciudad
+### 2.5 A qué hora mira cada satélite, en cada ciudad
 """)
     A(fig("f12_horarios_captura.png",
           "Figura 1. Rango de horas de paso de cada sensor sobre cada ciudad, en "
@@ -365,7 +396,7 @@ ECOSTRESS en la madrugada. Se documenta por ciudad porque la longitud desplaza l
 hora local: MODIS y VIIRS entregan hora **solar** y la conversión a hora civil
 depende de la longitud del AOI.
 
-### 2.5 Qué preprocesamiento traen las imágenes, y cuál añadimos
+### 2.6 Qué preprocesamiento traen las imágenes, y cuál añadimos
 
 **Lo que ya viene hecho en el producto.** Landsat Collection 2 **Level-2** no es
 reflectancia en el tope de la atmósfera: es **reflectancia de superficie**, con
@@ -399,7 +430,7 @@ MODIS MOD11A1/MYD11A1 llega como LST ya recuperada por el algoritmo
 —duplicaría la del proveedor—, no se hace *pan-sharpening* ni superresolución de
 la banda térmica, y no se rellenan huecos por interpolación. Un hueco es un hueco.
 
-### 2.6 Qué clases de MapBiomas se usan, y por qué
+### 2.7 Qué clases de MapBiomas se usan, y por qué
 
 MapBiomas Perú Colección 4 (30 m, 1985–2025) aporta la cobertura del tramo
 histórico. No todas sus clases juegan el mismo papel: unas definen el numerador
@@ -449,7 +480,7 @@ por eso sus valores de SUHI no son homologables con los del resto.
                  if r["nombre"] == "bosque_seco"), 0.0)))
 
     A(f"""
-### 2.7 Qué clases de Dynamic World se usan, y por qué
+### 2.8 Qué clases de Dynamic World se usan, y por qué
 
 Dynamic World (10 m, 2016–2025) entrega **probabilidades por clase**, no una
 etiqueta dura, lo que permite fijar umbrales explícitos en vez de aceptar la
@@ -467,7 +498,7 @@ La referencia se ancla además a un **compuesto de estación seca** y a una band
 altitudinal y de pendiente respecto de la ciudad, para que el bosque comparado sea
 fisiográficamente comparable y no un bosque de otra cota.
 
-### 2.8 Por qué dos análisis en paralelo y no una serie única
+### 2.9 Por qué dos análisis en paralelo y no una serie única
 
 MapBiomas y Dynamic World **no miden lo mismo**: distinta resolución (30 vs 10 m),
 distinto método (clasificación anual vs probabilidades por escena) y distinta
@@ -479,7 +510,7 @@ La diferencia no es menor: en {NOM[hi]} la mediana es
 {z['med_mb'][hi]:.1f} °C con MapBiomas y {z['med_dw'].get(hi, float('nan')):.1f} °C
 con Dynamic World. Ambas son correctas para lo que miden.
 
-### 2.9 Control de calidad: qué filtros se aplican a cada imagen
+### 2.10 Control de calidad: qué filtros se aplican a cada imagen
 
 Cuatro niveles consecutivos, y **toda exclusión queda registrada con su motivo**:
 ningún año desaparece en silencio.

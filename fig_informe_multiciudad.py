@@ -640,23 +640,30 @@ def f13_mascaras():
             fps.append((c, fp))
     if not fps:
         return None
-    ncol = 3
-    nfil = (len(fps) + ncol - 1) // ncol
-    fig, axes = plt.subplots(nfil, ncol, figsize=(ncol * 5.4, nfil * 4.0))
-    for ax in np.ravel(axes):
-        ax.set_xticks([]); ax.set_yticks([])
-        for s in ax.spines.values():
-            s.set_visible(False)
-    for ax, (c, fp) in zip(np.ravel(axes), fps):
-        ax.imshow(mpimg.imread(fp))
-        ax.set_title(NOM[c], fontsize=11, pad=4)
-    for ax in np.ravel(axes)[len(fps):]:
-        ax.set_visible(False)
-    fig.suptitle("Máscaras fijas del periodo: urbano_max (rojo) y "
-                 "bosque_ref_fijo (verde) sobre el RGB Landsat", fontsize=14,
-                 y=0.995)
-    fig.tight_layout()
-    return _guarda(fig, "f13_mascaras_15ciudades.png")
+    # Se guardan las DOS proporciones: 3 columnas cabe en una pagina A4 del
+    # informe, 5 columnas llena una lamina 16:9 de la presentacion.
+    salida = None
+    imgs = [(c, mpimg.imread(fp)) for c, fp in fps]
+    for ncol, sufijo, escala in ((3, "", 5.4), (5, "h", 4.6)):
+        nfil = (len(imgs) + ncol - 1) // ncol
+        fig, axes = plt.subplots(nfil, ncol,
+                                 figsize=(ncol * escala, nfil * escala * 0.74))
+        for ax in np.ravel(axes):
+            ax.set_xticks([]); ax.set_yticks([])
+            for s in ax.spines.values():
+                s.set_visible(False)
+        for ax, (c, im) in zip(np.ravel(axes), imgs):
+            ax.imshow(im)
+            ax.set_title(NOM[c], fontsize=11, pad=4)
+        for ax in np.ravel(axes)[len(imgs):]:
+            ax.set_visible(False)
+        fig.suptitle("Máscaras fijas del periodo: urbano_max (rojo) y "
+                     "bosque_ref_fijo (verde) sobre el RGB Landsat",
+                     fontsize=14, y=0.995)
+        fig.tight_layout()
+        fp_out = _guarda(fig, f"f13{sufijo}_mascaras_15ciudades.png")
+        salida = salida or fp_out
+    return salida
 
 
 def main():

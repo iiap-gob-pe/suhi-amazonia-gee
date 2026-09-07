@@ -620,13 +620,53 @@ def f12_horarios():
     return _guarda(fig, "f12_horarios_captura.png")
 
 
+def f13_mascaras():
+    """Montaje de las mascaras fijas del periodo de las 15 ciudades.
+
+    Es la figura que dice QUE se esta midiendo: en rojo `urbano_max`, la union de
+    la superficie sellada de todos los anos, y en verde `bosque_ref_fijo`, el
+    bosque estable que hace de linea base. El SUHI es la diferencia entre la LST
+    de esos dos dominios, asi que sin ver las mascaras no se puede juzgar el
+    resultado.
+
+    Se montan las figuras que ya genera cada reporte de ciudad, sin recalcular.
+    """
+    import matplotlib.image as mpimg
+    fps = []
+    for c in TODAS:
+        fp = os.path.join(config.city_output_dir(c),
+                          "reporte_historico_mapbiomas", "fig_mascaras_rgb.png")
+        if os.path.isfile(fp):
+            fps.append((c, fp))
+    if not fps:
+        return None
+    ncol = 3
+    nfil = (len(fps) + ncol - 1) // ncol
+    fig, axes = plt.subplots(nfil, ncol, figsize=(ncol * 5.4, nfil * 4.0))
+    for ax in np.ravel(axes):
+        ax.set_xticks([]); ax.set_yticks([])
+        for s in ax.spines.values():
+            s.set_visible(False)
+    for ax, (c, fp) in zip(np.ravel(axes), fps):
+        ax.imshow(mpimg.imread(fp))
+        ax.set_title(NOM[c], fontsize=11, pad=4)
+    for ax in np.ravel(axes)[len(fps):]:
+        ax.set_visible(False)
+    fig.suptitle("Máscaras fijas del periodo: urbano_max (rojo) y "
+                 "bosque_ref_fijo (verde) sobre el RGB Landsat", fontsize=14,
+                 y=0.995)
+    fig.tight_layout()
+    return _guarda(fig, "f13_mascaras_15ciudades.png")
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     print(f"figuras -> {OUT}")
     hechas = []
     for f in (f01_ranking, f02_series, f03_tendencias, f04_dia_noche,
               f05_terminos, f06_indices, f07_clases, f08_efecto_mes,
-              f09_rsei, f10_lineas_todas, f11_crecimiento, f12_horarios):
+              f09_rsei, f10_lineas_todas, f11_crecimiento, f12_horarios,
+              f13_mascaras):
         try:
             fp = f()
             if fp:

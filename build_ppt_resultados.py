@@ -371,6 +371,14 @@ def construye(z):
             nota="La resolución importa: a 1 km el núcleo urbano se diluye "
                  "entre píxeles mixtos y el SUHI se subestima.")
 
+    b.imagen("Qué se está midiendo, exactamente: las máscaras",
+             os.path.join(FIGS, "f13_mascaras_15ciudades.png"),
+             "En rojo urbano_max —la unión de la superficie sellada de todos los "
+             "años, la máscara fija con la que se mide siempre sobre los MISMOS "
+             "píxeles— y en verde el bosque de referencia. El área de referencia "
+             "varía en dos órdenes de magnitud: 109 146 ha en Iquitos frente a "
+             "172 ha en Chachapoyas y 244 en La Merced, y eso hay que tenerlo "
+             "presente al leer esas dos.", ancho_rel=0.62)
     b.tabla("Fuentes de datos: todo abierto y con identificador exacto",
             ["Producto", "Identificador", "Resolución", "Cobertura"],
             [["Landsat 5/7/8/9 C2 L2",

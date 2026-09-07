@@ -24,7 +24,9 @@ Productos:
   ecostress_noche  LST nocturna ECOSTRESS 70 m
   aster_noche      LST nocturna ASTER 90 m
 
-Salidas en <OUTPUT_DIR>/informe/figuras/m_<producto>.png
+Salidas en <OUTPUT_DIR>/informe/figuras/
+  m_<producto>.png    vertical  (columnas = ciudad): cabe en A4, para el informe
+  mh_<producto>.png   horizontal (columnas = ano): para lamina 16:9, la PPT
 
 Uso:
     python fig_mosaico_ciudades.py                # todos
@@ -62,6 +64,14 @@ NOM = {"bagua_grande": "Bagua\nGrande", "chachapoyas": "Chacha-\npoyas",
        "rioja": "Rioja", "satipo": "Satipo", "tarapoto": "Tarapoto",
        "tingo_maria": "Tingo\nMaría", "tocache": "Tocache",
        "yurimaguas": "Yuri-\nmaguas"}
+
+NOM_1L = {"bagua_grande": "Bagua Grande", "chachapoyas": "Chachapoyas",
+          "iquitos": "Iquitos", "jaen": "Jaén", "la_merced": "La Merced",
+          "moyobamba": "Moyobamba", "nueva_cajamarca": "Nueva Cajamarca",
+          "pucallpa": "Pucallpa", "puerto_maldonado": "Puerto Maldonado",
+          "rioja": "Rioja", "satipo": "Satipo", "tarapoto": "Tarapoto",
+          "tingo_maria": "Tingo María", "tocache": "Tocache",
+          "yurimaguas": "Yurimaguas"}
 
 LADO = 110          # pixeles por panel tras la reduccion
 N_MUESTRA = 60      # rasters muestreados para fijar la escala de color
@@ -121,82 +131,114 @@ def lee(fp, banda):
     return a
 
 
-def escala(mapa, banda, centrado, rng):
-    """Limites de color comunes, de una muestra de todos los anos y ciudades."""
-    todos = [(c, y) for c, d in mapa.items() for y in d]
-    if not todos:
-        return None, None
-    idx = rng.choice(len(todos), size=min(N_MUESTRA, len(todos)), replace=False)
-    vals = []
-    for i in idx:
-        c, y = todos[int(i)]
-        a = lee(mapa[c][y], banda)
-        if a is not None:
-            vals.append(a[np.isfinite(a)])
-    if not vals:
-        return None, None
-    v = np.concatenate(vals)
-    if centrado:
-        lim = float(np.percentile(np.abs(v), 98))
-        return -lim, lim
-    return float(np.percentile(v, 2)), float(np.percentile(v, 98))
+def _dibuja(mapa, ciudades, anios, banda, vmin, vmax, cmap, titulo, uni,
+            clave, horizontal):
+    """Renderiza el mosaico en una de las dos orientaciones.
 
-
-def mosaico(clave):
-    patron, banda, titulo, cmap, uni, centrado = PRODUCTOS[clave]
-    mapa = rutas(patron)
-    if not mapa:
-        print(f"  [{clave}] sin rasters -> omitido")
-        return None
-    ciudades = [c for c in TODAS if c in mapa]
-    anios = sorted({y for d in mapa.values() for y in d})
-    rng = np.random.default_rng(7)
-    vmin, vmax = escala(mapa, banda, centrado, rng)
-    if vmin is None:
-        print(f"  [{clave}] sin valores validos -> omitido")
-        return None
-
-    nf, nc = len(anios), len(ciudades)
-    fig, axes = plt.subplots(nf, nc, figsize=(nc * 0.78, nf * 0.78),
+    VERTICAL (columnas = ciudad, filas = ano) cabe en una pagina A4 del informe.
+    HORIZONTAL (columnas = ano, filas = ciudad) es la que sirve en una lamina
+    16:9: en apaisado, un mosaico vertical se reduce tanto que no se ve nada.
+    """
+    if horizontal:
+        nf, nc = len(ciudades), len(anios)
+        lado = 0.42
+    else:
+        nf, nc = len(anios), len(ciudades)
+        lado = 0.78
+    fig, axes = plt.subplots(nf, nc, figsize=(nc * lado, nf * lado),
                              squeeze=False)
-    fig.subplots_adjust(left=0.055, right=0.985, top=0.965, bottom=0.03,
+    fig.subplots_adjust(left=0.075 if horizontal else 0.055, right=0.985,
+                        top=0.94 if horizontal else 0.965,
+                        bottom=0.075 if horizontal else 0.03,
                         wspace=0.04, hspace=0.04)
     n_ok = 0
-    for i, y in enumerate(anios):
-        for j, c in enumerate(ciudades):
+    for i in range(nf):
+        for j in range(nc):
+            c, y = (ciudades[i], anios[j]) if horizontal else (ciudades[j],
+                                                               anios[i])
             ax = axes[i][j]
             ax.set_xticks([]); ax.set_yticks([])
             for s in ax.spines.values():
                 s.set_edgecolor("#dddddd"); s.set_linewidth(0.4)
-            fp = mapa[c].get(y)
-            a = lee(fp, banda) if fp else None
+            a = mapa.get((c, y))
             if a is not None:
                 ax.imshow(a, cmap=cmap, vmin=vmin, vmax=vmax,
                           interpolation="nearest")
                 n_ok += 1
             else:
                 ax.set_facecolor("#f4f4f4")
-            if i == 0:
-                ax.set_title(NOM[c], fontsize=6.2, pad=3)
-            if j == 0:
-                ax.set_ylabel(str(y), fontsize=6.2, rotation=0, ha="right",
-                              va="center", labelpad=10)
+            if horizontal:
+                if i == 0 and (j % 2 == 0 or len(anios) <= 20):
+                    ax.set_title(str(y), fontsize=5.6, pad=2)
+                if j == 0:
+                    # en horizontal el rotulo va en una linea: NOM lleva cortes
+                    # de palabra pensados para la version vertical estrecha
+                    ax.set_ylabel(NOM_1L[c], fontsize=5.6, rotation=0,
+                                  ha="right", va="center", labelpad=8)
+            else:
+                if i == 0:
+                    ax.set_title(NOM[c], fontsize=6.2, pad=3)
+                if j == 0:
+                    ax.set_ylabel(str(y), fontsize=6.2, rotation=0, ha="right",
+                                  va="center", labelpad=10)
     sm = plt.cm.ScalarMappable(cmap=cmap,
                                norm=plt.Normalize(vmin=vmin, vmax=vmax))
-    cax = fig.add_axes([0.30, 0.012, 0.42, 0.006])
+    cax = fig.add_axes([0.34, 0.028 if horizontal else 0.012, 0.34,
+                        0.012 if horizontal else 0.006])
     cb = fig.colorbar(sm, cax=cax, orientation="horizontal")
     cb.set_label(f"{titulo.split('—')[0].strip()} ({uni})", fontsize=7)
     cb.ax.tick_params(labelsize=6)
-    fig.suptitle(f"{titulo} · columnas = ciudad, filas = año · "
-                 f"escala de color común", fontsize=10, y=0.992)
+    eje = ("columnas = año, filas = ciudad" if horizontal
+           else "columnas = ciudad, filas = año")
+    fig.suptitle(f"{titulo} · {eje} · escala de color común",
+                 fontsize=10, y=0.995)
     os.makedirs(OUT, exist_ok=True)
-    fp_out = os.path.join(OUT, f"m_{clave}.png")
+    fp_out = os.path.join(OUT, f"{'mh' if horizontal else 'm'}_{clave}.png")
     fig.savefig(fp_out, dpi=170, bbox_inches="tight", facecolor="white")
     plt.close(fig)
-    print(f"  m_{clave}.png  {nc} ciudades x {nf} años · {n_ok} paneles con dato "
-          f"· escala {vmin:.1f}–{vmax:.1f} {uni}")
-    return {"producto": clave, "figura": f"m_{clave}.png", "ciudades": nc,
-            "anios": [anios[0], anios[-1]], "paneles_con_dato": n_ok,
+    return fp_out, n_ok
+
+
+def mosaico(clave):
+    """Lee los rasters UNA vez y dibuja las dos orientaciones."""
+    patron, banda, titulo, cmap, uni, centrado = PRODUCTOS[clave]
+    rut = rutas(patron)
+    if not rut:
+        print(f"  [{clave}] sin rasters -> omitido")
+        return None
+    ciudades = [c for c in TODAS if c in rut]
+    anios = sorted({y for d in rut.values() for y in d})
+
+    # una sola pasada de lectura: 110x110 float32 por panel son ~48 KB, asi que
+    # los seiscientos paneles caben de sobra en memoria y evitan releer el NAS
+    mapa = {}
+    for c in ciudades:
+        for y, fp in rut[c].items():
+            a = lee(fp, banda)
+            if a is not None:
+                mapa[(c, y)] = a
+    if not mapa:
+        print(f"  [{clave}] sin valores validos -> omitido")
+        return None
+
+    v = np.concatenate([a[np.isfinite(a)] for a in mapa.values()])
+    if centrado:
+        lim = float(np.percentile(np.abs(v), 98))
+        vmin, vmax = -lim, lim
+    else:
+        vmin = float(np.percentile(v, 2))
+        vmax = float(np.percentile(v, 98))
+
+    salidas = []
+    for horizontal in (False, True):
+        fp_out, n_ok = _dibuja(mapa, ciudades, anios, banda, vmin, vmax, cmap,
+                               titulo, uni, clave, horizontal)
+        salidas.append(os.path.basename(fp_out))
+    print(f"  {salidas[0]} + {salidas[1]}  {len(ciudades)} ciudades x "
+          f"{len(anios)} años · {len(mapa)} paneles con dato · "
+          f"escala {vmin:.1f}–{vmax:.1f} {uni}")
+    return {"producto": clave, "figuras": salidas, "ciudades": len(ciudades),
+            "anios": [anios[0], anios[-1]], "paneles_con_dato": len(mapa),
             "escala": [round(vmin, 2), round(vmax, 2)]}
 
 

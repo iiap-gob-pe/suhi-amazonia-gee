@@ -673,7 +673,9 @@ def construye(z):
          "es un sensor de adquisición oportunista, sin revisita regular."),
         ("aster_noche", "LST nocturna — ASTER 90 m", ""),
     ]:
-        b.imagen(tit, os.path.join(FIGS, f"m_{k}.png"), pie, ancho_rel=0.98)
+        # version HORIZONTAL (anos en columnas): en una lamina 16:9 el mosaico
+        # vertical se reduce tanto que no se distingue nada
+        b.imagen(tit, os.path.join(FIGS, f"mh_{k}.png"), pie, ancho_rel=0.98)
 
     # ---- 6. cierre ------------------------------------------------------
     b.seccion("6. Qué se puede afirmar y qué no")

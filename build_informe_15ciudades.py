@@ -892,6 +892,15 @@ def md_a_html(md, base):
                 i += 1
             out.append(f"<blockquote>{inline(' '.join(bl))}</blockquote>")
             continue
+        if l.startswith("```"):
+            i += 1
+            bloque = []
+            while i < len(lineas) and not lineas[i].startswith("```"):
+                bloque.append(lineas[i])
+                i += 1
+            i += 1                      # la linea de cierre
+            out.append("<pre>" + html.escape("\n".join(bloque)) + "</pre>")
+            continue
         if l.strip() == "---":
             out.append("<hr>")
             i += 1
@@ -930,6 +939,9 @@ def md_a_html(md, base):
                  padding:8px 12px; margin:1em 0; color:#4a4a4a; }
     code { background:#f4f4f4; padding:1px 4px; border-radius:3px;
            font-size:.92em; }
+    pre { background:#f7f7f7; border-left:3px solid #ccc; padding:8px 10px;
+          font-size:8.4pt; overflow-x:auto; page-break-inside:avoid;
+          white-space:pre-wrap; }
     hr { border:0; border-top:1px solid #ddd; margin:1.6em 0; }
     """
     return ("<!doctype html><html><head><meta charset='utf-8'>"

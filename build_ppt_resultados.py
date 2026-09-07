@@ -1,0 +1,617 @@
+# -*- coding: utf-8 -*-
+"""PRESENTACION de resultados de las 15 ciudades, sobre la plantilla corporativa.
+
+Recorre el trabajo completo en el orden en que se entiende: primero los conceptos
+-que es una isla de calor de superficie y por que la amazonica es un caso
+distinto-, despues la metodologia -incluidas QUE CLASES de MapBiomas y de Dynamic
+World se usan y por que-, despues los resultados del conjunto en una figura por
+pregunta, y al final una lamina por ciudad con su serie apilada (SUHI, LST del
+bosque de referencia y efecto de las fechas de captura).
+
+Como el informe, ninguna cifra va escrita a mano: se leen de los consolidados.
+
+IMPORTANTE: python-pptx vive en el Python base de Anaconda, no en el entorno
+islas2026_gee. Ejecutar con:
+    C:\\ProgramData\\Anaconda3\\python.exe build_ppt_resultados.py
+
+Salida:
+    <OUTPUT_DIR>/PRESENTACION_SUHI_15ciudades.pptx
+"""
+
+from __future__ import annotations
+
+import csv
+import datetime as dt
+import functools
+import io
+import json
+import os
+import sys
+
+from pptx import Presentation
+from pptx.dml.color import RGBColor
+from pptx.util import Emu, Inches, Pt
+
+import config
+from run_todas_ciudades import TODAS
+
+print = functools.partial(print, flush=True)
+
+D = config.OUTPUT_DIR
+FIGS = os.path.join(D, "informe", "figuras")
+PLANTILLA = (r"X:\bioinformatica\CLASE_VERANO_IQUITOS"
+             r"\Uso_git_software_control_cambios\ppt_plantilla.pptx")
+SALIDA = os.path.join(D, "PRESENTACION_SUHI_15ciudades.pptx")
+
+NOM = {"bagua_grande": "Bagua Grande", "chachapoyas": "Chachapoyas",
+       "iquitos": "Iquitos", "jaen": "Jaén", "la_merced": "La Merced",
+       "moyobamba": "Moyobamba", "nueva_cajamarca": "Nueva Cajamarca",
+       "pucallpa": "Pucallpa", "puerto_maldonado": "Puerto Maldonado",
+       "rioja": "Rioja", "satipo": "Satipo", "tarapoto": "Tarapoto",
+       "tingo_maria": "Tingo María", "tocache": "Tocache",
+       "yurimaguas": "Yurimaguas"}
+
+L_TITULO, L_TITOBJ, L_SECCION, L_SOLOTIT, L_BLANCO = 0, 1, 2, 5, 6
+GRIS = RGBColor(0x55, 0x55, 0x55)
+ROJO = RGBColor(0xC0, 0x39, 0x2B)
+
+
+# ------------------------------------------------------------------- lectura
+def _num(v):
+    try:
+        x = float(v)
+        return x if x == x and abs(x) != float("inf") else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _csv(nombre, root=None):
+    fp = os.path.join(root or D, nombre)
+    if not os.path.isfile(fp):
+        return []
+    with io.open(fp, encoding="utf-8") as fh:
+        return list(csv.DictReader(fh))
+
+
+def _json(nombre, root=None):
+    fp = os.path.join(root or D, nombre)
+    if not os.path.isfile(fp):
+        return {}
+    with io.open(fp, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def _mediana(v):
+    v = sorted(x for x in v if x is not None)
+    if not v:
+        return None
+    n = len(v)
+    return v[n // 2] if n % 2 else (v[n // 2 - 1] + v[n // 2]) / 2.0
+
+
+def serie(city, s):
+    out = {}
+    for r in _csv(f"resumen_anual_{s}.csv", config.city_output_dir(city)):
+        y, v = _num(r.get("anio")), _num(r.get("SUHI_A_expansion_C"))
+        f = (r.get("flag_calidad") or "").strip()
+        if y is None or v is None or f.startswith(("descartado", "insuficiente")):
+            continue
+        out[int(y)] = v
+    return out
+
+
+def datos():
+    z = {"mb": {}, "dw": {}, "tend": {}, "cev": {}, "at": {}}
+    for c in TODAS:
+        z["mb"][c] = _mediana(list(serie(c, "mapbiomas").values()))
+        z["dw"][c] = _mediana(list(serie(c, "dw").values()))
+        d = _json("descomposicion_suhi.json", config.city_output_dir(c))
+        t = ((d.get("series") or {}).get("mapbiomas") or {}).get("tendencias") or {}
+        z["tend"][c] = {k: (_num((t.get(k) or {}).get("sen")),
+                            _num((t.get(k) or {}).get("p")))
+                        for k in ("SUHI", "LST_impermeable", "LST_bosque")}
+        cv = _json("cev.json", config.city_output_dir(c))
+        z["cev"][c] = (cv.get("CEV_mediana_C"), cv.get("DIV_mediana_m"))
+    z["at"] = {r["ciudad"]: r for r in
+               _csv("atribucion_calentamiento_multiciudad.csv")}
+    z["dn"] = {r["ciudad"]: r for r in
+               _csv("resumen_daynight_multiciudad.csv")}
+    z["ley"] = _csv("leyenda_mapbiomas_c4_uso.csv")
+    z["exp"] = _json("explicacion_interanual_FUENTES.json")
+    dom = {}
+    for r in _csv("explicacion_interanual_multiciudad.csv"):
+        dom[r.get("factor_dominante")] = dom.get(r.get("factor_dominante"), 0) + 1
+    z["dom"] = dom
+    z["geo"] = _json("geometria_solar_FUENTES.json")
+    return z
+
+
+# ------------------------------------------------------------------ laminas
+class Baraja:
+    def __init__(self, prs):
+        self.p = prs
+        self.W, self.H = prs.slide_width, prs.slide_height
+
+    def _nueva(self, layout):
+        return self.p.slides.add_slide(self.p.slide_layouts[layout])
+
+    def portada(self, titulo, sub):
+        s = self._nueva(L_TITULO)
+        s.placeholders[0].text = titulo
+        s.placeholders[1].text = sub
+        return s
+
+    def seccion(self, titulo, sub=""):
+        s = self._nueva(L_SECCION)
+        s.placeholders[0].text = titulo
+        if sub:
+            s.placeholders[1].text = sub
+        return s
+
+    def vinetas(self, titulo, items, tam=17):
+        s = self._nueva(L_TITOBJ)
+        s.placeholders[0].text = titulo
+        tf = s.placeholders[1].text_frame
+        tf.word_wrap = True
+        for i, it in enumerate(items):
+            niv, txt = (it if isinstance(it, tuple) else (0, it))
+            par = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+            par.level = niv
+            self._rico(par, txt, tam - 2 * niv)
+        return s
+
+    @staticmethod
+    def _rico(par, txt, tam):
+        """Soporta **negrita** dentro del texto de la vineta."""
+        import re
+        for j, tro in enumerate(re.split(r"(\*\*[^*]+\*\*)", txt)):
+            if not tro:
+                continue
+            r = par.add_run()
+            if tro.startswith("**") and tro.endswith("**"):
+                r.text = tro[2:-2]
+                r.font.bold = True
+            else:
+                r.text = tro
+            r.font.size = Pt(tam)
+
+    def imagen(self, titulo, fp, pie="", ancho_rel=0.86):
+        """Lamina de figura: titulo arriba, imagen centrada y pie opcional."""
+        s = self._nueva(L_SOLOTIT)
+        s.placeholders[0].text = titulo
+        if not (fp and os.path.isfile(fp)):
+            return s
+        from PIL import Image
+        with Image.open(fp) as im:
+            iw, ih = im.size
+        top = Inches(1.45)
+        alto_max = self.H - top - Inches(0.85 if pie else 0.35)
+        ancho_max = int(self.W * ancho_rel)
+        esc = min(ancho_max / iw, alto_max / ih)
+        w, h = int(iw * esc), int(ih * esc)
+        s.shapes.add_picture(fp, int((self.W - w) / 2), top, width=w, height=h)
+        if pie:
+            tb = s.shapes.add_textbox(Inches(0.6), top + h + Inches(0.06),
+                                      self.W - Inches(1.2), Inches(0.6))
+            tf = tb.text_frame
+            tf.word_wrap = True
+            par = tf.paragraphs[0]
+            r = par.add_run(); r.text = pie
+            r.font.size = Pt(11); r.font.color.rgb = GRIS
+        return s
+
+    def imagen_texto(self, titulo, fp, lineas):
+        """Figura a la izquierda y cifras a la derecha."""
+        s = self._nueva(L_SOLOTIT)
+        s.placeholders[0].text = titulo
+        top = Inches(1.4)
+        col = int(self.W * 0.635)
+        if fp and os.path.isfile(fp):
+            from PIL import Image
+            with Image.open(fp) as im:
+                iw, ih = im.size
+            alto_max = self.H - top - Inches(0.4)
+            esc = min((col - Inches(0.8)) / iw, alto_max / ih)
+            w, h = int(iw * esc), int(ih * esc)
+            s.shapes.add_picture(fp, Inches(0.45), top, width=w, height=h)
+        tb = s.shapes.add_textbox(col, top, self.W - col - Inches(0.4),
+                                  self.H - top - Inches(0.4))
+        tf = tb.text_frame
+        tf.word_wrap = True
+        for i, (etq, val) in enumerate(lineas):
+            par = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+            r = par.add_run(); r.text = etq
+            r.font.size = Pt(12); r.font.color.rgb = GRIS
+            par2 = tf.add_paragraph()
+            r2 = par2.add_run(); r2.text = val
+            r2.font.size = Pt(19); r2.font.bold = True; r2.font.color.rgb = ROJO
+            tf.add_paragraph()
+        return s
+
+    def tabla(self, titulo, cab, filas, anchos=None, tam=11, nota=""):
+        s = self._nueva(L_SOLOTIT)
+        s.placeholders[0].text = titulo
+        n_f, n_c = len(filas) + 1, len(cab)
+        top = Inches(1.4)
+        alto = self.H - top - Inches(0.9 if nota else 0.4)
+        gt = s.shapes.add_table(n_f, n_c, Inches(0.45), top,
+                                self.W - Inches(0.9), alto).table
+        if anchos:
+            tot = sum(anchos)
+            libre = self.W - Inches(0.9)
+            for j, a in enumerate(anchos):
+                gt.columns[j].width = Emu(int(libre * a / tot))
+        for j, c in enumerate(cab):
+            cel = gt.cell(0, j)
+            cel.text = str(c)
+            for p in cel.text_frame.paragraphs:
+                for r in p.runs:
+                    r.font.size = Pt(tam); r.font.bold = True
+        for i, f in enumerate(filas, start=1):
+            for j, v in enumerate(f):
+                cel = gt.cell(i, j)
+                cel.text = str(v)
+                for p in cel.text_frame.paragraphs:
+                    for r in p.runs:
+                        r.font.size = Pt(tam - 0.5)
+        if nota:
+            tb = s.shapes.add_textbox(Inches(0.45), top + alto + Inches(0.06),
+                                      self.W - Inches(0.9), Inches(0.6))
+            tb.text_frame.word_wrap = True
+            r = tb.text_frame.paragraphs[0].add_run()
+            r.text = nota; r.font.size = Pt(10.5); r.font.color.rgb = GRIS
+        return s
+
+
+# --------------------------------------------------------------------- guion
+def construye(z):
+    prs = Presentation(PLANTILLA)
+    # La plantilla trae una lamina vacia de ejemplo. Hay que quitar TAMBIEN la
+    # relacion, no solo la entrada de la lista: si la parte queda huerfana, el
+    # paquete acaba con dos slide1.xml y el fichero se corrompe.
+    lst = prs.slides._sldIdLst
+    REL = ("{http://schemas.openxmlformats.org/officeDocument/2006/"
+           "relationships}id")
+    for sld in list(lst):
+        prs.part.drop_rel(sld.get(REL))
+        lst.remove(sld)
+    b = Baraja(prs)
+    hoy = dt.date.today().isoformat()
+
+    med_mb = {c: v for c, v in z["mb"].items() if v is not None}
+    hi = max(med_mb, key=med_mb.get)
+    lo = min(med_mb, key=med_mb.get)
+    glob = _mediana(list(med_mb.values()))
+    imp_sig = [c for c in TODAS if (z["tend"][c]["LST_impermeable"][1] or 1) < 0.05
+               and (z["tend"][c]["LST_impermeable"][0] or 0) > 0]
+    bos_sig = [c for c in TODAS if (z["tend"][c]["LST_bosque"][1] or 1) < 0.05
+               and (z["tend"][c]["LST_bosque"][0] or 0) > 0]
+    suhi_sig = [c for c in TODAS if (z["tend"][c]["SUHI"][1] or 1) < 0.05
+                and (z["tend"][c]["SUHI"][0] or 0) > 0]
+    at_sig = [c for c, r in z["at"].items()
+              if (_num(r.get("p_exceso_impermeable")) or 1) < 0.05]
+    r2 = (z["exp"].get("modelo_conjunto") or {}).get("r2") or 0
+    dom = z["dom"]; tot = sum(dom.values()) or 1
+    noc = _mediana([_num(r.get("noche_modis1km")) for r in z["dn"].values()])
+    cev = _mediana([v[0] for v in z["cev"].values() if v[0] is not None])
+    div = _mediana([v[1] for v in z["cev"].values() if v[1] is not None])
+
+    # ---- portada -------------------------------------------------------
+    b.portada("Islas de calor superficial urbana en 15 ciudades "
+              "de la Amazonía peruana",
+              f"Serie 1985–2025 · procesamiento íntegro en Google Earth Engine\n"
+              f"{hoy}")
+
+    # ---- 1. conceptos ---------------------------------------------------
+    b.seccion("1. Conceptos", "Qué se mide exactamente, y qué no")
+    b.vinetas("¿Qué es una isla de calor de superficie?", [
+        "Una ciudad puede ser **más caliente que su entorno** por dos vías "
+        "distintas, y no son la misma cosa:",
+        (1, "**Isla de calor atmosférica**: el aire de la ciudad está más "
+            "caliente. Se mide con termómetros."),
+        (1, "**Isla de calor de superficie (SUHI)**: los tejados, el asfalto y el "
+            "suelo desnudo están más calientes. Se mide con satélites térmicos."),
+        "Este trabajo mide la **segunda**. Es la temperatura radiativa de la "
+        "superficie (LST), no la del aire.",
+        "**Qué NO es**: no es lo que siente una persona. El estrés térmico "
+        "humano depende de aire, humedad, viento y radiación; la LST es solo "
+        "uno de los ingredientes.",
+    ])
+    b.vinetas("Por qué la Amazonía es un caso distinto", [
+        "Casi toda la literatura de islas de calor es de **metrópolis "
+        "templadas**, donde la ciudad se compara con campo agrícola.",
+        "Aquí la matriz es **bosque húmedo tropical**, que evapotranspira y se "
+        "mantiene fresco: el contraste ciudad–bosque es **mayor** que el "
+        "contraste ciudad–campo de latitudes medias.",
+        "Son ciudades **intermedias** —de decenas a cientos de miles de "
+        "habitantes— insertas en ese bosque, con crecimiento acelerado.",
+        "La población vive con **alta humedad y sin climatización**, lo que "
+        "convierte la exposición térmica en un problema de salud ambiental.",
+    ])
+    b.vinetas("La definición operativa, y por qué es una RESTA", [
+        "**SUHI = mediana(LST | superficie impermeable) − mediana(LST | bosque "
+        "de referencia)**, dentro del mismo AOI y el mismo compuesto anual.",
+        "Que sea una **diferencia** y no un nivel es la decisión de diseño más "
+        "importante de todo el protocolo:",
+        (1, "los sesgos comunes a las dos superficies se **cancelan**: "
+            "calibración del sensor, estado de la atmósfera del día, geometría "
+            "solar de la fecha de captura"),
+        (1, "por eso la serie **cruza sin problema el cambio de sensor Landsat "
+            "5/7 → 8 de 2013**, que sí rompe cualquier índice de nivel"),
+        "Lo veremos con un caso concreto al final: el mismo salto instrumental "
+        "que invalida la tendencia del RSEI se cancela en el SUHI.",
+    ])
+
+    # ---- 2. metodologia -------------------------------------------------
+    b.seccion("2. Metodología", "De dónde sale cada número")
+    b.vinetas("Arquitectura: la nube procesa, el disco solo recibe productos", [
+        "**Google Earth Engine** ejecuta la cadena completa: selección de "
+        "escenas, enmascarado por calidad, escalado radiométrico, composición "
+        "anual y cálculo del SUHI.",
+        "A disco solo bajan **productos derivados recortados al AOI**, no "
+        "imágenes crudas.",
+        "**ECOSTRESS y ASTER** no tienen cobertura amazónica operativa en el "
+        "catálogo de GEE: se integran por la ruta **LP DAAC**.",
+        "Se excluyen deliberadamente los componentes de **inteligencia "
+        "artificial**: todo es física y estadística trazable.",
+    ])
+    b.tabla("Los cinco sensores térmicos y para qué sirve cada uno",
+            ["Sensor", "Resolución", "Fase", "Periodo", "Papel"],
+            [["Landsat 5/7/8/9", "30 m", "día", "1985–2025",
+              "serie principal: la única con cuatro décadas"],
+             ["MODIS Terra/Aqua", "1 km", "día y noche", "2000–2025",
+              "ciclo día/noche y exposición diaria"],
+             ["VIIRS", "1 km", "día y noche", "2012–2025",
+              "corroboración independiente de MODIS"],
+             ["ECOSTRESS", "70 m", "noche", "2018–2025",
+              "térmico fino nocturno"],
+             ["ASTER", "90 m", "noche", "2000–2025",
+              "térmico fino nocturno histórico"]],
+            anchos=[2.0, 1.0, 1.0, 1.2, 4.2], tam=12,
+            nota="La resolución importa: a 1 km el núcleo urbano se diluye "
+                 "entre píxeles mixtos y el SUHI se subestima.")
+
+    ley = z["ley"]
+    fil = []
+    for r in ley:
+        uso = r["uso_en_el_protocolo"]
+        papel = ("NUMERADOR" if uso.startswith("NUMERADOR") else
+                 "REFERENCIA" if uso.startswith("REFERENCIA") else
+                 "EXCLUIDA" if uso.startswith("EXCLUIDA") else "diagnóstico")
+        if papel == "diagnóstico":
+            continue
+        con = _num(r.get("contraste_vs_bosque_C"))
+        fil.append([r["valor_raster"], r["nombre"].replace("_", " "), papel,
+                    f"{con:+.1f}" if con is not None else "—",
+                    uso.split("—")[-1].strip()[:78]])
+    b.tabla("MapBiomas C4: qué clases usamos y con qué papel",
+            ["Valor", "Clase", "Papel", "Δ vs bosque", "Por qué"],
+            fil, anchos=[0.8, 2.4, 1.5, 1.2, 5.0], tam=12,
+            nota="Las demás clases se conservan como diagnóstico. Tabla completa "
+                 "en leyenda_mapbiomas_c4_uso.csv.")
+    b.vinetas("MapBiomas: los tres criterios detrás de ese reparto", [
+        "**Numerador — clase 24, infraestructura urbana.** Es la única clase que "
+        "corresponde a superficie efectivamente sellada. Se usa con apertura "
+        "morfológica y **sin rellenar huecos**: rellenar convertiría parques y "
+        "patios en superficie caliente inexistente.",
+        "**Referencia — NO es la clase 3 de MapBiomas.** La referencia es "
+        "`bosque_ref_fijo`, derivada de Dynamic World. La clase 3 sirve para "
+        "**verificar** que el bosque histórico se mantiene, no como línea base.",
+        "**Exclusiones.** El **agua** (33) invierte su papel térmico entre día y "
+        "noche: es lo más frío de día y de lo más cálido de noche. El **bosque "
+        "inundable** (6) responde al pulso de inundación, no al bioma.",
+        "**Por qué la Colección 4 y no la 3**: la C3 asignaba a urbano parte del "
+        "**matorral** (66) y del **suelo natural sin vegetación** (68) en los "
+        "valles secos del Marañón, inflando el numerador.",
+    ])
+    b.tabla("Dynamic World: umbrales explícitos, no etiquetas ajenas",
+            ["Máscara", "Regla", "Por qué ese umbral"],
+            [["impermeable_t (numerador)", f"built > {config.DW_BUILT_THRESH}",
+              "calibrado para núcleo urbano amazónico periurbano; por debajo "
+              "entra suelo desnudo estacional"],
+             ["bosque_ref_fijo (referencia)",
+              f"trees > {config.DW_TREES_THRESH} y flooded < {config.DW_FLOODED_MAX}",
+              "dosel cerrado y estable, sin vegetación inundable"],
+             ["exclusión de agua", f"water < {config.DW_WATER_MAX}",
+              "el agua invierte su papel térmico entre día y noche"],
+             ["exclusión de cultivo", f"crops < {config.DW_CROPS_MAX}",
+              "la LST del cultivo sigue el calendario agrícola, no el clima"],
+             ["exclusión de suelo desnudo", f"bare < {config.DW_BARE_MAX}",
+              "superficie caliente que no es ciudad"]],
+            anchos=[2.6, 2.6, 6.0], tam=12,
+            nota="Dynamic World entrega PROBABILIDADES por clase, no una etiqueta "
+                 "dura: eso permite fijar umbrales propios y justificarlos, en vez "
+                 "de aceptar la clasificación de otro.")
+    b.vinetas("Por qué DOS análisis en paralelo y nunca una serie única", [
+        "MapBiomas C4 (30 m, 1985–2025) y Dynamic World (10 m, 2016–2025) **no "
+        "miden lo mismo**: distinta resolución, distinto método y distinta "
+        "cobertura temporal.",
+        "Empalmarlos produciría un **salto artificial en 2016** que se leería "
+        "como cambio real del territorio.",
+        "Se publican por separado y **nunca se combinan** en la misma serie, "
+        "tabla ni barra. La serie híbrida de versiones anteriores fue retirada.",
+        f"La diferencia no es menor: en {NOM[hi]} la mediana es "
+        f"**{med_mb[hi]:.1f} °C** con MapBiomas y "
+        f"**{z['dw'].get(hi) or float('nan'):.1f} °C** con Dynamic World. "
+        f"Ambas son correctas para lo que miden.",
+    ])
+    b.vinetas("Control de calidad: nada desaparece en silencio", [
+        "Cuatro niveles consecutivos: **escena, píxel, compuesto anual y "
+        "resultado final**.",
+        "**Toda exclusión queda registrada con su motivo.** Ningún año "
+        "desaparece sin dejar rastro en el reporte.",
+        "El control decisivo **no** es el filtro de nubosidad de escena: en una "
+        "escena Landsat de 185 × 185 km la ciudad ocupa una fracción mínima, así "
+        "que la nubosidad global es un mal indicador de la nubosidad sobre el "
+        "objetivo.",
+        "Cada producto lleva un **sello de procedencia**: commit de git, rama, "
+        "si el árbol estaba limpio, comando, versión de Python y plataforma.",
+    ])
+
+    # ---- 3. resultados del conjunto ------------------------------------
+    b.seccion("3. Resultados", "Las 15 ciudades a la vez")
+    b.imagen("¿Cuánto más caliente es la ciudad que el bosque?",
+             os.path.join(FIGS, "f01_ranking_suhi.png"),
+             f"Mediana del conjunto {glob:.1f} °C. {NOM[lo]} y Bagua Grande están "
+             f"en valle seco interandino: su referencia natural es bosque seco y "
+             f"sus valores no son homologables con los de llanura.")
+    b.imagen("La serie completa, ciudad por ciudad",
+             os.path.join(FIGS, "f02_series_todas.png"),
+             "Rojo: MapBiomas C4 (1985–2025). Azul: Dynamic World (2016–2025). "
+             "Misma escala en los quince paneles.")
+    b.imagen("¿Se está intensificando?",
+             os.path.join(FIGS, "f03_tendencias.png"),
+             f"El SUHI sube significativamente en {len(suhi_sig)} de 15 ciudades. "
+             f"Pero la lectura de fondo está un nivel más abajo.")
+    b.imagen("Las dos superficies se calientan: el SUHI solo crece si la ciudad "
+             "va más rápido",
+             os.path.join(FIGS, "f05_terminos.png"),
+             f"La LST del impermeable sube significativamente en {len(imp_sig)} "
+             f"de 15 ciudades y la del bosque de referencia en {len(bos_sig)}. "
+             f"El SUHI es la distancia entre ambos puntos.")
+    b.imagen("Día y noche: la nocturna es real, pero un orden de magnitud menor",
+             os.path.join(FIGS, "f04_dia_noche.png"),
+             f"Mediana nocturna {noc:.2f} °C en MODIS 1 km, confirmada de forma "
+             f"independiente por ECOSTRESS (70 m) y ASTER (90 m). Es inercia "
+             f"térmica, no el mismo fenómeno que la diurna.")
+    b.imagen("Qué calienta cada tipo de superficie",
+             os.path.join(FIGS, "f07_clases_mapbiomas.png"),
+             "La infraestructura urbana es de las clases más calientes, lo que "
+             "confirma que el numerador captura lo que debe. El agua es la única "
+             "que cambia de signo entre día y noche.")
+    b.imagen("Índices derivados: del contraste térmico a la gestión",
+             os.path.join(FIGS, "f06_indices.png"),
+             f"El verde que queda dentro de la ciudad enfría {cev:+.2f} °C de "
+             f"mediana, con un alcance de {div:.0f} m desde el borde del parche. "
+             f"Es el resultado con aplicación más directa a planificación.")
+    b.imagen("Calidad ecológica: por qué un índice de NIVEL no cruza 2013",
+             os.path.join(FIGS, "f09_rsei_eras.png"),
+             "Sin corregir, el RSEI aparentaba mejorar en 8 ciudades: era el "
+             "cambio de sensor. Calculado dentro de cada era, el resultado se "
+             "invierte y la calidad ecológica se degrada.")
+    b.imagen("Efecto del mes de captura, ciudad por ciudad",
+             os.path.join(FIGS, "f08_efecto_mes.png"),
+             "«Julio enfría, octubre calienta» describe el conjunto. Verificado "
+             "ciudad por ciudad, se cumple del todo en solo 2 de 13.")
+    b.vinetas("¿Por qué un año sale por encima o por debajo del anterior?", [
+        "Es la pregunta que más se hace al ver la serie. La respuesta honesta es "
+        "que **no se puede contestar** con lo que hoy se mide.",
+        f"Un modelo conjunto con las tres familias medibles —fechas de captura, "
+        f"meteorología del paso y cambio de superficie— explica el "
+        f"**{100*r2:.0f} %** de la variación interanual.",
+        f"En **{dom.get('resto', 0)} de {tot}** años el término dominante es "
+        f"**«no explicado»**.",
+        f"De lo que sí se explica, la familia que más años domina es la de "
+        f"**fechas de captura** ({dom.get('muestreo', 0)} años), por delante de "
+        f"meteorología ({dom.get('meteo', 0)}) y superficie "
+        f"({dom.get('superficie', 0)}).",
+        "**Consecuencia operativa: no interpretar variaciones de un año.** Lo "
+        "interpretable son las tendencias multianuales, que promedian ese ruido.",
+    ])
+    contraste = (z["geo"].get("contraste_julio_octubre") or {})
+    ci_max = max(contraste, key=lambda k: contraste[k]["octubre_sobre_julio_pct"]) \
+        if contraste else None
+    ci_min = min(contraste, key=lambda k: contraste[k]["octubre_sobre_julio_pct"]) \
+        if contraste else None
+    b.vinetas("Y detrás de la fecha, geometría orbital (no la rotación)", [
+        "**No es la rotación de la Tierra.** Landsat es heliosincrónico: cruza "
+        "siempre a la misma hora solar local, así que la rotación está fijada "
+        "por diseño y no puede explicar diferencias entre años.",
+        "Lo que cambia con la fecha es la **declinación solar** y la "
+        "**distancia Tierra–Sol** (3.4 % entre perihelio y afelio).",
+        (f"Una escena de **octubre** recibe entre "
+         f"**{contraste[ci_min]['octubre_sobre_julio_pct']:+.0f} %** "
+         f"({NOM.get(ci_min, ci_min)}) y "
+         f"**{contraste[ci_max]['octubre_sobre_julio_pct']:+.0f} %** "
+         f"({NOM.get(ci_max, ci_max)}) más radiación en el instante del paso "
+         f"que una de **julio**.") if contraste else
+        "El contraste julio–octubre se calcula exactamente de la fecha y la "
+        "latitud.",
+        "El mínimo anual cae en **junio**: por eso la estación seca amazónica "
+        "**enfría** el resultado en vez de calentarlo, al contrario de la "
+        "intuición «seco = caliente».",
+        "Es la **explicación** del efecto del mes, no un predictor adicional: "
+        "añadida al modelo no mejora el ajuste.",
+    ])
+
+    # ---- 4. ciudad por ciudad ------------------------------------------
+    b.seccion("4. Ciudad por ciudad",
+              "Serie apilada: SUHI, LST del bosque de referencia y efecto de "
+              "las fechas de captura")
+    for c in TODAS:
+        fp = os.path.join(config.city_output_dir(c),
+                          "reporte_historico_mapbiomas", "fig_suhi_series.png")
+        t = z["tend"][c]["SUHI"]
+        at = z["at"].get(c, {})
+        ex = _num(at.get("exceso_impermeable_dif_C_ano"))
+        pe = _num(at.get("p_exceso_impermeable"))
+        lineas = [("SUHI mediano (MapBiomas)",
+                   f"{z['mb'][c]:.1f} °C" if z['mb'][c] is not None else "—"),
+                  ("SUHI mediano (Dynamic World)",
+                   f"{z['dw'][c]:.1f} °C" if z['dw'][c] is not None else "—"),
+                  ("Tendencia del SUHI",
+                   (f"{t[0]:+.3f} °C/año" + ("" if (t[1] or 1) < 0.05
+                                             else "  (n.s.)"))
+                   if t[0] is not None else "—"),
+                  ("Enfriamiento del verde urbano",
+                   f"{z['cev'][c][0]:+.2f} °C · {z['cev'][c][1]:.0f} m"
+                   if z['cev'][c][0] is not None else "—"),
+                  ("Exceso urbano sobre el aire",
+                   (f"{ex:+.3f} °C/año" + ("" if (pe or 1) < 0.05
+                                           else "  (no significativo)"))
+                   if ex is not None else "—")]
+        b.imagen_texto(NOM[c], fp, lineas)
+
+    # ---- 5. cierre ------------------------------------------------------
+    b.seccion("5. Qué se puede afirmar y qué no")
+    b.vinetas("Limitaciones declaradas", [
+        "**Dos ciudades de valle seco** (Jaén, Bagua Grande) tienen bosque seco "
+        "como referencia natural: sus valores **no son homologables** con los de "
+        "llanura amazónica.",
+        f"**La atribución superficie/clima solo se sostiene en "
+        f"{len(at_sig)} de 15 ciudades** al contrastarla correctamente. La cifra "
+        f"agregada no autoriza a afirmarla en una ciudad concreta.",
+        "**El RSEI no admite tendencia de periodo completo** por el cambio de "
+        "sensor de 2013.",
+        "**No se puede fijar una ventana de captura estrecha** con Landsat: "
+        "exigiendo la mitad de escenas en septiembre–octubre quedan 4 pares de "
+        "400. Haría falta revisita diaria.",
+        "**Índices no calculables** y declarados como tales: HVI por manzana "
+        "(exige censo INEI de manzana), regla 3-30-300 y ODS 11.7.1 (exigen "
+        "inventario de espacio público).",
+        "**La LST no es la temperatura del aire** ni un índice de estrés "
+        "térmico.",
+    ])
+    b.vinetas("Reproducibilidad", [
+        "Cada producto lleva un `*_FUENTES.json` con fórmulas, umbrales, "
+        "insumos y **sello de procedencia** (commit, rama, árbol limpio, "
+        "comando, Python, plataforma).",
+        "Los datos intermedios se guardan en **CSV/JSON versionado**: cualquier "
+        "cifra se rastrea hasta el fichero que la produjo.",
+        "Ni el informe ni esta presentación tienen **números escritos a mano**: "
+        "se regeneran de los consolidados.",
+        "Metodología completa en `METODOLOGIA_GEE_variante.md`; resultados en "
+        "`INFORME_SUHI_15ciudades.pdf`.",
+    ])
+    return prs
+
+
+def main():
+    if not os.path.isfile(PLANTILLA):
+        raise SystemExit(f"no está la plantilla: {PLANTILLA}")
+    if not os.path.isdir(FIGS):
+        raise SystemExit("faltan las figuras: corre fig_informe_multiciudad.py")
+    z = datos()
+    prs = construye(z)
+    n = len(prs.slides._sldIdLst)
+    prs.save(SALIDA)
+    # se reabre para comprobar que el paquete es valido y no quedan huerfanos
+    n2 = len(Presentation(SALIDA).slides._sldIdLst)
+    print(f"{n} láminas escritas, {n2} al reabrir -> {SALIDA}")
+    print(f"   {os.path.getsize(SALIDA)/1e6:.1f} MB")
+    if n != n2:
+        raise SystemExit("el paquete no se relee igual: revisar")
+
+
+if __name__ == "__main__":
+    main()

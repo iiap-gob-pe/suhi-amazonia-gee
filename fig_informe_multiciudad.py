@@ -1,0 +1,460 @@
+# -*- coding: utf-8 -*-
+"""FIGURAS DE SINTESIS: las 15 ciudades en un solo grafico cada vez.
+
+Los reportes por ciudad ya tienen la figura de cada una. Lo que falta para el
+informe y la presentacion es lo contrario: poder comparar las quince de un
+vistazo. Todas las figuras salen de los consolidados multiciudad que ya estan en
+disco, sin recomputar nada.
+
+Se generan las DOS series en paralelo donde tiene sentido (MapBiomas y Dynamic
+World, §9.1) y NUNCA se mezclan en la misma barra.
+
+Salidas en <OUTPUT_DIR>/informe/figuras/:
+  f01_ranking_suhi.png        SUHI por ciudad, MapBiomas y DW lado a lado
+  f02_series_todas.png        serie anual de las 15, un panel por ciudad
+  f03_tendencias.png          pendiente de Sen por ciudad, con significacion
+  f04_dia_noche.png           dia vs noche por sensor
+  f05_terminos.png            los dos terminos del SUHI por ciudad
+  f06_indices.png             ISU, RVC, ITC y capacidad de enfriamiento
+  f07_clases_mapbiomas.png    contraste termico de cada clase MapBiomas usada
+  f08_efecto_mes.png          mapa de calor ciudad x mes
+  f09_rsei_eras.png           RSEI por era de sensor
+
+Uso:
+    python fig_informe_multiciudad.py
+"""
+
+from __future__ import annotations
+
+import csv
+import functools
+import io
+import json
+import os
+import sys
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+
+import config
+from procedencia import sello
+from run_todas_ciudades import TODAS
+
+print = functools.partial(print, flush=True)
+
+D = config.OUTPUT_DIR
+OUT = os.path.join(D, "informe", "figuras")
+NOM = {"bagua_grande": "Bagua Grande", "chachapoyas": "Chachapoyas",
+       "iquitos": "Iquitos", "jaen": "Jaén", "la_merced": "La Merced",
+       "moyobamba": "Moyobamba", "nueva_cajamarca": "N. Cajamarca",
+       "pucallpa": "Pucallpa", "puerto_maldonado": "Pto. Maldonado",
+       "rioja": "Rioja", "satipo": "Satipo", "tarapoto": "Tarapoto",
+       "tingo_maria": "Tingo María", "tocache": "Tocache",
+       "yurimaguas": "Yurimaguas"}
+C_MB, C_DW = "#c0392b", "#2874a6"
+MESES = ["ene", "feb", "mar", "abr", "may", "jun",
+         "jul", "ago", "sep", "oct", "nov", "dic"]
+
+
+def _num(v):
+    try:
+        x = float(v)
+        return x if np.isfinite(x) else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _csv(nombre, root=None):
+    fp = os.path.join(root or D, nombre)
+    if not os.path.isfile(fp):
+        return []
+    with io.open(fp, encoding="utf-8") as fh:
+        return list(csv.DictReader(fh))
+
+
+def _json(nombre, root=None):
+    fp = os.path.join(root or D, nombre)
+    if not os.path.isfile(fp):
+        return {}
+    with io.open(fp, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def _estilo(ax):
+    ax.grid(True, color="#e9e9e9", lw=0.6)
+    ax.set_axisbelow(True)
+    for s in ("top", "right"):
+        ax.spines[s].set_visible(False)
+
+
+def _guarda(fig, nombre):
+    os.makedirs(OUT, exist_ok=True)
+    fp = os.path.join(OUT, nombre)
+    fig.savefig(fp, dpi=130, bbox_inches="tight")
+    plt.close(fig)
+    print(f"  {nombre}")
+    return fp
+
+
+# ---------------------------------------------------------------------------
+def serie_ciudad(city, serie):
+    """{anio: SUHI} de la serie indicada, solo anios publicables."""
+    fp = os.path.join(config.city_output_dir(city),
+                      f"resumen_anual_{serie}.csv")
+    out = {}
+    for r in _csv(os.path.basename(fp), os.path.dirname(fp)):
+        y, v = _num(r.get("anio")), _num(r.get("SUHI_A_expansion_C"))
+        if y is None or v is None:
+            continue
+        # el control de calidad marca con 'flag_calidad'; se conservan los anios
+        # utilizables (publicable y valido) y se descartan los descartados
+        flag = (r.get("flag_calidad") or "").strip()
+        if flag.startswith("descartado") or flag.startswith("insuficiente"):
+            continue
+        out[int(y)] = v
+    return out
+
+
+def f01_ranking():
+    """SUHI mediano por ciudad, las dos series en paralelo."""
+    filas = []
+    for c in TODAS:
+        mb = list(serie_ciudad(c, "mapbiomas").values())
+        dw = list(serie_ciudad(c, "dw").values())
+        filas.append((c, float(np.median(mb)) if mb else None,
+                      float(np.median(dw)) if dw else None,
+                      len(mb), len(dw)))
+    filas = [f for f in filas if f[1] is not None or f[2] is not None]
+    filas.sort(key=lambda t: -(t[1] if t[1] is not None else t[2]))
+    y = np.arange(len(filas))
+    fig, ax = plt.subplots(figsize=(10, 6.2))
+    h = 0.38
+    ax.barh(y + h / 2, [f[1] or 0 for f in filas], height=h, color=C_MB,
+            label="MapBiomas C4 (1985–2025, 30 m)")
+    ax.barh(y - h / 2, [f[2] or 0 for f in filas], height=h, color=C_DW,
+            label="Dynamic World (2016–2025, 10 m)")
+    for i, f in enumerate(filas):
+        if f[1] is not None:
+            ax.text(f[1] + 0.08, i + h / 2, f"{f[1]:.1f}", va="center",
+                    fontsize=7.5, color=C_MB)
+        if f[2] is not None:
+            ax.text(f[2] + 0.08, i - h / 2, f"{f[2]:.1f}", va="center",
+                    fontsize=7.5, color=C_DW)
+    ax.set_yticks(y, [NOM[f[0]] for f in filas], fontsize=9)
+    ax.invert_yaxis()
+    ax.set_xlabel("SUHI diurna mediana (°C)")
+    ax.set_title("Intensidad SUHI diurna por ciudad — las dos series, sin mezclar")
+    ax.legend(fontsize=8, frameon=False, loc="lower right")
+    _estilo(ax)
+    return _guarda(fig, "f01_ranking_suhi.png")
+
+
+def f02_series():
+    """Serie anual de las 15, un panel por ciudad y misma escala."""
+    fig, axes = plt.subplots(5, 3, figsize=(13, 12), sharex=True, sharey=True)
+    todos = []
+    for c in TODAS:
+        todos += list(serie_ciudad(c, "mapbiomas").values())
+    lo, hi = (np.percentile(todos, 1), np.percentile(todos, 99)) if todos else (0, 10)
+    for ax, c in zip(axes.ravel(), TODAS):
+        mb, dw = serie_ciudad(c, "mapbiomas"), serie_ciudad(c, "dw")
+        if mb:
+            xs = sorted(mb)
+            ax.plot(xs, [mb[x] for x in xs], "o-", color=C_MB, lw=1.4, ms=2.6,
+                    label="MapBiomas")
+        if dw:
+            xs = sorted(dw)
+            ax.plot(xs, [dw[x] for x in xs], "s-", color=C_DW, lw=1.4, ms=2.6,
+                    label="Dynamic World")
+        ax.set_title(NOM[c], fontsize=10)
+        ax.set_ylim(max(0, lo - 1), hi + 1)
+        _estilo(ax)
+    for ax in axes.ravel()[len(TODAS):]:
+        ax.set_visible(False)
+    # leyenda propia: el primer panel puede no tener las dos series y entonces
+    # legend() se queda sin nada que dibujar
+    from matplotlib.lines import Line2D
+    axes[0, 0].legend(handles=[
+        Line2D([], [], color=C_MB, marker="o", ms=3, lw=1.4, label="MapBiomas C4"),
+        Line2D([], [], color=C_DW, marker="s", ms=3, lw=1.4,
+               label="Dynamic World")], fontsize=8, frameon=False,
+        loc="upper left")
+    for ax in axes[-1]:
+        ax.set_xlabel("Año")
+    for ax in axes[:, 0]:
+        ax.set_ylabel("SUHI (°C)")
+    fig.suptitle("Serie anual de SUHI diurna — 15 ciudades, misma escala",
+                 fontsize=13)
+    fig.tight_layout()
+    return _guarda(fig, "f02_series_todas.png")
+
+
+def f03_tendencias():
+    """Pendiente de Sen del SUHI por ciudad, MapBiomas."""
+    filas = []
+    for c in TODAS:
+        d = _json("descomposicion_suhi.json", config.city_output_dir(c))
+        b = ((d.get("series") or {}).get("mapbiomas") or {}).get("tendencias") or {}
+        s = _num((b.get("SUHI") or {}).get("sen"))
+        p = _num((b.get("SUHI") or {}).get("p"))
+        if s is not None:
+            filas.append((c, s, p))
+    if not filas:
+        return None
+    filas.sort(key=lambda t: t[1])
+    y = np.arange(len(filas))
+    col = ["#c0392b" if (f[2] is not None and f[2] < 0.05 and f[1] > 0)
+           else "#2874a6" if (f[2] is not None and f[2] < 0.05)
+           else "#bbbbbb" for f in filas]
+    fig, ax = plt.subplots(figsize=(9.5, 5.8))
+    ax.barh(y, [f[1] for f in filas], color=col, height=0.62)
+    ax.axvline(0, color="#555", lw=0.9)
+    for i, f in enumerate(filas):
+        sig = "" if (f[2] is None or f[2] >= 0.05) else " *"
+        ax.text(f[1] + (0.002 if f[1] >= 0 else -0.002), i,
+                f"{f[1]:+.3f}{sig}", va="center",
+                ha="left" if f[1] >= 0 else "right", fontsize=7.5)
+    ax.set_yticks(y, [NOM[f[0]] for f in filas], fontsize=9)
+    ax.set_xlabel("Tendencia del SUHI (°C/año, pendiente de Sen)")
+    ax.set_title("¿Se está intensificando la isla de calor? — serie MapBiomas")
+    ax.text(0.99, 0.02, "* significativa (Mann-Kendall p<0.05) · gris: no significativa",
+            transform=ax.transAxes, ha="right", fontsize=7.5, color="#666")
+    _estilo(ax)
+    return _guarda(fig, "f03_tendencias.png")
+
+
+def f04_dia_noche():
+    """Dia y noche por sensor: la nocturna es real pero un orden menor."""
+    rs = {r["ciudad"]: r for r in _csv("resumen_daynight_multiciudad.csv")}
+    cols = [("dia_landsat30m", "Día · Landsat 30 m", "#c0392b"),
+            ("dia_modis1km", "Día · MODIS 1 km", "#e59866"),
+            ("noche_modis1km", "Noche · MODIS 1 km", "#2874a6"),
+            ("noche_ecostress70m", "Noche · ECOSTRESS 70 m", "#5f4b8b"),
+            ("noche_aster90m", "Noche · ASTER 90 m", "#17a589")]
+    ciudades = [c for c in TODAS if c in rs]
+    x = np.arange(len(ciudades))
+    w = 0.16
+    fig, ax = plt.subplots(figsize=(13, 5.6))
+    for j, (k, etq, col) in enumerate(cols):
+        v = [_num(rs[c].get(k)) for c in ciudades]
+        ax.bar(x + (j - 2) * w, [0 if q is None else q for q in v], width=w,
+               color=col, label=etq)
+    ax.axhline(0, color="#555", lw=0.9)
+    ax.set_xticks(x, [NOM[c] for c in ciudades], rotation=35, ha="right",
+                  fontsize=8.5)
+    ax.set_ylabel("SUHI (°C)")
+    ax.set_title("SUHI diurna y nocturna por sensor — la nocturna es real, "
+                 "pero un orden de magnitud menor")
+    ax.legend(fontsize=8, frameon=False, ncol=5, loc="upper center")
+    _estilo(ax)
+    return _guarda(fig, "f04_dia_noche.png")
+
+
+def f05_terminos():
+    """Los dos terminos: cuanto es ciudad caliente y cuanto bosque frio."""
+    rs = _csv("descomposicion_suhi_multiciudad.csv")
+    por_c = {}
+    for r in rs:
+        if r.get("serie") != "mapbiomas":
+            continue
+        u, b = _num(r.get("LST_impermeable_C")), _num(r.get("LST_bosque_C"))
+        if None in (u, b):
+            continue
+        por_c.setdefault(r["ciudad"], []).append((u, b))
+    filas = [(c, float(np.median([q[0] for q in v])),
+              float(np.median([q[1] for q in v])))
+             for c, v in por_c.items() if v]
+    if not filas:
+        return None
+    filas.sort(key=lambda t: -(t[1] - t[2]))
+    y = np.arange(len(filas))
+    fig, ax = plt.subplots(figsize=(10, 6.2))
+    ax.hlines(y, [f[2] for f in filas], [f[1] for f in filas],
+              color="#cccccc", lw=3, zorder=1)
+    ax.scatter([f[2] for f in filas], y, s=42, color="#17a589", zorder=3,
+               label="LST del bosque de referencia")
+    ax.scatter([f[1] for f in filas], y, s=42, color="#c0392b", zorder=3,
+               label="LST de la superficie impermeable")
+    for i, f in enumerate(filas):
+        ax.text(f[1] + 0.25, i, f"Δ{f[1]-f[2]:.1f}", va="center", fontsize=7.5,
+                color="#555")
+    ax.set_yticks(y, [NOM[f[0]] for f in filas], fontsize=9)
+    ax.invert_yaxis()
+    ax.set_xlabel("LST mediana (°C)")
+    ax.set_title("Los dos términos del SUHI: la distancia entre ambos ES el SUHI")
+    ax.legend(fontsize=8, frameon=False, loc="lower right")
+    _estilo(ax)
+    return _guarda(fig, "f05_terminos.png")
+
+
+def f06_indices():
+    """Indices derivados comparables entre ciudades."""
+    ind, cev = {}, {}
+    for r in _csv("indices_suhi_multiciudad.csv"):
+        ind.setdefault(r["ciudad"], []).append(r)
+    for r in _csv("cev_multiciudad.csv"):
+        cev.setdefault(r["ciudad"], []).append(_num(r.get("CEV_C")))
+    paneles = [("ISU_pct", "Sellado urbano (%)", "#c0392b"),
+               ("RVC", "Razón verde/construido", "#17a589"),
+               ("ITC_C", "Índice térmico de la cobertura (°C)", "#e59866"),
+               (None, "Enfriamiento del verde urbano (°C)", "#2874a6")]
+    fig, axes = plt.subplots(1, 4, figsize=(15, 5.4))
+    for ax, (k, etq, col) in zip(axes, paneles):
+        vals = []
+        for c in TODAS:
+            if k is None:
+                v = [q for q in cev.get(c, []) if q is not None]
+                vals.append((c, float(np.median(v)) if v else None))
+            else:
+                v = [_num(r.get(k)) for r in ind.get(c, [])]
+                v = [q for q in v if q is not None]
+                vals.append((c, v[-1] if v else None))
+        vals = [q for q in vals if q[1] is not None]
+        vals.sort(key=lambda t: t[1])
+        ax.barh(np.arange(len(vals)), [q[1] for q in vals], color=col,
+                height=0.66)
+        ax.set_yticks(np.arange(len(vals)), [NOM[q[0]] for q in vals],
+                      fontsize=7.5)
+        ax.set_title(etq, fontsize=10)
+        _estilo(ax)
+    fig.suptitle("Índices derivados por ciudad — estado más reciente", fontsize=13)
+    fig.tight_layout()
+    return _guarda(fig, "f06_indices.png")
+
+
+def f07_clases():
+    """Cuanto mas caliente que el bosque esta cada clase MapBiomas usada."""
+    rs = _csv("leyenda_mapbiomas_c4_uso.csv")
+    filas = [(r["nombre"].replace("_", " "), _num(r.get("contraste_vs_bosque_C")),
+              _num(r.get("n_ciudades")), (r.get("uso_en_el_protocolo") or "")[:12])
+             for r in rs]
+    filas = [f for f in filas if f[1] is not None]
+    filas.sort(key=lambda t: t[1])
+    col = ["#c0392b" if f[3].startswith("NUMERADOR") else
+           "#7f8c8d" if f[3].startswith("EXCLUIDA") else
+           "#2874a6" if f[3].startswith("REFERENCIA") else "#e59866"
+           for f in filas]
+    fig, ax = plt.subplots(figsize=(10, 6.4))
+    ax.barh(np.arange(len(filas)), [f[1] for f in filas], color=col, height=0.66)
+    for i, f in enumerate(filas):
+        ax.text(f[1] + 0.12, i, f"{f[1]:+.1f} °C  ({int(f[2])} ciudades)",
+                va="center", fontsize=7.5, color="#555")
+    ax.set_yticks(np.arange(len(filas)), [f[0] for f in filas], fontsize=8.5)
+    ax.set_xlabel("Exceso de LST sobre el bosque de tierra firme (°C)")
+    ax.set_title("Firma térmica de cada clase MapBiomas C4 presente en los AOI")
+    from matplotlib.patches import Patch
+    ax.legend(handles=[Patch(color="#c0392b", label="numerador del SUHI"),
+                       Patch(color="#2874a6", label="referencia"),
+                       Patch(color="#7f8c8d", label="excluida"),
+                       Patch(color="#e59866", label="diagnóstico")],
+              fontsize=8, frameon=False, loc="lower right")
+    _estilo(ax)
+    return _guarda(fig, "f07_clases_mapbiomas.png")
+
+
+def f08_efecto_mes():
+    """Mapa de calor ciudad x mes del efecto sobre la LST del impermeable."""
+    rs = _csv("efecto_mes_multiciudad.csv")
+    M = np.full((len(TODAS), 12), np.nan)
+    for r in rs:
+        if r["ciudad"] not in TODAS or r["mes"] not in MESES:
+            continue
+        v = _num(r.get("efecto_LST_impermeable_C_por_10pp"))
+        if v is not None:
+            M[TODAS.index(r["ciudad"]), MESES.index(r["mes"])] = v
+    if np.isnan(M).all():
+        return None
+    lim = float(np.nanmax(np.abs(M)))
+    fig, ax = plt.subplots(figsize=(10, 6.2))
+    im = ax.imshow(M, cmap="RdBu_r", vmin=-lim, vmax=lim, aspect="auto")
+    ax.set_xticks(range(12), [m.capitalize() for m in MESES], fontsize=9)
+    ax.set_yticks(range(len(TODAS)), [NOM[c] for c in TODAS], fontsize=8.5)
+    for i in range(len(TODAS)):
+        for j in range(12):
+            if not np.isnan(M[i, j]):
+                ax.text(j, i, f"{M[i, j]:+.1f}", ha="center", va="center",
+                        fontsize=6.2,
+                        color="white" if abs(M[i, j]) > 0.6 * lim else "#333")
+    fig.colorbar(im, ax=ax, label="°C por cada +10 pp de escenas del mes")
+    ax.set_title("Efecto del mes de captura sobre la LST del impermeable\n"
+                 "«julio enfría, octubre calienta» vale en el conjunto, "
+                 "no en cada ciudad", fontsize=11)
+    return _guarda(fig, "f08_efecto_mes.png")
+
+
+def f09_rsei():
+    """RSEI por era de sensor: la serie no cruza 2013."""
+    filas = []
+    for c in TODAS:
+        d = _json("rsei.json", config.city_output_dir(c))
+        if not d:
+            continue
+        a = (d.get("tendencia_aoi_era_TM_ETM") or {})
+        b = (d.get("tendencia_aoi_era_OLI") or {})
+        filas.append((c, _num(a.get("sen_por_anio")), _num(a.get("p_mann_kendall")),
+                      _num(b.get("sen_por_anio")), _num(b.get("p_mann_kendall")),
+                      _num((d.get("escalon_2013") or {}).get("salto"))))
+    if not filas:
+        return None
+    filas.sort(key=lambda t: (t[1] if t[1] is not None else 0))
+    y = np.arange(len(filas))
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(13, 5.8),
+                                 gridspec_kw={"width_ratios": [2, 1]})
+    w = 0.38
+    for j, (i_s, i_p, etq, col) in enumerate(
+            [(1, 2, "1985–2012 (TM/ETM+)", "#2874a6"),
+             (3, 4, "2013–2025 (OLI)", "#c0392b")]):
+        v = [f[i_s] or 0 for f in filas]
+        al = [1.0 if (f[i_p] is not None and f[i_p] < 0.05) else 0.35
+              for f in filas]
+        for k, (vv, aa) in enumerate(zip(v, al)):
+            a1.barh(k + (j - 0.5) * w, vv, height=w, color=col, alpha=aa)
+    a1.axvline(0, color="#555", lw=0.9)
+    a1.set_yticks(y, [NOM[f[0]] for f in filas], fontsize=8.5)
+    a1.set_xlabel("Tendencia del RSEI (por año)")
+    a1.set_title("Calidad ecológica: tendencia DENTRO de cada era de sensor")
+    from matplotlib.patches import Patch
+    a1.legend(handles=[Patch(color="#2874a6", label="1985–2012 (TM/ETM+)"),
+                       Patch(color="#c0392b", label="2013–2025 (OLI)"),
+                       Patch(color="#999999", alpha=0.35,
+                             label="translúcido: no significativa")],
+              fontsize=8, frameon=False, loc="lower left")
+    _estilo(a1)
+    a2.barh(y, [f[5] or 0 for f in filas], color="#e59866", height=0.62)
+    a2.set_yticks(y, [])
+    a2.set_xlabel("Escalón del cambio de sensor en 2013")
+    a2.set_title("Por qué no hay tendencia\nde periodo completo", fontsize=10)
+    a2.axvline(0, color="#555", lw=0.9)
+    _estilo(a2)
+    fig.tight_layout()
+    return _guarda(fig, "f09_rsei_eras.png")
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    print(f"figuras -> {OUT}")
+    hechas = []
+    for f in (f01_ranking, f02_series, f03_tendencias, f04_dia_noche,
+              f05_terminos, f06_indices, f07_clases, f08_efecto_mes, f09_rsei):
+        try:
+            fp = f()
+            if fp:
+                hechas.append(os.path.basename(fp))
+        except Exception as e:
+            print(f"  ERROR en {f.__name__}: {type(e).__name__}: {e}")
+    doc = {"producto": "figuras de sintesis multiciudad para informe y PPT",
+           "figuras": hechas,
+           "insumos": "consolidados multiciudad y <ciudad>/*.json en OUTPUT_DIR",
+           "nota": ("MapBiomas y Dynamic World se dibujan como series paralelas "
+                    "y nunca se combinan en la misma barra o linea (§9.1)")}
+    doc.update(sello("fig_informe_multiciudad.py", argv=sys.argv))
+    with io.open(os.path.join(OUT, "figuras_FUENTES.json"), "w",
+                 encoding="utf-8") as fh:
+        json.dump(doc, fh, ensure_ascii=False, indent=2)
+    print(f"\n{len(hechas)} figuras generadas")
+
+
+if __name__ == "__main__":
+    main()

@@ -591,7 +591,51 @@ es esa comprobación.
           "Figura 2. Serie anual de SUHI diurna de las 15 ciudades, misma escala. "
           "En rojo MapBiomas C4 (1985–2025), en azul Dynamic World (2016–2025)."))
     A(f"""
-### 3.4 ¿Se está intensificando?
+### 3.4 Dos estimadores, y por qué hace falta el segundo
+""")
+    A(fig("f14_panel_vs_expansion.png",
+          "SUHI medido sobre la huella del año (expansión, rojo) y sobre la "
+          "huella fija del periodo (panel, morado). Izquierda, el nivel; "
+          "derecha, la tendencia de cada uno."))
+    A("""
+Cuando una ciudad crece, el SUHI puede subir por dos motivos que **no significan
+lo mismo**: porque la ciudad se ha calentado, o porque hay más ciudad. El
+estimador de **expansión** mide sobre la superficie sellada de cada año, así que
+su dominio crece con la ciudad y mezcla las dos causas. El de **panel** mide
+siempre sobre los **mismos píxeles** —`urbano_max`, la unión de la huella de todo
+el periodo— y por construcción no puede subir por crecimiento. Comparar sus
+tendencias es lo que separa ambas cosas.
+
+**En nivel, la expansión es mayor en las 15 ciudades**, con una diferencia
+mediana de **+2.42 °C**. Es lo esperado y no es un problema: el panel incluye,
+en los años iniciales, terreno que todavía no estaba construido y que entonces
+era más fresco, de modo que promedia hacia abajo.
+
+**En tendencia el resultado se invierte, y ahí está lo interesante: el panel sube
+MÁS que la expansión en 13 de 15 ciudades**, con una diferencia mediana de
+**+0.019 °C/año** —unos 0.8 °C en cuatro décadas—. La lectura es que la serie de
+expansión **subestima** el calentamiento de la ciudad consolidada: cada año
+incorpora superficie sellada nueva en la periferia, menos consolidada y con más
+vegetación intersticial, que diluye la tendencia del núcleo antiguo.
+
+Los casos extremos lo muestran bien. En **Tingo María** la expansión da una
+tendencia **negativa** (−0.014 °C/año) mientras el panel da **+0.028**: leyendo
+solo la serie de expansión se concluiría que la isla de calor se está atenuando,
+cuando lo que ocurre es que la ciudad se expande sobre terreno relativamente más
+fresco. En **Iquitos**, **Pucallpa** y **Puerto Maldonado** el panel casi triplica
+la tendencia de expansión.
+
+Esto es lo que hace obligatorio publicar el panel junto a la expansión: **son
+respuestas a dos preguntas distintas** —«¿cuánto más caliente es hoy la ciudad
+que su bosque?» y «¿se está calentando la ciudad que ya existía?»— y usar solo la
+primera lleva a conclusiones equivocadas sobre la segunda. Las dos aparecen
+juntas en la Figura 1 de cada reporte de ciudad.
+
+Las dos ciudades de valle seco vuelven a comportarse aparte: en Jaén y Bagua
+Grande el panel es **negativo** (−2.8 y −0.5 °C), porque el bosque seco que hace
+de referencia es más caliente que la propia ciudad.
+
+### 3.5 ¿Se está intensificando?
 """)
     A(fig("f03_tendencias.png",
           "Figura 3. Pendiente de Sen del SUHI por ciudad (serie MapBiomas). "
@@ -604,13 +648,13 @@ impermeable sube significativamente en {len(z['imp_sig'])} ciudades y la del
 bosque de referencia en {len(z['bos_sig'])}. El SUHI, al ser una diferencia, solo
 crece cuando la ciudad se calienta **más rápido** que su bosque.
 
-### 3.5 Los dos términos por separado
+### 3.6 Los dos términos por separado
 """)
     A(fig("f05_terminos.png",
           "Figura 4. LST mediana del impermeable y del bosque de referencia por "
           "ciudad. La distancia entre ambos puntos es el SUHI."))
     A(f"""
-### 3.6 Día y noche
+### 3.7 Día y noche
 
 """)
     A(fig("f04_dia_noche.png",
@@ -622,7 +666,7 @@ La resolución es determinante: a 1 km el núcleo urbano se **diluye** entre pí
 mixtos y el SUHI se subestima. Comparar ciudades amazónicas pequeñas con sensores
 gruesos las hace parecer más frías de lo que son.
 
-### 3.7 Qué calienta cada tipo de superficie
+### 3.8 Qué calienta cada tipo de superficie
 """)
     A(fig("f07_clases_mapbiomas.png",
           "Figura 6. Exceso de LST de cada clase MapBiomas C4 sobre el bosque de "
@@ -633,7 +677,7 @@ seco, lo que confirma que el numerador está capturando lo que debe. El agua es 
 única clase que **cambia de signo entre el día y la noche**, y es la razón de
 excluirla.
 
-### 3.8 Índices derivados
+### 3.9 Índices derivados
 """)
     A(fig("f06_indices.png",
           "Figura 7. Sellado urbano, razón verde/construido, índice térmico de la "
@@ -656,7 +700,7 @@ WorldPop dan veredictos opuestos en dos ciudades y difieren hasta un factor 4 en
 magnitud. El numerador —la superficie sellada— lo medimos nosotros y es firme;
 toda la incertidumbre está en el denominador.
 
-### 3.9 Cuánto ha crecido la superficie sellada
+### 3.10 Cuánto ha crecido la superficie sellada
 """)
     A(fig("f11_crecimiento_urbano.png",
           "Figura 8. Izquierda: expansión de la superficie impermeable de cada "
@@ -675,7 +719,7 @@ sobre los **mismos píxeles**, de modo que la serie no puede subir solo porque l
 ciudad haya crecido sobre terreno más caliente. Las dos series aparecen juntas en
 la Figura 1 de cada reporte por ciudad.
 
-### 3.10 Calidad ecológica
+### 3.11 Calidad ecológica
 """)
     A(fig("f09_rsei_eras.png",
           "Figura 8. Tendencia del RSEI dentro de cada era de sensor, y el escalón "
@@ -694,7 +738,7 @@ cada era, el resultado se **invierte**: la calidad ecológica se degrada.
 Es la mejor ilustración de por qué el SUHI se define como diferencia: el mismo
 salto instrumental que rompe el RSEI se cancela en el SUHI.
 
-### 3.11 Por qué un año sale por encima o por debajo del anterior
+### 3.12 Por qué un año sale por encima o por debajo del anterior
 """)
     A(fig("f08_efecto_mes.png",
           "Figura 9. Efecto del mes de captura sobre la LST del impermeable, "

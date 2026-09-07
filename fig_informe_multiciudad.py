@@ -666,6 +666,88 @@ def f13_mascaras():
     return salida
 
 
+def panel_ciudad(city, serie="mapbiomas"):
+    """{anio: SUHI de panel} desde reporte_calidad_<serie>.json."""
+    fp = os.path.join(config.city_output_dir(city),
+                      f"reporte_calidad_{serie}.json")
+    d = _json(os.path.basename(fp), os.path.dirname(fp))
+    out = {}
+    for y in d.get("anios", []):
+        v = (y.get("suhi") or {}).get("A_panel")
+        if isinstance(v, (int, float)) and np.isfinite(v):
+            out[int(y["anio"])] = float(v)
+    return out
+
+
+def _sen(xs, ys):
+    """Pendiente de Sen, para comparar la tendencia de los dos estimadores."""
+    n = len(xs)
+    if n < 5:
+        return None
+    p = [(ys[j] - ys[i]) / (xs[j] - xs[i])
+         for i in range(n) for j in range(i + 1, n) if xs[j] != xs[i]]
+    return float(np.median(p)) if p else None
+
+
+def f14_panel():
+    """Los dos estimadores: huella del ano frente a huella FIJA del periodo.
+
+    El de EXPANSION mide sobre la superficie sellada de cada ano, asi que su
+    dominio crece con la ciudad; el de PANEL mide siempre sobre los MISMOS
+    pixeles (`urbano_max`). Comparar sus tendencias separa dos cosas que de otro
+    modo van juntas: que la ciudad se caliente, y que la ciudad crezca sobre
+    terreno que ya era mas caliente.
+    """
+    filas = []
+    for c in TODAS:
+        exp = serie_ciudad(c, "mapbiomas")
+        pan = panel_ciudad(c, "mapbiomas")
+        com = sorted(set(exp) & set(pan))
+        if len(com) < 8:
+            continue
+        x = [float(y) for y in com]
+        filas.append((c, float(np.median([exp[y] for y in com])),
+                      float(np.median([pan[y] for y in com])),
+                      _sen(x, [exp[y] for y in com]),
+                      _sen(x, [pan[y] for y in com])))
+    if not filas:
+        return None
+    filas.sort(key=lambda t: -(t[1] or 0))
+    y = np.arange(len(filas))
+
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(14, 6.2),
+                                 gridspec_kw={"width_ratios": [1, 1]})
+    h = 0.38
+    a1.barh(y + h / 2, [f[1] for f in filas], height=h, color="#c0392b",
+            label="SUHI de expansión (huella del año)")
+    a1.barh(y - h / 2, [f[2] for f in filas], height=h, color="#5f4b8b",
+            label="SUHI de panel (huella fija del periodo)")
+    a1.set_yticks(y, [NOM[f[0]] for f in filas], fontsize=9)
+    a1.invert_yaxis()
+    a1.set_xlabel("SUHI mediana (°C)")
+    a1.set_title("Nivel: los dos estimadores")
+    a1.legend(fontsize=8, frameon=False, loc="lower right")
+    _estilo(a1)
+
+    for i, f in enumerate(filas):
+        if f[3] is None or f[4] is None:
+            continue
+        a2.plot([f[4], f[3]], [i, i], "-", color="#cccccc", lw=2.6, zorder=1)
+        a2.scatter([f[4]], [i], s=40, color="#5f4b8b", zorder=3)
+        a2.scatter([f[3]], [i], s=40, color="#c0392b", zorder=3)
+    a2.axvline(0, color="#555", lw=0.9)
+    a2.set_yticks(y, [])
+    a2.set_xlabel("Tendencia del SUHI (°C/año, Sen)")
+    a2.set_title("Tendencia: el punto morado casi siempre queda a la DERECHA,\n"
+                 "es decir la ciudad consolidada se calienta más rápido de lo "
+                 "que dice la serie de expansión", fontsize=10)
+    _estilo(a2)
+    fig.suptitle("SUHI de expansión frente a SUHI de panel — sobre los años "
+                 "comunes de cada ciudad", fontsize=13)
+    fig.tight_layout()
+    return _guarda(fig, "f14_panel_vs_expansion.png")
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     print(f"figuras -> {OUT}")
@@ -673,7 +755,7 @@ def main():
     for f in (f01_ranking, f02_series, f03_tendencias, f04_dia_noche,
               f05_terminos, f06_indices, f07_clases, f08_efecto_mes,
               f09_rsei, f10_lineas_todas, f11_crecimiento, f12_horarios,
-              f13_mascaras):
+              f13_mascaras, f14_panel):
         try:
             fp = f()
             if fp:

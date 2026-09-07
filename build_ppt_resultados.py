@@ -593,6 +593,33 @@ def construye(z):
              os.path.join(FIGS, "f02_series_todas.png"),
              "Rojo: MapBiomas C4 (1985–2025). Azul: Dynamic World (2016–2025). "
              "Misma escala en los quince paneles.")
+    b.imagen("Dos estimadores, y por qué hace falta el segundo",
+             os.path.join(FIGS, "f14_panel_vs_expansion.png"),
+             "Cuando una ciudad crece, el SUHI puede subir porque la ciudad se "
+             "calentó o porque hay más ciudad. El de expansión mezcla las dos "
+             "causas; el de panel mide siempre los MISMOS píxeles y no puede "
+             "subir por crecimiento.")
+    b.vinetas("El panel no es un detalle técnico: cambia la conclusión", [
+        "**En nivel la expansión es mayor en las 15 ciudades** (+2.42 °C de "
+        "mediana). Es lo esperado: el panel incluye, en los años iniciales, "
+        "terreno que aún no estaba construido y entonces era más fresco.",
+        "**En tendencia el resultado se invierte: el panel sube MÁS que la "
+        "expansión en 13 de 15**, con +0.019 °C/año de diferencia mediana — unos "
+        "0.8 °C en cuatro décadas.",
+        "La serie de expansión **subestima** el calentamiento de la ciudad "
+        "consolidada: cada año incorpora periferia recién sellada, menos "
+        "consolidada y con más vegetación intersticial, que diluye la tendencia "
+        "del núcleo antiguo.",
+        "**Tingo María** lo muestra en extremo: la expansión da tendencia "
+        "**negativa** (−0.014 °C/año) y el panel **+0.028**. Leyendo solo la "
+        "expansión se concluiría que la isla de calor se atenúa, cuando lo que "
+        "pasa es que la ciudad se expande sobre terreno más fresco.",
+        "En **Iquitos**, **Pucallpa** y **Puerto Maldonado** el panel casi "
+        "triplica la tendencia de expansión.",
+        "Son **dos preguntas distintas**: «¿cuánto más caliente es hoy la ciudad "
+        "que su bosque?» y «¿se está calentando la ciudad que ya existía?». Usar "
+        "solo la primera lleva a conclusiones equivocadas sobre la segunda.",
+    ], tam=15)
     b.imagen("¿Se está intensificando?",
              os.path.join(FIGS, "f03_tendencias.png"),
              f"El SUHI sube significativamente en {len(suhi_sig)} de 15 ciudades. "

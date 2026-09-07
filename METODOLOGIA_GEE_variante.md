@@ -3244,7 +3244,15 @@ todas.
 concretos.** Que el impermeable se caliente por encima del aire a lo largo de
 cuarenta años no dice nada sobre por qué el SUHI de un año dado cayó respecto al
 anterior: eso lo gobierna sobre todo la composición de fechas del muestreo
-(§12.6–12.7), y así queda separado en los reportes.
+(§12.6–12.7).
+
+**Retirado del reporte por ciudad.** Con el exceso significativo en solo 5 de 15
+ciudades, la sección de atribución no sostenía una conclusión a nivel de ciudad:
+en dos tercios de los reportes decía «no se distingue de cero», que es
+información pero no contenido para una sección propia. El análisis **agrupado**
+sigue aquí, que es donde tiene sentido —es un resultado de conjunto, no de cada
+ciudad—, y el producto `atribucion_calentamiento_multiciudad.csv` se sigue
+generando con todas sus columnas y su sello de procedencia.
 
 #### ¿Qué puede hacer que el impermeable se caliente más que el bosque?
 
@@ -3329,7 +3337,37 @@ pares es inequívoco: de los doce meses, solo **julio** y
 
 Los otros nueve meses no aportan nada significativo. Es el ciclo solar del
 hemisferio sur: julio es el **mínimo anual de radiación** y octubre va hacia el
-máximo. Conviene decirlo explícitamente porque la intuición contraria es común:
+máximo.
+
+**Pero eso describe el conjunto, no a cada ciudad, y la diferencia importa.**
+Verificando ciudad por ciudad con los coeficientes locales de §12.6, sobre las 13
+que tienen datos suficientes —Bagua Grande y Chachapoyas no alcanzan el mínimo de
+pares con variación en ningún mes—:
+
+| | Δ LST impermeable | Δ LST bosque | Δ SUHI |
+|---|---:|---:|---:|
+| Julio es el mes más frío | 4 de 13 | 4 de 13 | 1 de 13 |
+| Octubre es el más caliente | 4 de 13 | 5 de 13 | 3 de 13 |
+| Signos opuestos (jul < 0 < oct) | **10 de 13** | **10 de 13** | **9 de 13** |
+| Las tres condiciones a la vez | **2** | 3 | **0** |
+
+Lo que generaliza es el **signo**: julio enfría y octubre calienta en diez de
+trece ciudades. Lo que **no** generaliza es que sean los dos extremos: solo
+Moyobamba y Rioja lo cumplen del todo en la LST del impermeable, y sobre el SUHI
+no lo cumple ninguna. En la mayoría los meses extremos son otros —marzo en Tingo
+María (−2.15 °C por +10 pp) y Pucallpa, mayo en La Merced y Tocache, noviembre en
+Iquitos y Tarapoto, diciembre o enero en Puerto Maldonado y Jaén—.
+
+Tampoco lo ordena la latitud: las dos ciudades que cumplen el patrón completo
+están en −6.0° y −6.1°, con media −6.05° frente a −8.05° de las que no lo cumplen.
+Si algo, va en sentido contrario a lo que predice la geometría orbital, que espera
+más contraste hacia el sur; con n = 2 no significa nada, pero desde luego no la
+respalda. Es el mismo resultado negativo que el contraste latitudinal de más
+abajo, por otra vía.
+
+La lectura operativa: «julio enfría, octubre calienta» vale como **descripción del
+conjunto** y como guía de qué mirar, pero para una ciudad concreta hay que usar
+sus propios coeficientes, y los reportes lo advierten expresamente. Conviene decirlo explícitamente porque la intuición contraria es común:
 en la Amazonía peruana **«seco» no equivale a «caliente»**. Esa equivalencia vale
 en climas de verano seco, donde sequedad y máximo de radiación coinciden; aquí la
 estación seca de junio a septiembre cae en el mínimo de radiación, y aplicar la
@@ -3419,6 +3457,96 @@ por ciudad se incrusta en los dos reportes.
 Implementado en `build_efecto_mes_ciudad.py`. Salidas: `<ciudad>/efecto_mes.csv`,
 `<ciudad>/efecto_mes.json` con el resumen en prosa, `efecto_mes_multiciudad.csv` y
 `efecto_mes_FUENTES.json`.
+
+**Y debajo del efecto del mes hay una causa fisica exacta: la geometria
+orbital.** Conviene descartar primero lo que NO es. No es la rotacion de la
+Tierra: Landsat es **heliosincronico** y cruza siempre a la misma hora solar
+local (~10:00), de modo que la rotacion esta fijada por diseno y no puede
+explicar diferencias entre anos. Lo que si cambia con la fecha es la orbita: la
+**declinacion solar**, que fija la altura del Sol en el instante del paso, y la
+**distancia Tierra-Sol**, que varia un 3.4 % entre el perihelio de enero y el
+afelio de julio y mueve la irradiancia un 6.9 %.
+
+Ambas se calculan **exactamente** a partir de la fecha de cada escena y la
+latitud del AOI (series de Spencer 1971), y dan la irradiancia en el tope de la
+atmosfera en el momento del paso:
+
+    I_TOA = 1367 · E0(dia del ano) · cos(theta_z)
+
+A diferencia de todos los demas drivers del protocolo, **este no se mide: se
+calcula**, y no arrastra incertidumbre de reanalisis ni de sensor.
+
+El contraste que produce explica el signo del efecto mensual:
+
+| Latitud | Julio | Octubre | Octubre sobre julio |
+|---|---:|---:|---:|
+| −3.75° (Iquitos) | 1030 W/m² | 1189 W/m² | **+15.5 %** |
+| −6.48° (mediana de las 15) | 1002 W/m² | 1193 W/m² | **+19.1 %** |
+| −12.59° (Puerto Maldonado) | 932 W/m² | 1193 W/m² | **+28.0 %** |
+
+El minimo anual cae en **junio** y el maximo en enero-febrero. Esto es lo que
+desmonta la intuicion «estacion seca = caliente»: la seca amazonica de junio a
+septiembre coincide con el **minimo de irradiancia**, no con el maximo.
+
+**Como driver bivariado es el mas fuerte del protocolo.** Sobre los 400 pares de
+anos consecutivos, la diferencia interanual de irradiancia TOA correlaciona con:
+
+| Respuesta | ρ de Spearman | p |
+|---|---:|---:|
+| Δ LST impermeable | **+0.350** | <0.0001 |
+| Δ LST bosque | **+0.320** | <0.0001 |
+| Δ SUHI | +0.197 | 0.0001 |
+
+Supera a los drivers meteorologicos de §11.4 (radiacion +0.287, temperatura del
+aire +0.298 sobre la LST del impermeable). Y el patron es el que debe ser: el
+efecto es **mas debil en el SUHI que en las LST**, porque el SUHI es una resta y
+cancela lo que afecta por igual a las dos superficies. Es una validacion interna
+del diseno.
+
+**Pero NO entra en el modelo conjunto de §12.7, y conviene decir por que.**
+Anadirla como decimoquinta variable no mejora el ajuste:
+
+| Familia de muestreo | k | R² | R² ajustado |
+|---|---:|---:|---:|
+| sin variable de muestreo | 13 | 0.0621 | 0.0296 |
+| solo el sesgo mensual | 14 | **0.1266** | **0.0939** |
+| solo irradiancia TOA | 14 | 0.0637 | 0.0287 |
+| sesgo + irradiancia TOA | 15 | 0.1298 | 0.0948 |
+
+Por si sola la irradiancia TOA **no explica nada** de la variacion interanual
+(0.0621 → 0.0637), mientras que el sesgo mensual empirico sube el R² en seis
+puntos y medio. Juntas, el R² ajustado es indistinguible del del sesgo solo. La
+razon es que ambas son funcion de las **mismas fechas** —correlacionan a
+r = +0.55— y el sesgo, con sus doce coeficientes mensuales, ya captura esa
+informacion con mas grados de libertad; ademas lo que la irradiancia aporta ya
+esta en el termino de radiacion de ERA5. Incluirla solo reasignaba varianza
+entre familias por colinealidad, sin ganar ajuste.
+
+La conclusion es una distincion que merece la pena sostener: **la irradiancia TOA
+es la EXPLICACION del efecto del mes, no un predictor adicional de el.** Responde
+«por que octubre calienta y julio enfria», que es justo lo que el sesgo empirico
+no dice.
+
+**Dos contrastes mas, uno negativo y otro que cierra una via.** El mecanismo
+predice que el contraste julio-octubre debe crecer hacia el sur; contrastado
+sobre las 15 ciudades, **no se detecta** (ρ = −0.07, p = 0.80). No es evidencia en
+contra: la prueba tiene muy poca potencia, porque el rango predicho es estrecho
+—doce de quince ciudades caen entre 18 % y 26 %, con nueve apinadas entre −5.7° y
+−8.4° de latitud— y los efectos por ciudad son individualmente ruidosos. Lo que si
+se sostiene es el **signo**: las **15 de 15** ciudades tienen contraste
+octubre > julio (prueba de signos, p ≈ 6·10⁻⁵).
+
+Y la via obvia de eliminar el problema —componer solo con una **ventana fija** de
+septiembre-octubre— **no es viable con Landsat**: exigiendo que la mitad de las
+escenas de ambos anos caigan en esa ventana quedan **4 pares de 400**, y al 67 %
+ninguno. Con revisita de 16 dias y cribado de nubes no hay serie posible en
+ventana estrecha; haria falta un sensor de revisita diaria (MODIS o VIIRS, a
+costa de bajar a 1 km).
+
+Implementado en `build_geometria_solar.py`. Salidas: `<ciudad>/geometria_solar.csv`
+—declinacion, factor de distancia, coseno cenital e irradiancia TOA por ano—,
+`geometria_solar_multiciudad.csv` y `geometria_solar_FUENTES.json` con las
+formulas, las latitudes de los AOI y el contraste julio-octubre de cada ciudad.
 
 ### 12.7. Cómo explicar que un año sea mayor o menor que el anterior
 

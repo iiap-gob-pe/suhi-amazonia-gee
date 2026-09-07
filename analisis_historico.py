@@ -1121,6 +1121,101 @@ def tabla_rsei(out_root):
             "(§6.5.4).</small></p>")
 
 
+def bloque_geometria(out_root, ciudad):
+    """Por que octubre calienta y julio enfria EN ESTA CIUDAD (§12.6)."""
+    fp = os.path.join(os.path.dirname(out_root), "geometria_solar_FUENTES.json")
+    if not os.path.exists(fp):
+        return ""
+    with open(fp, encoding="utf-8") as fh:
+        d = json.load(fh)
+    clave = (ciudad or "").strip().lower()
+    c = (d.get("contraste_julio_octubre") or {}).get(clave)
+    if not c:
+        return ""
+    return ("<p class=\"cav\"><b>¿Y por qué el mes importa?</b> No es la rotación "
+            "de la Tierra: Landsat es heliosincrónico y cruza siempre a la misma "
+            "hora solar, así que eso está fijado por diseño. Es la <b>geometría "
+            "orbital</b> —la declinación solar y la distancia Tierra-Sol—, que se "
+            "calcula exactamente de la fecha y la latitud. En esta ciudad "
+            f"(latitud {c['lat']:+.2f}°) una escena de <b>octubre</b> recibe "
+            f"<b>{c['octubre_sobre_julio_pct']:+.1f} %</b> más radiación en el "
+            f"instante del paso que una de <b>julio</b> "
+            f"({c['octubre_Wm2']:.0f} frente a {c['julio_Wm2']:.0f} W/m² en el "
+            "tope de la atmósfera). Por eso la estación seca amazónica, de junio "
+            "a septiembre, <b>enfría</b> el resultado en vez de calentarlo: "
+            "coincide con el mínimo anual de irradiancia, no con el máximo "
+            "(§12.6).</p>")
+
+
+MESES_ES = [("ene", "Enero"), ("feb", "Febrero"), ("mar", "Marzo"),
+            ("abr", "Abril"), ("may", "Mayo"), ("jun", "Junio"),
+            ("jul", "Julio"), ("ago", "Agosto"), ("sep", "Septiembre"),
+            ("oct", "Octubre"), ("nov", "Noviembre"), ("dic", "Diciembre")]
+
+
+def tabla_meses_agrupada(out_root):
+    """Coeficientes mensuales AGRUPANDO las 15 ciudades (§12.6).
+
+    Es de aqui de donde sale la frase «julio enfria, octubre calienta»: son los
+    coeficientes del modelo agrupado de build_sesgo_muestreo.py, y sin mostrarlos
+    esa afirmacion no es verificable desde el reporte.
+    """
+    fp = os.path.join(os.path.dirname(out_root), "sesgo_muestreo_FUENTES.json")
+    if not os.path.exists(fp):
+        return ""
+    with open(fp, encoding="utf-8") as fh:
+        d = json.load(fh)
+    mod = d.get("modelo") or {}
+    RESP = [("LST_impermeable", "Δ LST impermeable"),
+            ("LST_bosque", "Δ LST bosque"), ("SUHI", "Δ SUHI")]
+    if not all(k in mod for k, _e in RESP):
+        return ""
+    # el beta es por unidad de fraccion; se muestra por +10 pp, la misma unidad
+    # que la tabla por ciudad, para que ambas sean comparables de un vistazo
+    vals = {k: {m: (mod[k]["beta"].get(m) or 0.0) * 0.10 for m, _n in MESES_ES}
+            for k, _e in RESP}
+    ext = max(abs(v) for k in vals for v in vals[k].values()) or 1.0
+    fil = ""
+    for m, nom in MESES_ES:
+        cel = ""
+        for k, _e in RESP:
+            v = vals[k][m]
+            fuerte = abs(v) >= 0.6 * ext
+            col = "#c0392b" if v > 0 else "#2874a6"
+            cel += (f"<td><b style='color:{col}'>{v:+.2f}</b></td>" if fuerte
+                    else f"<td><span style='color:#888'>{v:+.2f}</span></td>")
+        fil += f"<tr><td>{nom}</td>{cel}</tr>"
+    n = mod["SUHI"].get("n", "")
+    r2 = ", ".join(f"{e}: R²={mod[k].get('r2', 0):.3f}" for k, e in RESP)
+    return ("<h3>De dónde sale «julio enfría, octubre calienta»</h3>"
+            "<p>Esta tabla es el origen de esa frase, y no es un promedio de las "
+            "ciudades sino un <b>ajuste único agrupando las 15</b>: una regresión "
+            "de la variación interanual de cada término sobre las variaciones de "
+            "las doce fracciones mensuales. Los coeficientes son el efecto "
+            "marginal de cada mes, en °C por cada <b>+10 puntos porcentuales</b> "
+            "de escenas de ese mes — la misma unidad que la tabla por ciudad de "
+            "más abajo, para poder compararlas.</p>"
+            "<table><thead><tr><th>Mes</th>"
+            + "".join(f"<th>{e}</th>" for _k, e in RESP) + "</tr></thead>"
+            f"<tbody>{fil}</tbody></table>"
+            f"<p><small>Ajustado sobre {n} pares de años consecutivos de las 15 "
+            f"ciudades ({r2}). En color, los meses de mayor efecto absoluto; en "
+            f"gris, los que no destacan. Rojo calienta, azul enfría. <b>En el "
+            f"ajuste agrupado julio y octubre son los dos extremos, y con signos "
+            f"opuestos</b>: de ahí la frase.</small></p>"
+            "<p class=\"cav\"><b>Y esa frase describe el conjunto, no a cada "
+            "ciudad: conviene comprobarlo antes de aplicarla aquí.</b> "
+            "Verificando ciudad por ciudad con la tabla siguiente, sobre las 13 "
+            "que tienen datos suficientes: julio es el mes más frío en solo "
+            "<b>4</b>, octubre el más caliente en <b>4</b>, y ambas cosas a la "
+            "vez en <b>2</b> (Moyobamba y Rioja). Sobre el SUHI no se cumple en "
+            "<b>ninguna</b>. Lo que sí generaliza es el <b>signo</b> —julio "
+            "enfría y octubre calienta en 10 de 13—, no que sean los extremos: "
+            "en la mayoría de ciudades los meses extremos son otros (marzo, "
+            "mayo, noviembre o enero según el caso). Use la tabla de abajo, que "
+            "es la de esta ciudad, y no esta (§12.6).</p>")
+
+
 def load_efecto_mes(out_root):
     """efecto_mes.json de esta ciudad (§12.6), o {} si no se generó."""
     fp = os.path.join(out_root, "efecto_mes.json")
@@ -1200,23 +1295,26 @@ def fig_suhi_series(rows, fig_dir, mk_a, mk_c, mk_ref, panel=None, sesgo=None):
     c = np.array([r["suhi_c"] for r in rows])
     ref = np.array([r["ref"] for r in rows])
     pub = np.array([r["flag"] == "publicable" for r in rows])
-    # Franja inferior bajo el panel de la serie: sesgo de muestreo (§12.6).
-    # Va pegada al eje de la serie y comparte el eje X, para poder leer de un
-    # vistazo si un ano concreto esta desplazado por sus fechas de captura.
-    # Un SOLO panel: el SUHI y la LST de referencia comparten eje X y se leen
-    # juntos, que es lo que permite ver si un ano flojo de SUHI coincide con un
-    # bosque anormalmente caliente. La referencia va en eje Y derecho porque su
-    # escala (28-36 C) no es la del SUHI (1-6 C).
+    # Paneles APILADOS y con el eje X compartido: SUHI arriba, LST de referencia
+    # debajo y, si la hay, la franja de sesgo de muestreo (§12.6) al pie. Uno
+    # encima de otro y no lado a lado, para poder bajar la vista sobre un mismo
+    # ano y ver a la vez si el SUHI flojea, si el bosque de referencia esta
+    # anormalmente caliente y si las fechas de captura desplazan ese ano. Cada
+    # panel conserva su propia escala: la referencia se mueve entre 28 y 36 C y
+    # el SUHI entre 1 y 6, y meterlos en un eje gemelo obliga a leer dos escalas
+    # superpuestas.
     if sesgo:
-        fig = plt.figure(figsize=(13, 6.4))
-        gs = fig.add_gridspec(2, 1, height_ratios=[3.4, 1.25], hspace=0.10)
+        fig = plt.figure(figsize=(13, 8.0))
+        gs = fig.add_gridspec(3, 1, height_ratios=[3.0, 1.7, 1.2], hspace=0.12)
         ax = [fig.add_subplot(gs[0, 0])]
-        ax_ses = fig.add_subplot(gs[1, 0], sharex=ax[0])
+        ax_ref = fig.add_subplot(gs[1, 0], sharex=ax[0])
+        ax_ses = fig.add_subplot(gs[2, 0], sharex=ax[0])
     else:
-        fig, ax0 = plt.subplots(1, 1, figsize=(13, 4.9))
-        ax = [ax0]
+        fig = plt.figure(figsize=(13, 6.6))
+        gs = fig.add_gridspec(2, 1, height_ratios=[3.0, 1.7], hspace=0.12)
+        ax = [fig.add_subplot(gs[0, 0])]
+        ax_ref = fig.add_subplot(gs[1, 0], sharex=ax[0])
         ax_ses = None
-    ax_ref = ax[0].twinx()
     ax[0].plot(yr, a, "o-", color=C_A, lw=2, ms=4,
                label="SUHI A expansión (mediana urbano_t−bosque)")
     ax[0].plot(yr, c, "s--", color=C_C, lw=2, ms=4,
@@ -1237,34 +1335,35 @@ def fig_suhi_series(rows, fig_dir, mk_a, mk_c, mk_ref, panel=None, sesgo=None):
         if mk["sen"] is not None:
             ax[0].plot(yr, np.median(vals[pub]) + mk["sen"] * (yr - np.median(yr[pub])),
                        ":", color=col, lw=1, alpha=0.7)
-    ax[0].set_title(f"Intensidad SUHI diurna anual y LST de referencia — "
-                    f"{_ct()} {yr.min()}–{yr.max()}")
-    ax[0].set_ylabel("SUHI (°C)"); ax[0].set_xlabel("Año")
+    ax[0].set_title(f"Intensidad SUHI diurna anual — {_ct()} "
+                    f"{yr.min()}–{yr.max()}")
+    ax[0].set_ylabel("SUHI (°C)")
+    ax[0].set_xlabel("")
+    plt.setp(ax[0].get_xticklabels(), visible=False)
     _style(ax[0]); _era_line(ax[0], yr)
     draw_climate_events(ax[0], int(yr.min()), int(yr.max()))
+    ax[0].legend(fontsize=7.5, frameon=False, loc="upper left")
 
-    # La referencia de bosque, en el mismo grafico y con su propia escala.
-    ax_ref.plot(yr, ref, "^-", color=C_REF, lw=1.6, ms=4, alpha=0.85,
-                label="LST de referencia (bosque estable), eje derecho")
+    # Panel propio para la referencia de bosque, justo debajo y alineado en X.
+    ax_ref.plot(yr, ref, "^-", color=C_REF, lw=1.8, ms=4,
+                label="LST de referencia (bosque estable)")
     if (~pub).any():
         ax_ref.plot(yr[~pub], ref[~pub], "^", mfc="white", mec=C_REF, ms=6, lw=0)
-    ax_ref.set_ylabel("LST bosque (°C)", color=C_REF)
-    ax_ref.tick_params(axis="y", labelsize=8, colors=C_REF)
-    for s in ("top", "left", "bottom"):
-        ax_ref.spines[s].set_visible(False)
-    ax_ref.spines["right"].set_color(C_REF)
-    ax_ref.grid(False)          # la rejilla es la del eje del SUHI, no dos
+    ax_ref.set_ylabel("LST bosque (°C)")
+    ax_ref.margins(y=0.10)      # sin esto el minimo de la serie toca el borde
+    _style(ax_ref); _era_line(ax_ref, yr)
+    draw_climate_events(ax_ref, int(yr.min()), int(yr.max()), markers_top=False)
+    ax_ref.legend(fontsize=7.5, frameon=False, loc="upper left")
+    if ax_ses is None:
+        ax_ref.set_xlabel("Año")
+    else:
+        ax_ref.set_xlabel("")
+        plt.setp(ax_ref.get_xticklabels(), visible=False)
 
-    # leyenda unica con las dos escalas, y la de eventos debajo
-    h0, l0 = ax[0].get_legend_handles_labels()
-    hr, lr = ax_ref.get_legend_handles_labels()
-    ax[0].legend(h0 + hr, l0 + lr, fontsize=7.5, frameon=False, loc="upper left")
-    ax[0].legend_.set_zorder(6)
-    ax[0].add_artist(ax[0].legend_)
-    # La de eventos va al PIE DE LA FIGURA: dentro del eje tapa la serie, y
-    # colgada del eje superior queda detras de la franja de sesgo.
+    # La leyenda de eventos va al PIE DE LA FIGURA: dentro de cualquier panel
+    # tapa la serie.
     fig.legend(handles=_events_legend_handles(), fontsize=7, frameon=False,
-               loc="lower center", ncol=6, bbox_to_anchor=(0.5, -0.045))
+               loc="lower center", ncol=6, bbox_to_anchor=(0.5, -0.04))
     if ax_ses is not None:
         ys = [y for y in yr.tolist() if y in sesgo]
         vs = [sesgo[y] for y in ys]
@@ -1786,7 +1885,6 @@ def build_html(out_root, ciudad, rows, areas, mk_a, mk_c, mk_ref, mk_u,
     _, _corr_cob = load_drivers_cobertura(out_root)
     drivers_tab = tabla_drivers_cobertura(
         _corr_cob, [_dia, ("noche_modis", "SUHI noche (MODIS)")])
-    atrib_tab = bloque_atribucion(load_atribucion(out_root, ciudad))
     comp_temporal_tab = tabla_composicion_temporal(out_root, ciudad)
     horas_sensores_tab = tabla_horas_sensores(out_root)
     adquisiciones_tab = tabla_adquisiciones_sensores(out_root)
@@ -1795,6 +1893,8 @@ def build_html(out_root, ciudad, rows, areas, mk_a, mk_c, mk_ref, mk_u,
     _efm = load_efecto_mes(out_root)
     efecto_mes_tab = tabla_efecto_mes(_efm)
     efecto_mes_txt = _efm.get("resumen", "")
+    geometria_bloque = bloque_geometria(out_root, ciudad)
+    meses_agrupada_tab = tabla_meses_agrupada(out_root)
     cev_tab = tabla_cev(out_root)
     sostenibilidad_tab = tabla_sostenibilidad(out_root)
     rsei_tab = tabla_rsei(out_root)
@@ -1910,7 +2010,7 @@ tendencia {trend_label(mk_u, "ha/año")}.</li>
 {horas_sensores_tab}
 {adquisiciones_tab}
 {modis_viirs_tab}
-{img(figs.get('suhi'), "Figura 1. Intensidad SUHI anual (métodos A y C, y panel de píxeles fijos, eje izquierdo) junto a la LST de referencia de bosque (triángulos, eje derecho), en el mismo gráfico para poder ver si un año flojo de SUHI coincide con un bosque anormalmente cálido. Eventos climáticos superpuestos: bandas El Niño (rojo) / La Niña (azul) por índice ONI de NOAA, sequías amazónicas (▼), inundaciones récord (▲) y la erupción del Pinatubo (★). La franja inferior estima cuánto desplaza a cada año la composición mensual de sus escenas: en rojo, las fechas de captura empujan el valor al alza; en azul, a la baja. Es una estimación para leer la serie con criterio, no una corrección aplicada (§12.6).")}
+{img(figs.get('suhi'), "Figura 1. Tres paneles alineados en el mismo eje de años. Arriba, intensidad SUHI anual (métodos A y C, y panel de píxeles fijos). En medio, la LST de referencia de bosque, en panel propio y con su propia escala. Abajo, el efecto de las fechas de captura. Se leen bajando la vista sobre un mismo año: si el SUHI flojea, si el bosque de referencia está anormalmente cálido y si ese año está desplazado por sus fechas. Eventos climáticos superpuestos: bandas El Niño (rojo) / La Niña (azul) por índice ONI de NOAA, sequías amazónicas (▼), inundaciones récord (▲) y la erupción del Pinatubo (★). La franja inferior estima cuánto desplaza a cada año la composición mensual de sus escenas: en rojo, las fechas de captura empujan el valor al alza; en azul, a la baja. Es una estimación para leer la serie con criterio, no una corrección aplicada (§12.6).")}
 {img(figs.get('enso'), f"Figura 2. Composición de la respuesta térmica de {ciudad.replace('_',' ').title()} por fase ENSO (años publicables): SUHI A y LST de bosque medias en El Niño, Neutral y La Niña.")}
 {img(figs.get('compare'), "Figura 2b. Los dos análisis paralelos (§9.1): SUHI A de la serie homogénea MapBiomas (clase 24, 30 m, 1985–2025) frente a la de Dynamic World (BUILT&gt;0.3, 10 m), que solo existe desde 2016. La diferencia en la ventana común mide cuánto separan las dos definiciones de «urbano»: es un artefacto de definición, no una señal física, y por eso las dos series se reportan por separado en vez de unirse.") if SERIE["suffix"] == "_mapbiomas" else ""}
 {img(figs.get('urban'), "Figura 3. Expansión de la superficie impermeable/construida.")}
@@ -1997,7 +2097,7 @@ reparto de coberturas queda</b> dentro del AOI, y contrasta cada variable con la
 SUHI. Las dos variables de <b>conversión</b> son transiciones píxel a píxel, no
 diferencias de totales: distinguen que la ciudad crezca sobre bosque de que crezca
 sobre pasto ya deforestado, algo que una resta de áreas no puede separar.</p>
-{img(figs.get('drivers_cob'), "Figura 4. Cobertura del suelo y conversión anual dentro del AOI (MapBiomas C4). Arriba, superficie por gran tipo de cobertura; abajo, pérdida de bosque y fracción de esa pérdida que va directamente a superficie urbana.")}
+{img(figs.get('drivers_cob'), "Figura 9. Cobertura del suelo y conversión anual dentro del AOI (MapBiomas C4). Arriba, superficie por gran tipo de cobertura; abajo, pérdida de bosque y fracción de esa pérdida que va directamente a superficie urbana.")}
 {drivers_tab}
 <p class="cav"><b>Cómo leer esta tabla.</b> Es <b>asociación, no causalidad</b>
 (§12.1): una correlación alta no demuestra que la variable cause el cambio de
@@ -2018,7 +2118,7 @@ pregunta concreta: <b>causa</b> (qué proceso transforma el territorio),
 <b>estado</b> (cómo está hoy) y <b>explicación</b> (cuánto exceso térmico predice
 la propia mezcla de coberturas).</p>
 {indices_tab}
-{img(figs.get('indices'), "Figura 5. Índices derivados: sellado urbano, razón verde/construido e índice térmico de la cobertura.")}
+{img(figs.get('indices'), "Figura 10. Índices derivados: sellado urbano, razón verde/construido e índice térmico de la cobertura.")}
 <p class="cav"><b>Dos lecturas que conviene no confundir.</b> El <b>ITC</b> no es
 el SUHI: el SUHI compara el dominio impermeable contra el bosque, mientras que el
 ITC pondera por área el exceso térmico de <i>todas</i> las coberturas del AOI
@@ -2036,7 +2136,7 @@ bosque de referencia. Puede subir porque la ciudad se caliente <i>o</i> porque e
 bosque se enfríe, y son diagnósticos opuestos. Esta sección separa los dos
 términos, atribuye la tendencia del SUHI a cada uno y busca sus drivers por
 separado.</p>
-{img(figs.get('descomp'), "Figura 6. Los dos términos del SUHI. Arriba, LST del impermeable y del bosque de referencia; la banda entre ambas curvas es el SUHI. Abajo, el SUHI resultante.")}
+{img(figs.get('descomp'), "Figura 11. Los dos términos del SUHI. Arriba, LST del impermeable y del bosque de referencia; la banda entre ambas curvas es el SUHI. Abajo, el SUHI resultante.")}
 {descomp_tab}
 <p class="cav"><b>Una asimetría que conviene tener presente.</b> El forzamiento
 atmosférico —aire cálido y seco, radiación, nubosidad— actúa sobre <b>los dos
@@ -2050,36 +2150,14 @@ propósito: sube la LST real pero sesga a la baja la recuperada por la correcci�
 atmosférica, así que es una variable de control de medida y no un driver físico
 (§12.4).</p>
 
-<h2>¿Clima o superficie? Atribución del calentamiento</h2>
-<p>Si las dos superficies se calientan, conviene saber qué las calienta. La prueba
-compara cada término con la <b>temperatura del aire</b> medida en el mismo
-instante del paso (ERA5-Land, §11.2): lo que el aire no explica es señal de la
-propia superficie. El exceso se contrasta sobre la <b>serie de diferencias</b>
-(LST − aire) año a año, porque restar dos pendientes da un número sin error
-asociado y no permite decidir si difiere de cero.</p>
-<p class="cav"><b>Y con ese contraste, el resultado es modesto: el exceso urbano
-solo es significativo en 5 de las 15 ciudades</b> —Moyobamba, Rioja, Nueva
-Cajamarca, Tarapoto y Pucallpa—, y el del bosque en otras 5, con signos mixtos. En
-las demás no se puede separar la superficie del clima con estos datos. Esta
-sección describe una <b>tendencia de cuatro décadas</b>; lo que mueve el valor de
-un año respecto al anterior es otra cosa, y está en la sección de fechas de
-captura.</p>
-{atrib_tab}
-{img(figs.get('atrib'), "Figura 7. Tendencia del aire frente a la de las superficies, en las 15 ciudades. Donde la barra verde iguala a la azul, el bosque solo refleja su atmósfera; la distancia entre la roja y la azul es el exceso urbano.")}
-<p class="cav"><b>La magnitud absoluta no es una tendencia climática.</b> La
-temperatura del aire aquí es la del <b>instante del paso y en días despejados</b>,
-una muestra sesgada del clima por construcción: los días nublados quedan fuera del
-compuesto y de esta agregación. Lo que sí es válido es la <b>comparación
-interna</b>, porque la LST y el aire se muestrean en los mismos instantes. La
-afirmación defendible es «el bosque no se desvía de su contexto atmosférico y la
-ciudad sí», no una cifra de calentamiento regional (§12.5).</p>
-
 <h2>¿Qué mes de captura calienta esta ciudad y qué mes la enfría?</h2>
 <p>El compuesto de un año no se toma en las mismas fechas que el del anterior, y
 esa es la causa candidata más concreta de que un año salga por encima o por debajo
 del anterior. Esta sección la mide de dos formas complementarias: primero el
 efecto de <b>cada mes por separado</b>, y después el de <b>todas las causas
 candidatas juntas</b>, para ver cuánto llega a explicar el conjunto.</p>
+
+{meses_agrupada_tab}
 
 <h3>Mes a mes, y solo con los años de esta ciudad</h3>
 <p>Se mide cuánto se desplaza cada término cuando sube el peso de un mes en el
@@ -2090,6 +2168,7 @@ Con doce meses puestos a prueba y unas decenas de pares, la mitad de los
 solo lo que lo supera se marca en negrita.</p>
 {efecto_mes_tab}
 <p class="cav">{efecto_mes_txt}</p>
+{geometria_bloque}
 
 <h3>Y cuando se juntan todas las causas candidatas</h3>
 <p>El mismo par de años consecutivos, ahora con las tres familias que el protocolo
@@ -2098,7 +2177,7 @@ cambio de la superficie (§12.2–12.3)— en <b>un solo modelo</b>, para repart
 variación observada entre ellas. Ajustar una familia a la vez y restar no sería
 una descomposición: cada modelo se llevaría también la parte que comparte con las
 otras.</p>
-{img(figs.get('explic'), "Figura 8c. Descomposición del cambio interanual del SUHI. Las barras apilan la contribución estimada de cada familia; la línea negra es el cambio realmente observado. La distancia entre ambas es lo que ninguna familia explica.")}
+{img(figs.get('explic'), "Figura 12. Descomposición del cambio interanual del SUHI. Las barras apilan la contribución estimada de cada familia; la línea negra es el cambio realmente observado. La distancia entre ambas es lo que ninguna familia explica.")}
 {explicacion_tab}
 <p class="cav"><b>Lo que este análisis dice de verdad, y conviene no exagerarlo.</b>
 El modelo conjunto explica solo el <b>13 %</b> de la variación interanual del SUHI,
@@ -2332,6 +2411,9 @@ def main():
     dsc_fig = os.path.join(fig_dir, "fig_descomposicion_suhi.png")
     if os.path.exists(dsc_fig):
         figs["descomp"] = dsc_fig
+    # La seccion de atribucion se retiro del reporte: el exceso solo es
+    # significativo en 5 de las 15 ciudades, asi que por ciudad no sostiene una
+    # conclusion. El analisis agrupado sigue en la metodologia (§12.5).
     atr_fig = os.path.join(fig_dir, "fig_atribucion_calentamiento.png")
     if os.path.exists(atr_fig):
         figs["atrib"] = atr_fig

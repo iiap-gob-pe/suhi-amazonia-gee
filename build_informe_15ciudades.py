@@ -193,7 +193,19 @@ def cifras():
 
 
 # ------------------------------------------------------------------- informe
+_N_FIG = [0]
+
+
 def fig(nombre, pie):
+    """Inserta una figura y la numera SOLA.
+
+    Numerarlas a mano en el texto se rompe cada vez que se inserta o se mueve
+    una: ha pasado ya dos veces, con figuras repetidas y saltos en la serie. El
+    numero lo pone un contador, y si el pie trae uno escrito se descarta.
+    """
+    _N_FIG[0] += 1
+    pie = re.sub(r"^Figura\s+\d+[a-z]?\.\s*", "", pie.strip())
+    pie = f"Figura {_N_FIG[0]}. {pie}"
     return (f"\n![{pie}](informe/figuras/{nombre})\n\n"
             f"*{pie}*\n")
 
@@ -221,10 +233,6 @@ def escribe_md(z):
 
 Fecha: {hoy} · 15 ciudades · Landsat 5/7/8/9, MODIS, VIIRS, ECOSTRESS y ASTER
 
-> Todas las cifras de este informe se leen de los productos versionados en esta
-> misma carpeta y se regeneran con `build_informe_15ciudades.py`. No hay ningún
-> número escrito a mano.
-
 ---
 
 ## 0. Resumen ejecutivo
@@ -240,18 +248,14 @@ Fecha: {hoy} · 15 ciudades · Landsat 5/7/8/9, MODIS, VIIRS, ECOSTRESS y ASTER
    ({z['aire_mediana']:+.3f} °C/año de mediana en ERA5 a la hora del paso). La LST
    del impermeable sube de forma significativa en **{len(z['imp_sig'])} de 15**
    ciudades y la del bosque de referencia en **{len(z['bos_sig'])} de 15**.
-4. **Atribuir ese calentamiento a la superficie y no al clima solo se sostiene en
-   una minoría.** Contrastado sobre la serie de diferencias LST − aire, el exceso
-   urbano es significativo en **{len(z['at_urb_sig'])} de 15** ciudades. En las
-   demás no se puede separar superficie de clima con estos datos.
-5. **El valor de un año concreto no es interpretable.** Un modelo conjunto con
+4. **El valor de un año concreto no es interpretable.** Un modelo conjunto con
    fechas de captura, meteorología del paso y cambio de superficie explica solo el
    **{100*z['r2_conjunto']:.0f} %** de la variación interanual (n={z['n_conjunto']}),
    y en **{100*dom.get('resto',0)/tot_dom:.0f} %** de los años el término dominante
    es «no explicado». Lo interpretable son las tendencias multianuales.
-6. **Dos análisis paralelos, nunca fundidos**: MapBiomas C4 (30 m, 1985–2025) y
+5. **Dos análisis paralelos, nunca fundidos**: MapBiomas C4 (30 m, 1985–2025) y
    Dynamic World (10 m, 2016–2025). Se publican por separado porque no son la
-   misma medida (§2.4).
+   misma medida (§2.7).
 
 ---
 
@@ -285,7 +289,93 @@ referencia)**, dentro del mismo AOI y el mismo compuesto anual. Es una
 comunes a las dos superficies —calibración del sensor, estado de la atmósfera del
 día, geometría solar— se cancelan al restar.
 
-### 2.2 Qué clases de MapBiomas se usan, y por qué
+### 2.2 Fuentes de datos
+
+Todo el insumo satelital es de acceso abierto y se procesa en Google Earth Engine,
+salvo ECOSTRESS y ASTER, que no tienen cobertura amazónica operativa en ese
+catálogo y se descargan de LP DAAC.
+
+| Producto | Identificador | Resolución | Cobertura | Cita |
+|---|---|---|---|---|
+| Landsat 5 TM C2L2 | `LANDSAT/LT05/C02/T1_L2` | 30 m (térmica 120 m remuestreada) | 1984–2012 | USGS EROS, Collection 2 Level-2 |
+| Landsat 7 ETM+ C2L2 | `LANDSAT/LE07/C02/T1_L2` | 30 m (térmica 60 m) | 1999–2022 | USGS EROS |
+| Landsat 8 OLI/TIRS C2L2 | `LANDSAT/LC08/C02/T1_L2` | 30 m (térmica 100 m) | 2013– | USGS EROS |
+| Landsat 9 OLI-2/TIRS-2 C2L2 | `LANDSAT/LC09/C02/T1_L2` | 30 m | 2021– | USGS EROS |
+| MODIS Terra LST diaria | `MODIS/061/MOD11A1` | 1 km | 2000– | Wan et al., MOD11A1 v061 |
+| MODIS Aqua LST diaria | `MODIS/061/MYD11A1` | 1 km | 2002– | Wan et al., MYD11A1 v061 |
+| MapBiomas Perú Colección 4 | `projects/mapbiomas-public/assets/peru/collection4/mapbiomas_peru_collection4_coverage_v1` | 30 m | 1985–2025 | MapBiomas Perú, Colección 4 |
+| Dynamic World V1 | `GOOGLE/DYNAMICWORLD/V1` | 10 m | 2015-06– | Brown et al. (2022), *Sci Data* 9:251 |
+| ERA5-Land horario | `ECMWF/ERA5_LAND/HOURLY` | ~11 km | 1950– | Muñoz-Sabater et al. (2021) |
+| ERA5 niveles simples | `ECMWF/ERA5/HOURLY` | ~28 km | 1940– | Hersbach et al. (2020) |
+| Copernicus DEM GLO-30 | `COPERNICUS/DEM/GLO30` | 30 m | estático | ESA / Airbus |
+| GHS-POP R2023A | `JRC/GHSL/P2023A/GHS_POP` | 100 m | 1975–2030, quinquenal | Schiavina et al. (2023) |
+| WorldPop | `WorldPop/GP/100m/pop` | 100 m | 2000–2020 | WorldPop, doi:10.5258/SOTON/WP00645 |
+| ECOSTRESS L2 LSTE | LP DAAC `ECO_L2T_LSTE` | 70 m | 2018– | NASA JPL |
+| ASTER L2 Surface Kinetic Temperature | LP DAAC `AST_08` | 90 m | 2000– | NASA/METI |
+| Índice ONI (fases ENSO) | NOAA CPC | mensual | 1950– | NOAA Climate Prediction Center |
+
+### 2.3 A qué hora mira cada satélite, en cada ciudad
+""")
+    A(fig("f12_horarios_captura.png",
+          "Figura 1. Rango de horas de paso de cada sensor sobre cada ciudad, en "
+          "hora local de Perú, sobre todo el periodo. La marca vertical es la "
+          "mediana. El eje nocturno va de la tarde a la madrugada."))
+    A("""
+La hora del paso decide **en qué punto de la curva diurna** se mide la superficie,
+así que dos sensores con horas distintas **no son directamente comparables**. Esta
+figura convierte esa advertencia en un dato:
+
+- **Landsat** es heliosincrónico y cruza siempre a la misma hora solar: su rango
+  es estrechísimo, entre las **09:30 y las 10:30**. Es lo que permite comparar
+  1985 con 2025 sin que la hora del día contamine la serie.
+- **ECOSTRESS** va a bordo de la Estación Espacial Internacional, cuya órbita
+  **precesa**: barre el día entero, de las **06:00 a las 18:00**. Esa es a la vez
+  su gran ventaja —es el único que muestrea el ciclo diario completo— y la razón
+  de que no sirva para una serie anual homogénea.
+- **MODIS** combina Terra (mañana) y Aqua (tarde), de ahí su rango amplio, y su
+  hora ha **derivado** con los años por el envejecimiento orbital.
+- **VIIRS** y **ASTER** son heliosincrónicos y estrechos, cada uno en su hora.
+
+De noche el orden es ASTER (~21–23 h), MODIS y VIIRS alrededor de la medianoche y
+ECOSTRESS en la madrugada. Se documenta por ciudad porque la longitud desplaza la
+hora local: MODIS y VIIRS entregan hora **solar** y la conversión a hora civil
+depende de la longitud del AOI.
+
+### 2.4 Qué preprocesamiento traen las imágenes, y cuál añadimos
+
+**Lo que ya viene hecho en el producto.** Landsat Collection 2 **Level-2** no es
+reflectancia en el tope de la atmósfera: es **reflectancia de superficie**, con
+corrección atmosférica ya aplicada por el USGS —LEDAPS para TM/ETM+ y LaSRC para
+OLI—. La banda térmica viene como **Surface Temperature** del algoritmo de
+inversión de una sola banda del USGS, que ya incorpora:
+
+- corrección atmosférica con perfiles de reanálisis,
+- **emisividad** derivada de ASTER GED ajustada por NDVI,
+- y una banda de **incertidumbre** de la propia recuperación (`ST_QA`).
+
+MODIS MOD11A1/MYD11A1 llega como LST ya recuperada por el algoritmo
+*generalized split-window*, con emisividad de la clasificación de cobertura.
+
+**Lo que este protocolo añade sobre eso:**
+
+1. **Escalado radiométrico** a unidades físicas y conversión a grados Celsius.
+2. **Enmascarado por dominio y por separado**: la LST se enmascara con nubes
+   (`QA_PIXEL`), con `ST_QA` por debajo de un umbral de incertidumbre térmica y
+   con un rango físico plausible; las bandas ópticas se enmascaran **solo** con
+   nubes, porque el `ST_QA` es incertidumbre térmica y perforaría el óptico sin
+   motivo.
+3. **Corrección por altitud** de los umbrales físicos: todo umbral de LST
+   absoluta está calibrado para tierra baja amazónica (~150 m) y se corrige por
+   gradiente altitudinal, sin lo cual Chachapoyas (2444 m) sería descartada
+   sistemáticamente por «demasiado fría».
+4. **Composición anual** por mediana, robusta frente a los píxeles contaminados
+   que sobreviven al enmascarado.
+
+**Lo que NO se hace, a propósito:** no se aplica corrección atmosférica propia
+—duplicaría la del proveedor—, no se hace *pan-sharpening* ni superresolución de
+la banda térmica, y no se rellenan huecos por interpolación. Un hueco es un hueco.
+
+### 2.5 Qué clases de MapBiomas se usan, y por qué
 
 MapBiomas Perú Colección 4 (30 m, 1985–2025) aporta la cobertura del tramo
 histórico. No todas sus clases juegan el mismo papel: unas definen el numerador
@@ -335,7 +425,7 @@ por eso sus valores de SUHI no son homologables con los del resto.
                  if r["nombre"] == "bosque_seco"), 0.0)))
 
     A(f"""
-### 2.3 Qué clases de Dynamic World se usan, y por qué
+### 2.6 Qué clases de Dynamic World se usan, y por qué
 
 Dynamic World (10 m, 2016–2025) entrega **probabilidades por clase**, no una
 etiqueta dura, lo que permite fijar umbrales explícitos en vez de aceptar la
@@ -353,26 +443,62 @@ La referencia se ancla además a un **compuesto de estación seca** y a una band
 altitudinal y de pendiente respecto de la ciudad, para que el bosque comparado sea
 fisiográficamente comparable y no un bosque de otra cota.
 
-### 2.4 Por qué dos análisis en paralelo y no una serie única
+### 2.7 Por qué dos análisis en paralelo y no una serie única
 
 MapBiomas y Dynamic World **no miden lo mismo**: distinta resolución (30 vs 10 m),
 distinto método (clasificación anual vs probabilidades por escena) y distinta
 cobertura temporal. Empalmarlos produciría un salto artificial en 2016 que se
 leería como cambio real. Se publican por separado y **nunca se combinan en la
-misma serie, tabla ni barra**. La serie híbrida que existía en versiones
-anteriores fue retirada por este motivo.
+misma serie, tabla ni barra**.
 
 La diferencia no es menor: en {NOM[hi]} la mediana es
 {z['med_mb'][hi]:.1f} °C con MapBiomas y {z['med_dw'].get(hi, float('nan')):.1f} °C
 con Dynamic World. Ambas son correctas para lo que miden.
 
-### 2.5 Control de calidad
+### 2.8 Control de calidad: qué filtros se aplican a cada imagen
 
-Cuatro niveles consecutivos —escena, píxel, compuesto anual y resultado— y **toda
-exclusión queda registrada con su motivo**: ningún año desaparece en silencio. El
-control decisivo no es el filtro de nubosidad de escena (en una escena Landsat de
-185 × 185 km la ciudad ocupa una fracción mínima) sino el cribado físico por
-escena y los umbrales de cobertura del compuesto.
+Cuatro niveles consecutivos, y **toda exclusión queda registrada con su motivo**:
+ningún año desaparece en silencio.
+
+**Nivel 1 — escena.** El filtro de nubosidad global de la escena es un mal
+criterio aquí: en una escena Landsat de 185 × 185 km la ciudad ocupa una fracción
+mínima, así que una escena 50 % nubosa puede estar despejada sobre el objetivo y
+al revés. Por eso el cribado de escena es **físico y sobre el AOI**, no sobre la
+escena entera: se evalúa la mediana de LST del AOI contra el sobre físico del
+bioma —ajustado por altitud— y el **contraste espacial** (p95 − p05). Se rechaza
+la escena si:
+
+- la mediana cae por debajo del sobre físico del bioma → velo de nube fría;
+- el contraste es **muy bajo** → velo uniforme de nube fina; una escena real con
+  ciudad, bosque y río abarca varios grados;
+- el contraste es **muy alto** → nube parcial mezclada con superficie despejada.
+
+**Nivel 2 — píxel.** Máscara `QA_PIXEL` con sus bits binarios (nube dilatada,
+cirros, nube y sombra de nube) **y también los bits de confianza** de nube,
+sombra y cirros: se descarta lo que tenga confianza media o alta. Los bits
+binarios atrapan la nube densa; los de confianza son los que atrapan la **nube
+fina**, que no se ve en el píxel pero enfría el compuesto. Además `ST_QA` por
+debajo del umbral de incertidumbre térmica y rango físico de LST.
+
+**Nivel 3 — compuesto anual.** Se exige un mínimo de escenas válidas y una
+**cobertura mínima** de píxeles válidos sobre los dos dominios que forman el
+SUHI: el impermeable y el bosque de referencia. Un año con el numerador medido
+sobre el 20 % de la ciudad no es comparable con otro medido sobre el 90 %.
+
+**Nivel 4 — resultado.** Controles de plausibilidad física del propio SUHI: se
+descartan los años con SUHI ≤ 0 —físicamente implausible de día en estas
+ciudades— y aquellos cuya LST de bosque de referencia queda por debajo del
+umbral del bioma corregido por altitud, porque delata nube residual no detectada.
+
+Cada año se etiqueta con una de estas banderas, que viajan con el dato:
+`publicable`, `valido` (cobertura 60–90 %, se dibuja con marcador hueco y **no**
+entra al cálculo de tendencias), `cobertura_baja_limpio` (40–60 %, supera los
+controles físicos pero se mide sobre menos área), `descartado_cobertura` e
+`insuficiente_escenas`.
+
+El cribado físico por escena descrito arriba se incorporó después de comprobar
+que el `CLOUD_COVER` de escena dejaba pasar velos de nube fina que enfriaban el
+compuesto sin dejar rastro en el `QA_PIXEL`.
 
 ---
 
@@ -391,13 +517,26 @@ interandino**, donde la referencia natural es bosque seco y no bosque húmedo de
 tierra firme. Sus valores están marcados como *referencia no homologable* y no
 deben leerse junto a los de llanura.
 
-### 3.2 La serie completa, ciudad por ciudad
+### 3.2 Las quince series en un solo gráfico
+""")
+    A(fig("f10_lineas_todas.png",
+          "Figura 2. Intensidad SUHI anual de las 15 ciudades superpuestas, con la "
+          "mediana del conjunto en negro. Debajo, en el mismo eje de años, el "
+          "efecto que la composición de fechas de captura tiene sobre el valor de "
+          "cada año: mediana de las 15 y su rango intercuartílico."))
+    A("""
+Superponer las quince permite separar lo que es de cada ciudad de lo que es del
+**calendario común**: los años en que casi todas suben o bajan a la vez coinciden
+con desplazamientos del muestreo, no con cambios del territorio. El panel inferior
+es esa comprobación.
+
+### 3.3 La serie desglosada, ciudad por ciudad
 """)
     A(fig("f02_series_todas.png",
           "Figura 2. Serie anual de SUHI diurna de las 15 ciudades, misma escala. "
           "En rojo MapBiomas C4 (1985–2025), en azul Dynamic World (2016–2025)."))
     A(f"""
-### 3.3 ¿Se está intensificando?
+### 3.4 ¿Se está intensificando?
 """)
     A(fig("f03_tendencias.png",
           "Figura 3. Pendiente de Sen del SUHI por ciudad (serie MapBiomas). "
@@ -410,13 +549,13 @@ impermeable sube significativamente en {len(z['imp_sig'])} ciudades y la del
 bosque de referencia en {len(z['bos_sig'])}. El SUHI, al ser una diferencia, solo
 crece cuando la ciudad se calienta **más rápido** que su bosque.
 
-### 3.4 Los dos términos por separado
+### 3.5 Los dos términos por separado
 """)
     A(fig("f05_terminos.png",
           "Figura 4. LST mediana del impermeable y del bosque de referencia por "
           "ciudad. La distancia entre ambos puntos es el SUHI."))
     A(f"""
-### 3.5 Día y noche
+### 3.6 Día y noche
 
 """)
     A(fig("f04_dia_noche.png",
@@ -428,7 +567,7 @@ La resolución es determinante: a 1 km el núcleo urbano se **diluye** entre pí
 mixtos y el SUHI se subestima. Comparar ciudades amazónicas pequeñas con sensores
 gruesos las hace parecer más frías de lo que son.
 
-### 3.6 Qué calienta cada tipo de superficie
+### 3.7 Qué calienta cada tipo de superficie
 """)
     A(fig("f07_clases_mapbiomas.png",
           "Figura 6. Exceso de LST de cada clase MapBiomas C4 sobre el bosque de "
@@ -439,7 +578,7 @@ seco, lo que confirma que el numerador está capturando lo que debe. El agua es 
 única clase que **cambia de signo entre el día y la noche**, y es la razón de
 excluirla.
 
-### 3.7 Índices derivados
+### 3.8 Índices derivados
 """)
     A(fig("f06_indices.png",
           "Figura 7. Sellado urbano, razón verde/construido, índice térmico de la "
@@ -462,7 +601,26 @@ WorldPop dan veredictos opuestos en dos ciudades y difieren hasta un factor 4 en
 magnitud. El numerador —la superficie sellada— lo medimos nosotros y es firme;
 toda la incertidumbre está en el denominador.
 
-### 3.8 Calidad ecológica
+### 3.9 Cuánto ha crecido la superficie sellada
+""")
+    A(fig("f11_crecimiento_urbano.png",
+          "Figura 8. Izquierda: expansión de la superficie impermeable de cada "
+          "ciudad en escala logarítmica, para que las pequeñas sean visibles junto "
+          "a las grandes. Derecha: hectáreas ganadas en el periodo y cuántas veces "
+          "se multiplicó la superficie sellada."))
+    A("""
+La escala logarítmica es deliberada: en escala lineal Pucallpa e Iquitos aplastan
+al resto y no se ve nada de las demás. El factor de multiplicación de la derecha es
+lo que hace comparables ciudades de tamaños muy distintos.
+
+La huella urbana usada como numerador es la del **año** correspondiente. El
+protocolo mantiene además una **huella fija del periodo** (`urbano_max`, la unión
+de todos los años) que se usa para el estimador de panel: mide el SUHI siempre
+sobre los **mismos píxeles**, de modo que la serie no puede subir solo porque la
+ciudad haya crecido sobre terreno más caliente. Las dos series aparecen juntas en
+la Figura 1 de cada reporte por ciudad.
+
+### 3.10 Calidad ecológica
 """)
     A(fig("f09_rsei_eras.png",
           "Figura 8. Tendencia del RSEI dentro de cada era de sensor, y el escalón "
@@ -481,7 +639,7 @@ cada era, el resultado se **invierte**: la calidad ecológica se degrada.
 Es la mejor ilustración de por qué el SUHI se define como diferencia: el mismo
 salto instrumental que rompe el RSEI se cancela en el SUHI.
 
-### 3.9 Por qué un año sale por encima o por debajo del anterior
+### 3.11 Por qué un año sale por encima o por debajo del anterior
 """)
     A(fig("f08_efecto_mes.png",
           "Figura 9. Efecto del mes de captura sobre la LST del impermeable, "
@@ -517,14 +675,54 @@ tendencias multianuales, que promedian ese ruido.
 
 ---
 
-## 4. Limitaciones
+## 4. Atlas: todas las ciudades, todos los años
+
+Las figuras anteriores resumen. Estas no: son la serie completa de imágenes, con
+**una columna por ciudad y una fila por año**, para poder recorrer con la vista la
+evolución de las quince a la vez. Todos los paneles de un mosaico comparten
+**escala de color**, calculada con percentiles robustos sobre una muestra de todos
+los años y ciudades; sin escala común el mosaico no sería comparable, que es su
+único motivo de existir.
+""")
+    A(fig("m_landsat_lst.png",
+          "Figura 12. LST diurna, Landsat 30 m. La escala común hace visible algo "
+          "real: las ciudades andinas y de valle seco viven en un régimen térmico "
+          "distinto del de la llanura amazónica."))
+    A("""
+En esta figura el contraste interno de las ciudades de llanura queda comprimido,
+precisamente porque la escala tiene que abarcar también Chachapoyas a 2444 m. Para
+ver la estructura urbana la figura útil es la siguiente: la **anomalía**, que al
+estar centrada en el bosque de referencia de cada ciudad es comparable entre todas
+sin que el nivel absoluto estorbe.
+""")
+    A(fig("m_anomalia.png",
+          "Figura 13. Anomalía SUHI: LST menos la mediana del bosque de referencia "
+          "de esa ciudad y ese año. Rojo = más caliente que su bosque. Es la "
+          "figura que muestra el núcleo urbano."))
+    A(fig("m_modis_dia.png",
+          "Figura 14. LST diurna, MODIS 1 km. A esta resolución el núcleo urbano "
+          "se diluye entre píxeles mixtos."))
+    A(fig("m_modis_noche.png",
+          "Figura 15. LST nocturna, MODIS 1 km."))
+    A(fig("m_viirs_dia.png", "Figura 16. LST diurna, VIIRS 1 km."))
+    A(fig("m_viirs_noche.png", "Figura 17. LST nocturna, VIIRS 1 km."))
+    A(fig("m_ecostress_noche.png",
+          "Figura 18. LST nocturna, ECOSTRESS 70 m. Los huecos son años sin ninguna "
+          "noche despejada sobre el núcleo urbano."))
+    A(fig("m_aster_noche.png",
+          "Figura 19. LST nocturna, ASTER 90 m."))
+    A("""
+Los paneles en gris son años sin dato utilizable para ese sensor y esa ciudad, no
+años con valor cero. En ECOSTRESS y ASTER son mayoría: son sensores de adquisición
+oportunista, sin revisita regular.
+
+---
+
+## 5. Limitaciones
 
 - **Dos ciudades de valle seco** (Jaén, Bagua Grande) tienen una referencia
   natural distinta —bosque seco caducifolio— y sus valores **no son homologables**
   con los de llanura amazónica.
-- **La atribución superficie/clima solo se sostiene en {len(z['at_urb_sig'])} de
-  15 ciudades** al contrastarla correctamente. La cifra agregada no autoriza a
-  afirmarla en una ciudad concreta.
 - **El RSEI no admite tendencia de periodo completo** por el cambio de sensor de
   2013. Cerrarlo exigiría calibración cruzada sobre años con Landsat 7 y 8
   simultáneos.
@@ -539,7 +737,7 @@ tendencias multianuales, que promedian ese ruido.
 
 ---
 
-## 5. Reproducibilidad
+## 6. Reproducibilidad
 
 Cada producto se acompaña de un `*_FUENTES.json` con las fórmulas, los umbrales,
 los insumos y un **sello de procedencia**: commit de git, rama, si el árbol estaba
@@ -668,7 +866,10 @@ def md_a_html(md, base):
     th,td { border:1px solid #ddd; padding:3px 6px; text-align:left; }
     th { background:#f5f5f5; }
     figure { margin:1em 0; text-align:center; page-break-inside:avoid; }
-    img { max-width:100%; border:1px solid #eee; border-radius:4px; }
+    /* Los mosaicos del atlas son mucho mas altos que anchos: sin un tope de
+       altura desbordan la pagina A4 y se cortan por abajo. */
+    img { max-width:100%; max-height:243mm; width:auto; height:auto;
+          border:1px solid #eee; border-radius:4px; }
     p.pie { color:#555; font-size:8.8pt; text-align:center; margin-top:-.4em; }
     blockquote { background:#fff8e1; border-left:4px solid #edae49;
                  padding:8px 12px; margin:1em 0; color:#4a4a4a; }

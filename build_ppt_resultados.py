@@ -371,6 +371,71 @@ def construye(z):
             nota="La resolución importa: a 1 km el núcleo urbano se diluye "
                  "entre píxeles mixtos y el SUHI se subestima.")
 
+    b.tabla("Fuentes de datos: todo abierto y con identificador exacto",
+            ["Producto", "Identificador", "Resolución", "Cobertura"],
+            [["Landsat 5/7/8/9 C2 L2",
+              "LANDSAT/LT05|LE07|LC08|LC09/C02/T1_L2", "30 m", "1984–"],
+             ["MODIS Terra / Aqua LST", "MODIS/061/MOD11A1 · MYD11A1",
+              "1 km", "2000– / 2002–"],
+             ["MapBiomas Perú C4",
+              "projects/mapbiomas-public/.../collection4/...coverage_v1",
+              "30 m", "1985–2025"],
+             ["Dynamic World V1", "GOOGLE/DYNAMICWORLD/V1", "10 m", "2015-06–"],
+             ["ERA5-Land horario", "ECMWF/ERA5_LAND/HOURLY", "~11 km", "1950–"],
+             ["Copernicus DEM GLO-30", "COPERNICUS/DEM/GLO30", "30 m", "estático"],
+             ["GHS-POP R2023A", "JRC/GHSL/P2023A/GHS_POP", "100 m",
+              "1975–2030 quinquenal"],
+             ["ECOSTRESS L2 LSTE", "LP DAAC ECO_L2T_LSTE", "70 m", "2018–"],
+             ["ASTER L2 temperatura", "LP DAAC AST_08", "90 m", "2000–"]],
+            anchos=[2.6, 4.6, 1.3, 1.9], tam=11,
+            nota="ECOSTRESS y ASTER no tienen cobertura amazónica operativa en el "
+                 "catálogo de GEE: se descargan de LP DAAC. La tabla completa, con "
+                 "citas, está en el informe.")
+    b.vinetas("Qué preprocesamiento traen YA las imágenes", [
+        "**Landsat Collection 2 Level-2 NO es tope de atmósfera**: es "
+        "**reflectancia de superficie**, con corrección atmosférica ya aplicada "
+        "por el USGS —LEDAPS para TM/ETM+, LaSRC para OLI—.",
+        "La banda térmica llega como **Surface Temperature**, del algoritmo de "
+        "inversión de banda única del USGS, que ya incorpora:",
+        (1, "corrección atmosférica con perfiles de reanálisis"),
+        (1, "**emisividad** de ASTER GED ajustada por NDVI"),
+        (1, "una banda de **incertidumbre** de la recuperación (ST_QA)"),
+        "**MODIS** llega como LST recuperada por *generalized split-window*, con "
+        "emisividad de la clasificación de cobertura.",
+        "**No aplicamos corrección atmosférica propia**: duplicaría la del "
+        "proveedor. Tampoco pan-sharpening, ni superresolución térmica, ni "
+        "relleno de huecos. Un hueco es un hueco.",
+    ], tam=15)
+    b.vinetas("Lo que este protocolo añade encima", [
+        "**Escalado radiométrico** a unidades físicas y conversión a °C.",
+        "**Enmascarado por dominio y por separado**: la LST con nubes + ST_QA + "
+        "rango físico; el óptico **solo** con nubes, porque el ST_QA es "
+        "incertidumbre térmica y perforaría el óptico sin motivo.",
+        "**Corrección por altitud** de los umbrales físicos: están calibrados "
+        "para tierra baja (~150 m) y sin corregir descartarían Chachapoyas "
+        "(2444 m) por «demasiado fría».",
+        "**Composición anual por mediana**, robusta frente a los píxeles "
+        "contaminados que sobreviven al enmascarado.",
+    ], tam=15)
+    b.vinetas("Control de calidad: qué filtro se aplica a cada imagen", [
+        "**Nivel 1 · escena.** El CLOUD_COVER global es mal criterio: en una "
+        "escena de 185 × 185 km la ciudad ocupa una fracción mínima. El cribado "
+        "es **físico y sobre el AOI**. Se rechaza si:",
+        (1, "la mediana de LST cae bajo el sobre físico del bioma → velo de nube"),
+        (1, "el **contraste** p95−p05 es muy bajo → velo uniforme de nube fina"),
+        (1, "el contraste es muy alto → nube parcial mezclada con despejado"),
+        "**Nivel 2 · píxel.** QA_PIXEL con bits binarios **y de confianza** "
+        "(nube, sombra, cirros): los binarios atrapan la nube densa, los de "
+        "confianza la **nube fina**, que no se ve pero enfría el compuesto.",
+        "**Nivel 3 · compuesto.** Mínimo de escenas y **cobertura mínima** en los "
+        "dos dominios del SUHI: un año medido sobre el 20 % de la ciudad no es "
+        "comparable con otro medido sobre el 90 %.",
+        "**Nivel 4 · resultado.** Se descartan años con SUHI ≤ 0 y aquellos cuyo "
+        "bosque de referencia cae bajo el umbral del bioma: delata nube residual.",
+        "Cinco banderas viajan con el dato: publicable, valido, "
+        "cobertura_baja_limpio, descartado_cobertura, insuficiente_escenas.",
+    ], tam=14)
+
     ley = z["ley"]
     fil = []
     for r in ley:
@@ -455,7 +520,12 @@ def construye(z):
              f"Mediana del conjunto {glob:.1f} °C. {NOM[lo]} y Bagua Grande están "
              f"en valle seco interandino: su referencia natural es bosque seco y "
              f"sus valores no son homologables con los de llanura.")
-    b.imagen("La serie completa, ciudad por ciudad",
+    b.imagen("Las quince series en un solo gráfico",
+             os.path.join(FIGS, "f10_lineas_todas.png"),
+             "Los años en que casi todas suben o bajan a la vez coinciden con "
+             "desplazamientos del calendario de captura (panel inferior), no con "
+             "cambios del territorio.")
+    b.imagen("La serie desglosada, ciudad por ciudad",
              os.path.join(FIGS, "f02_series_todas.png"),
              "Rojo: MapBiomas C4 (1985–2025). Azul: Dynamic World (2016–2025). "
              "Misma escala en los quince paneles.")
@@ -474,6 +544,14 @@ def construye(z):
              f"Mediana nocturna {noc:.2f} °C en MODIS 1 km, confirmada de forma "
              f"independiente por ECOSTRESS (70 m) y ASTER (90 m). Es inercia "
              f"térmica, no el mismo fenómeno que la diurna.")
+    b.imagen("¿A qué hora mira cada satélite, en cada ciudad?",
+             os.path.join(FIGS, "f12_horarios_captura.png"),
+             "La hora del paso decide en qué punto de la curva diurna se mide la "
+             "superficie: dos sensores con horas distintas NO son directamente "
+             "comparables. Landsat es heliosincrónico y cruza siempre a la misma "
+             "hora (~09:30–10:30); ECOSTRESS, desde la ISS y con órbita "
+             "precesante, barre el día entero (06:00–18:00), que es su ventaja "
+             "para el ciclo diario y su problema para una serie anual.")
     b.imagen("Qué calienta cada tipo de superficie",
              os.path.join(FIGS, "f07_clases_mapbiomas.png"),
              "La infraestructura urbana es de las clases más calientes, lo que "
@@ -484,6 +562,11 @@ def construye(z):
              f"El verde que queda dentro de la ciudad enfría {cev:+.2f} °C de "
              f"mediana, con un alcance de {div:.0f} m desde el borde del parche. "
              f"Es el resultado con aplicación más directa a planificación.")
+    b.imagen("Cuánto ha crecido la superficie sellada",
+             os.path.join(FIGS, "f11_crecimiento_urbano.png"),
+             "Escala logarítmica a la izquierda: en lineal, Pucallpa e Iquitos "
+             "aplastan al resto. El factor de multiplicación hace comparables "
+             "ciudades de tamaños muy distintos.")
     b.imagen("Calidad ecológica: por qué un índice de NIVEL no cruza 2013",
              os.path.join(FIGS, "f09_rsei_eras.png"),
              "Sin corregir, el RSEI aparentaba mejorar en 8 ciudades: era el "
@@ -562,15 +645,34 @@ def construye(z):
                    if ex is not None else "—")]
         b.imagen_texto(NOM[c], fp, lineas)
 
-    # ---- 5. cierre ------------------------------------------------------
-    b.seccion("5. Qué se puede afirmar y qué no")
+    # ---- 5. atlas -------------------------------------------------------
+    b.seccion("5. Atlas", "Columnas = ciudad · filas = año · escala de color común")
+    for k, tit, pie in [
+        ("landsat_lst", "LST diurna — Landsat 30 m",
+         "La escala común hace visible algo real: las ciudades andinas y de valle "
+         "seco viven en otro régimen térmico. Para ver la estructura urbana, la "
+         "figura siguiente."),
+        ("anomalia", "Anomalía SUHI — LST menos el bosque de referencia",
+         "Centrada en el bosque de cada ciudad: es comparable entre todas y es la "
+         "que muestra el núcleo urbano."),
+        ("modis_dia", "LST diurna — MODIS 1 km",
+         "A 1 km el núcleo urbano se diluye entre píxeles mixtos."),
+        ("modis_noche", "LST nocturna — MODIS 1 km", ""),
+        ("viirs_dia", "LST diurna — VIIRS 1 km", ""),
+        ("viirs_noche", "LST nocturna — VIIRS 1 km", ""),
+        ("ecostress_noche", "LST nocturna — ECOSTRESS 70 m",
+         "Los huecos son años sin ninguna noche despejada sobre el núcleo urbano: "
+         "es un sensor de adquisición oportunista, sin revisita regular."),
+        ("aster_noche", "LST nocturna — ASTER 90 m", ""),
+    ]:
+        b.imagen(tit, os.path.join(FIGS, f"m_{k}.png"), pie, ancho_rel=0.98)
+
+    # ---- 6. cierre ------------------------------------------------------
+    b.seccion("6. Qué se puede afirmar y qué no")
     b.vinetas("Limitaciones declaradas", [
         "**Dos ciudades de valle seco** (Jaén, Bagua Grande) tienen bosque seco "
         "como referencia natural: sus valores **no son homologables** con los de "
         "llanura amazónica.",
-        f"**La atribución superficie/clima solo se sostiene en "
-        f"{len(at_sig)} de 15 ciudades** al contrastarla correctamente. La cifra "
-        f"agregada no autoriza a afirmarla en una ciudad concreta.",
         "**El RSEI no admite tendencia de periodo completo** por el cambio de "
         "sensor de 2013.",
         "**No se puede fijar una ventana de captura estrecha** con Landsat: "

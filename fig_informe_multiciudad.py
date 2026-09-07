@@ -432,12 +432,201 @@ def f09_rsei():
     return _guarda(fig, "f09_rsei_eras.png")
 
 
+def f10_lineas_todas():
+    """Las 15 series en UN solo grafico, con el efecto de las fechas debajo.
+
+    Misma estructura que la Figura 1 de cada reporte -serie arriba, efecto de las
+    fechas de captura abajo, eje X compartido- pero con las quince ciudades a la
+    vez, para ver si los altibajos son de cada ciudad o del calendario comun.
+    """
+    ses = {}
+    for r in _csv("sesgo_muestreo_multiciudad.csv"):
+        v = _num(r.get("sesgo_SUHI_C"))
+        y = _num(r.get("anio"))
+        if v is not None and y is not None:
+            ses.setdefault(int(y), []).append(v)
+
+    fig = plt.figure(figsize=(13.5, 8.2))
+    gs = fig.add_gridspec(2, 1, height_ratios=[3.1, 1.25], hspace=0.10)
+    ax = fig.add_subplot(gs[0, 0])
+    axb = fig.add_subplot(gs[1, 0], sharex=ax)
+
+    cmap = plt.get_cmap("tab20")
+    med_por_anio = {}
+    for i, c in enumerate(TODAS):
+        s = serie_ciudad(c, "mapbiomas")
+        if not s:
+            continue
+        xs = sorted(s)
+        ax.plot(xs, [s[x] for x in xs], "-", lw=1.5, ms=2.4, marker="o",
+                color=cmap(i % 20), alpha=0.9, label=NOM[c])
+        for x in xs:
+            med_por_anio.setdefault(x, []).append(s[x])
+    xs = sorted(med_por_anio)
+    ax.plot(xs, [float(np.median(med_por_anio[x])) for x in xs], "-",
+            color="black", lw=2.6, alpha=0.85, label="mediana de las 15")
+    ax.set_ylabel("SUHI diurna (°C)")
+    ax.set_title("Intensidad SUHI anual de las 15 ciudades y efecto de las "
+                 "fechas de captura")
+    ax.legend(fontsize=7.5, frameon=False, ncol=4, loc="upper left")
+    plt.setp(ax.get_xticklabels(), visible=False)
+    _estilo(ax)
+
+    ys = sorted(ses)
+    vs = [float(np.median(ses[y])) for y in ys]
+    lo = [float(np.percentile(ses[y], 25)) for y in ys]
+    hi = [float(np.percentile(ses[y], 75)) for y in ys]
+    axb.fill_between(ys, lo, hi, color="#bbbbbb", alpha=0.45,
+                     label="rango intercuartílico de las 15")
+    axb.bar(ys, vs, width=0.8, lw=0,
+            color=["#c0392b" if v > 0 else "#2874a6" for v in vs],
+            label="mediana del efecto de las fechas")
+    axb.axhline(0, color="#666", lw=0.8)
+    axb.set_ylabel("Efecto de las FECHAS\nde captura (°C)", fontsize=8)
+    axb.set_xlabel("Año")
+    axb.legend(fontsize=7.5, frameon=False, ncol=2, loc="upper left")
+    _estilo(axb)
+    axb.text(0.995, 0.06,
+             "▲ el año sale más caliente por sus fechas   ·   ▼ más frío",
+             transform=axb.transAxes, ha="right", fontsize=7.5, color="#666")
+    return _guarda(fig, "f10_lineas_todas.png")
+
+
+def f11_crecimiento():
+    """Expansion de la superficie sellada y su huella maxima del periodo."""
+    cob = {}
+    for r in _csv("drivers_cobertura_multiciudad.csv"):
+        y, v = _num(r.get("anio")), _num(r.get("impermeable_ha"))
+        if y is not None and v is not None:
+            cob.setdefault(r["ciudad"], {})[int(y)] = v
+    if not cob:
+        return None
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(14, 6.0),
+                                 gridspec_kw={"width_ratios": [1.35, 1]})
+    cmap = plt.get_cmap("tab20")
+    for i, c in enumerate(TODAS):
+        d = cob.get(c) or {}
+        if not d:
+            continue
+        xs = sorted(d)
+        a1.plot(xs, [d[x] for x in xs], "-", lw=1.6, color=cmap(i % 20),
+                label=NOM[c])
+    a1.set_yscale("log")
+    a1.set_xlabel("Año"); a1.set_ylabel("Superficie impermeable (ha, escala log)")
+    a1.set_title("Expansión de la superficie sellada (MapBiomas C4)")
+    a1.legend(fontsize=7, frameon=False, ncol=3, loc="upper left")
+    _estilo(a1)
+
+    filas = []
+    for c in TODAS:
+        d = cob.get(c) or {}
+        if len(d) < 5:
+            continue
+        y0, y1 = min(d), max(d)
+        filas.append((c, d[y0], d[y1], y0, y1))
+    filas.sort(key=lambda t: t[2] - t[1])
+    y = np.arange(len(filas))
+    a2.barh(y, [f[2] - f[1] for f in filas], color="#c0392b", height=0.62)
+    for i, f in enumerate(filas):
+        fac = (f[2] / f[1]) if f[1] else float("nan")
+        a2.text(f[2] - f[1], i, f"  ×{fac:.1f}", va="center", fontsize=7.5,
+                color="#555")
+    a2.set_yticks(y, [NOM[f[0]] for f in filas], fontsize=8.5)
+    a2.set_xlabel("Hectáreas selladas ganadas en el periodo")
+    a2.set_title(f"Crecimiento neto {filas[0][3]}–{filas[0][4]}\n"
+                 f"(× = cuántas veces se multiplicó)", fontsize=10)
+    _estilo(a2)
+    fig.tight_layout()
+    return _guarda(fig, "f11_crecimiento_urbano.png")
+
+
+def f12_horarios():
+    """A que hora mira cada satelite, ciudad por ciudad.
+
+    La hora del paso decide en que punto de la curva diurna se mide la
+    superficie: dos sensores con horas distintas NO son directamente
+    comparables, y sin esta figura esa advertencia queda en abstracto.
+    """
+    def _hm(s):
+        try:
+            h, m = str(s).split(":")
+            return int(h) + int(m) / 60.0
+        except (ValueError, AttributeError):
+            return None
+
+    rs = _csv("horas_adquisicion_multiciudad.csv")
+    if not rs:
+        return None
+    SENS = [("Landsat", "dia"), ("MODIS", "dia"), ("VIIRS", "dia"),
+            ("ECOSTRESS", "dia"), ("ASTER", "dia"),
+            ("MODIS", "noche"), ("VIIRS", "noche"),
+            ("ECOSTRESS", "noche"), ("ASTER", "noche")]
+    COL = {"Landsat": "#c0392b", "MODIS": "#e59866", "VIIRS": "#17a589",
+           "ECOSTRESS": "#5f4b8b", "ASTER": "#2874a6"}
+    d = {}
+    for r in rs:
+        k = (r.get("sensor"), r.get("fase"))
+        if k not in SENS or r.get("ciudad") not in TODAS:
+            continue
+        for campo in ("hora_min", "hora_mediana", "hora_max"):
+            v = _hm(r.get(campo))
+            if v is not None:
+                d.setdefault((r["ciudad"], k), {}).setdefault(campo, []).append(v)
+
+    def _noc(h):
+        """De noche el rango cruza medianoche: 22:00-02:00 se dibujaria como
+        una barra de 2 a 22 h, que es justo lo contrario de lo que pasa. Se
+        desplazan las horas de madrugada al otro lado del corte."""
+        return h + 24.0 if h < 12.0 else h
+
+    fig, axes = plt.subplots(1, 2, figsize=(15, 6.6), sharey=True)
+    for ax, fase, tit in ((axes[0], "dia", "Día"), (axes[1], "noche", "Noche")):
+        sens = [s for s in SENS if s[1] == fase]
+        y = np.arange(len(TODAS))
+        alto = 0.8 / max(len(sens), 1)
+        for j, k in enumerate(sens):
+            off = (j - (len(sens) - 1) / 2) * alto
+            for i, c in enumerate(TODAS):
+                v = d.get((c, k))
+                if not v:
+                    continue
+                f = _noc if fase == "noche" else (lambda x: x)
+                lo = float(np.min([f(x) for x in v.get("hora_min", [np.nan])]))
+                hi = float(np.max([f(x) for x in v.get("hora_max", [np.nan])]))
+                me = float(np.median([f(x) for x in
+                                      v.get("hora_mediana", [np.nan])]))
+                if not np.isfinite(lo) or not np.isfinite(hi):
+                    continue
+                ax.plot([lo, hi], [i + off, i + off], "-", color=COL[k[0]],
+                        lw=3.2, alpha=0.45, solid_capstyle="round")
+                ax.plot([me], [i + off], "|", color=COL[k[0]], ms=9, mew=2)
+        ax.set_yticks(y, [NOM[c] for c in TODAS], fontsize=9)
+        ax.invert_yaxis()
+        ax.set_xlabel("Hora local de Perú (UTC−5)")
+        ax.set_title(f"{tit} — rango de horas de paso y su mediana", fontsize=11)
+        if fase == "noche":
+            # el eje va de la tarde a la madrugada: se reetiqueta modulo 24
+            t0, t1 = ax.get_xlim()
+            tk = [t for t in range(int(t0) + 1, int(t1) + 1) if t % 2 == 0]
+            ax.set_xticks(tk, [f"{t % 24:02d}" for t in tk])
+        _estilo(ax)
+        from matplotlib.lines import Line2D
+        ax.legend(handles=[Line2D([], [], color=COL[s[0]], lw=3.2,
+                                  label=s[0]) for s in sens],
+                  fontsize=8, frameon=False, loc="lower right")
+    fig.suptitle("¿A qué hora mira cada satélite? Rango sobre todo el periodo, "
+                 "ciudad por ciudad", fontsize=13)
+    fig.tight_layout()
+    return _guarda(fig, "f12_horarios_captura.png")
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     print(f"figuras -> {OUT}")
     hechas = []
     for f in (f01_ranking, f02_series, f03_tendencias, f04_dia_noche,
-              f05_terminos, f06_indices, f07_clases, f08_efecto_mes, f09_rsei):
+              f05_terminos, f06_indices, f07_clases, f08_efecto_mes,
+              f09_rsei, f10_lineas_todas, f11_crecimiento, f12_horarios):
         try:
             fp = f()
             if fp:

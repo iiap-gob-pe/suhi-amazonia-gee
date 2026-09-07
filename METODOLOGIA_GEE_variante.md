@@ -3213,6 +3213,39 @@ casos concretos (ver abajo).
 explica la atmósfera y que son, por tanto, atribuibles a la propia superficie
 urbana. Ese exceso es la señal que la SUHI captura.
 
+**Pero ese exceso hay que contrastarlo, y al hacerlo se sostiene en pocas
+ciudades.** Restar dos pendientes de Sen da un número sin error asociado: no
+permite decir si difiere de cero, que es justo lo que aquí hay que decidir. La
+prueba correcta es Mann-Kendall y Sen sobre la **serie de diferencias**
+(LST − T_aire) año a año, que es la misma cantidad y sí es contrastable. Con ella:
+
+| | |
+|---|---:|
+| Ciudades con exceso **urbano** significativo (p < 0.05) | **5 de 15** |
+| Ciudades con exceso del **bosque** significativo | 5 de 15 |
+
+Las cinco del exceso urbano —Moyobamba (+0.104 °C/año), Rioja (+0.110), Nueva
+Cajamarca (+0.098), Tarapoto (+0.072) y Pucallpa (+0.053)— van todas en la
+dirección esperada, y son además las que más han transformado su territorio, lo
+que es coherente con el contraste entre ciudades de más abajo. En las diez
+restantes **el exceso no se distingue de cero**: con estos datos no se puede
+separar la superficie del clima ciudad por ciudad. La mediana de +0.049 °C/año
+sigue siendo el mejor resumen del conjunto, pero **no autoriza a afirmar la
+atribución en una ciudad concreta** cuyo contraste no la respalde, y el reporte de
+cada ciudad lo dice explícitamente.
+
+Con el bosque el resultado es mixto: el exceso es significativo en cinco ciudades
+y con signos distintos —negativo en Iquitos (−0.069) y La Merced (−0.047),
+positivo en Moyobamba, Nueva Cajamarca y Rioja—, de modo que la conclusión de que
+la referencia sigue a su atmósfera vale **en promedio y en la mayoría**, no en
+todas.
+
+**Y esto es una tendencia de cuatro décadas, no una explicación de años
+concretos.** Que el impermeable se caliente por encima del aire a lo largo de
+cuarenta años no dice nada sobre por qué el SUHI de un año dado cayó respecto al
+anterior: eso lo gobierna sobre todo la composición de fechas del muestreo
+(§12.6–12.7), y así queda separado en los reportes.
+
 #### ¿Qué puede hacer que el impermeable se caliente más que el bosque?
 
 Los mecanismos que la literatura documenta y que este protocolo puede o no
@@ -3475,6 +3508,15 @@ factor dominante—, `explicacion_interanual.json` y
 `fig_explicacion_interanual.png`, que se incrustan en los dos reportes;
 consolidado `explicacion_interanual_multiciudad.csv` y procedencia en
 `explicacion_interanual_FUENTES.json`.
+
+**En el reporte va junto a §12.6, no en sección aparte.** Las dos secciones
+respondían a la misma pregunta —por qué un año sale por encima o por debajo del
+anterior— y la respuesta apunta al mismo sitio: de lo poco que el modelo conjunto
+llega a explicar, la familia que más años domina es la de **fechas de captura**,
+por delante de la meteorología y de la superficie. Tenerlas separadas obligaba a
+leer dos veces lo mismo y sugería que eran dos causas distintas. Van unidas bajo
+«¿Qué mes de captura calienta esta ciudad y qué mes la enfría?», primero el efecto
+de cada mes por separado y después el reparto entre las tres familias.
 
 ## 13. Descarga de productos (sin Google Drive)
 

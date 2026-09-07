@@ -135,11 +135,20 @@ def procesa(city):
         print(f"  [{city}] menos de 8 años comunes con ERA5 -> omitido")
         return None
     x = np.array(comunes, dtype=float)
-    s_urb, p_urb = _sen(x, np.array([ter[y][0] for y in comunes]))
-    s_bos, p_bos = _sen(x, np.array([ter[y][1] for y in comunes]))
-    s_air, p_air = _sen(x, np.array([air[y] for y in comunes]))
+    v_urb = np.array([ter[y][0] for y in comunes])
+    v_bos = np.array([ter[y][1] for y in comunes])
+    v_air = np.array([air[y] for y in comunes])
+    s_urb, p_urb = _sen(x, v_urb)
+    s_bos, p_bos = _sen(x, v_bos)
+    s_air, p_air = _sen(x, v_air)
     if None in (s_urb, s_bos, s_air):
         return None
+
+    # El EXCESO como resta de dos pendientes no lleva contraste: no se puede
+    # decir si difiere de cero. Se prueba sobre la SERIE DE DIFERENCIAS
+    # (LST - T_aire) ano a ano, que es la misma cantidad y si es contrastable.
+    s_ex_bos, p_ex_bos = _sen(x, v_bos - v_air)
+    s_ex_urb, p_ex_urb = _sen(x, v_urb - v_air)
 
     root = config.city_output_dir(city)
     fila = {
@@ -150,6 +159,10 @@ def procesa(city):
         "tend_LST_impermeable_C_ano": s_urb, "p_LST_impermeable": p_urb,
         "exceso_bosque_C_ano": round(s_bos - s_air, 4),
         "exceso_impermeable_C_ano": round(s_urb - s_air, 4),
+        # el mismo exceso, pero medido y CONTRASTADO sobre la serie de
+        # diferencias; es este el que decide si hay senal o no la hay
+        "exceso_bosque_dif_C_ano": s_ex_bos, "p_exceso_bosque": p_ex_bos,
+        "exceso_impermeable_dif_C_ano": s_ex_urb, "p_exceso_impermeable": p_ex_urb,
         "tend_SUHI_C_ano": round(s_urb - s_bos, 4),
         # cuanto del calentamiento del bosque explica el aire
         "frac_bosque_explicada_por_aire": (round(s_air / s_bos, 3)
@@ -163,8 +176,8 @@ def procesa(city):
         "RVC": _de_csv(os.path.join(root, "indices_suhi.csv"), city, "RVC"),
     }
     print(f"  [{city}] aire {s_air:+.4f} | bosque {s_bos:+.4f} "
-          f"(exceso {fila['exceso_bosque_C_ano']:+.4f}) | "
-          f"impermeable {s_urb:+.4f} (exceso {fila['exceso_impermeable_C_ano']:+.4f})")
+          f"(exceso {s_ex_bos:+.4f} p={p_ex_bos}) | "
+          f"impermeable {s_urb:+.4f} (exceso {s_ex_urb:+.4f} p={p_ex_urb})")
     return fila
 
 

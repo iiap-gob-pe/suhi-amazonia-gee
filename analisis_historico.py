@@ -392,9 +392,13 @@ def load_atribucion(out_root, ciudad):
                       "atribucion_calentamiento_multiciudad.csv")
     if not os.path.exists(fp):
         return {}
+    # Comparacion insensible a mayusculas: el CSV guarda 'iquitos' y el reporte
+    # puede invocarse con --ciudad Iquitos. Sin esto la tabla desaparecia del
+    # reporte EN SILENCIO, que es el peor modo de fallo posible aqui.
+    clave = (ciudad or "").strip().lower()
     with open(fp, encoding="utf-8") as fh:
         for r in csv.DictReader(fh):
-            if r.get("ciudad") == ciudad:
+            if (r.get("ciudad") or "").strip().lower() == clave:
                 return r
     return {}
 
@@ -414,32 +418,63 @@ def bloque_atribucion(a):
                       f("tend_LST_impermeable_C_ano"))
     if None in (aire, bos, urb):
         return ""
-    ex_b, ex_u = f("exceso_bosque_C_ano"), f("exceso_impermeable_C_ano")
-    frac = f("frac_bosque_explicada_por_aire")
+    # El exceso se mide y se CONTRASTA sobre la serie de diferencias
+    # (LST - T_aire) ano a ano. Restar dos pendientes de Sen da un numero sin
+    # error asociado y no permite decir si difiere de cero, que es justo lo que
+    # aqui hay que decidir.
+    ex_b, ex_u = f("exceso_bosque_dif_C_ano"), f("exceso_impermeable_dif_C_ano")
+    p_b, p_u = f("p_exceso_bosque"), f("p_exceso_impermeable")
+    if ex_b is None:
+        ex_b, p_b = f("exceso_bosque_C_ano"), None
+    if ex_u is None:
+        ex_u, p_u = f("exceso_impermeable_C_ano"), None
+
+    def _ex(v, p):
+        if v is None:
+            return "<td>—</td>"
+        if p is None:
+            return f"<td>{v:+.4f}</td>"
+        return (f"<td><b>{v:+.4f}</b> <small>p={p:.3f}</small></td>"
+                if p < 0.05 else
+                f"<td><span style='color:#888'>{v:+.4f}</span> "
+                f"<small>p={p:.3f}, no significativo</small></td>")
+
     tabla = (f"<table><tr><th>Serie</th><th>Tendencia (°C/año)</th>"
              f"<th>Exceso sobre el aire</th></tr>"
              f"<tr><td>Temperatura del aire a 2 m (ERA5, hora del paso)</td>"
              f"<td>{aire:+.4f}</td><td>—</td></tr>"
              f"<tr><td>LST del bosque de referencia</td><td>{bos:+.4f}</td>"
-             f"<td>{ex_b:+.4f}</td></tr>"
+             f"{_ex(ex_b, p_b)}</tr>"
              f"<tr><td>LST de la superficie impermeable</td><td>{urb:+.4f}</td>"
-             f"<td><b>{ex_u:+.4f}</b></td></tr></table>")
-    if ex_b is not None and abs(ex_b) < 0.02:
-        lec = ("el bosque de referencia <b>sigue a su atmósfera</b>: su "
-               "calentamiento superficial queda explicado por el del aire, así que "
-               "no hay señal de degradación de la referencia en esta ciudad")
-    elif ex_b is not None and ex_b > 0:
-        lec = ("el bosque de referencia se calienta <b>por encima</b> de lo que "
-               "explica el aire, lo que sugiere degradación de la propia "
-               "referencia (fragmentación, efecto de borde)")
+             f"{_ex(ex_u, p_u)}</tr></table>")
+
+    sig_u = p_u is not None and p_u < 0.05
+    sig_b = p_b is not None and p_b < 0.05
+    if sig_u and ex_u > 0:
+        lec_u = (f"En esta ciudad <b>sí</b> hay señal de superficie: el "
+                 f"impermeable se calienta {ex_u:+.4f} °C/año <b>por encima</b> "
+                 f"de lo que explica el aire, y el exceso es significativo "
+                 f"(p={p_u:.3f}).")
+    elif sig_u:
+        lec_u = (f"El impermeable se calienta <b>menos</b> que el aire "
+                 f"({ex_u:+.4f} °C/año, p={p_u:.3f}), lo contrario de lo que "
+                 f"predice un efecto urbano; conviene mirar la composición del "
+                 f"muestreo antes de darle lectura física.")
     else:
-        lec = ("el bosque de referencia se calienta <b>menos</b> de lo que explica "
-               "el aire")
-    pct = f" El aire explica el {100 * frac:.0f} % del calentamiento del bosque." \
-        if frac is not None and 0 <= frac <= 2 else ""
-    return (tabla + f"<p><b>Lectura.</b> {lec}.{pct} El exceso de la superficie "
-            f"impermeable ({ex_u:+.4f} °C/año) es la parte que la atmósfera "
-            f"<b>no</b> explica y que es atribuible a la superficie urbana.</p>")
+        lec_u = ("En esta ciudad el exceso urbano <b>no se distingue de cero</b>: "
+                 "con estos datos no se puede atribuir el calentamiento del "
+                 "impermeable a la superficie más que a la atmósfera.")
+    if sig_b:
+        lec_b = (f"El bosque de referencia se desvía de su atmósfera "
+                 f"({ex_b:+.4f} °C/año, p={p_b:.3f}), lo que "
+                 + ("sugiere degradación de la propia referencia"
+                    if ex_b > 0 else
+                    "va en sentido contrario a una degradación") + ".")
+    else:
+        lec_b = ("El bosque de referencia <b>sigue a su atmósfera</b>: su exceso "
+                 "no se distingue de cero, así que no hay señal de degradación "
+                 "de la referencia.")
+    return (tabla + f"<p><b>Lectura.</b> {lec_b} {lec_u}</p>")
 
 
 def load_descomposicion(out_root, clave):
@@ -1168,14 +1203,20 @@ def fig_suhi_series(rows, fig_dir, mk_a, mk_c, mk_ref, panel=None, sesgo=None):
     # Franja inferior bajo el panel de la serie: sesgo de muestreo (§12.6).
     # Va pegada al eje de la serie y comparte el eje X, para poder leer de un
     # vistazo si un ano concreto esta desplazado por sus fechas de captura.
+    # Un SOLO panel: el SUHI y la LST de referencia comparten eje X y se leen
+    # juntos, que es lo que permite ver si un ano flojo de SUHI coincide con un
+    # bosque anormalmente caliente. La referencia va en eje Y derecho porque su
+    # escala (28-36 C) no es la del SUHI (1-6 C).
     if sesgo:
-        fig = plt.figure(figsize=(13, 6.1))
-        gs = fig.add_gridspec(2, 2, height_ratios=[3.4, 1.25], hspace=0.10)
-        ax = [fig.add_subplot(gs[0, 0]), fig.add_subplot(gs[0, 1])]
+        fig = plt.figure(figsize=(13, 6.4))
+        gs = fig.add_gridspec(2, 1, height_ratios=[3.4, 1.25], hspace=0.10)
+        ax = [fig.add_subplot(gs[0, 0])]
         ax_ses = fig.add_subplot(gs[1, 0], sharex=ax[0])
     else:
-        fig, ax = plt.subplots(1, 2, figsize=(13, 4.6))
+        fig, ax0 = plt.subplots(1, 1, figsize=(13, 4.9))
+        ax = [ax0]
         ax_ses = None
+    ax_ref = ax[0].twinx()
     ax[0].plot(yr, a, "o-", color=C_A, lw=2, ms=4,
                label="SUHI A expansión (mediana urbano_t−bosque)")
     ax[0].plot(yr, c, "s--", color=C_C, lw=2, ms=4,
@@ -1196,21 +1237,34 @@ def fig_suhi_series(rows, fig_dir, mk_a, mk_c, mk_ref, panel=None, sesgo=None):
         if mk["sen"] is not None:
             ax[0].plot(yr, np.median(vals[pub]) + mk["sen"] * (yr - np.median(yr[pub])),
                        ":", color=col, lw=1, alpha=0.7)
-    ax[0].set_title(f"Intensidad SUHI diurna anual — {_ct()} {yr.min()}–{yr.max()}")
+    ax[0].set_title(f"Intensidad SUHI diurna anual y LST de referencia — "
+                    f"{_ct()} {yr.min()}–{yr.max()}")
     ax[0].set_ylabel("SUHI (°C)"); ax[0].set_xlabel("Año")
     _style(ax[0]); _era_line(ax[0], yr)
     draw_climate_events(ax[0], int(yr.min()), int(yr.max()))
-    ax[1].plot(yr, ref, "^-", color=C_REF, lw=2, ms=4)
+
+    # La referencia de bosque, en el mismo grafico y con su propia escala.
+    ax_ref.plot(yr, ref, "^-", color=C_REF, lw=1.6, ms=4, alpha=0.85,
+                label="LST de referencia (bosque estable), eje derecho")
     if (~pub).any():
-        ax[1].plot(yr[~pub], ref[~pub], "^", mfc="white", mec=C_REF, ms=6, lw=0)
-    ax[1].set_title("LST de referencia (bosque estable) vs eventos climáticos")
-    ax[1].set_ylabel("LST bosque (°C)"); ax[1].set_xlabel("Año"); _style(ax[1])
-    _era_line(ax[1], yr)
-    draw_climate_events(ax[1], int(yr.min()), int(yr.max()))
-    # leyenda de series (izq) + leyenda de eventos (der), fuera de los ejes
-    ax[0].legend(fontsize=7.5, frameon=False, loc="upper left")
-    ax[1].legend(handles=_events_legend_handles(), fontsize=7, frameon=False,
-                 loc="lower center", ncol=3, bbox_to_anchor=(0.5, -0.34))
+        ax_ref.plot(yr[~pub], ref[~pub], "^", mfc="white", mec=C_REF, ms=6, lw=0)
+    ax_ref.set_ylabel("LST bosque (°C)", color=C_REF)
+    ax_ref.tick_params(axis="y", labelsize=8, colors=C_REF)
+    for s in ("top", "left", "bottom"):
+        ax_ref.spines[s].set_visible(False)
+    ax_ref.spines["right"].set_color(C_REF)
+    ax_ref.grid(False)          # la rejilla es la del eje del SUHI, no dos
+
+    # leyenda unica con las dos escalas, y la de eventos debajo
+    h0, l0 = ax[0].get_legend_handles_labels()
+    hr, lr = ax_ref.get_legend_handles_labels()
+    ax[0].legend(h0 + hr, l0 + lr, fontsize=7.5, frameon=False, loc="upper left")
+    ax[0].legend_.set_zorder(6)
+    ax[0].add_artist(ax[0].legend_)
+    # La de eventos va al PIE DE LA FIGURA: dentro del eje tapa la serie, y
+    # colgada del eje superior queda detras de la franja de sesgo.
+    fig.legend(handles=_events_legend_handles(), fontsize=7, frameon=False,
+               loc="lower center", ncol=6, bbox_to_anchor=(0.5, -0.045))
     if ax_ses is not None:
         ys = [y for y in yr.tolist() if y in sesgo]
         vs = [sesgo[y] for y in ys]
@@ -1856,7 +1910,7 @@ tendencia {trend_label(mk_u, "ha/año")}.</li>
 {horas_sensores_tab}
 {adquisiciones_tab}
 {modis_viirs_tab}
-{img(figs.get('suhi'), "Figura 1. Intensidad SUHI anual (métodos A y C, y panel de píxeles fijos) y LST de referencia de bosque, con eventos climáticos superpuestos: bandas El Niño (rojo) / La Niña (azul) por índice ONI de NOAA, sequías amazónicas (▼), inundaciones récord (▲) y la erupción del Pinatubo (★). La franja bajo la serie estima cuánto desplaza a cada año la composición mensual de sus escenas: en rojo, las fechas de captura empujan el valor al alza; en azul, a la baja. Es una estimación para leer la serie con criterio, no una corrección aplicada (§12.6).")}
+{img(figs.get('suhi'), "Figura 1. Intensidad SUHI anual (métodos A y C, y panel de píxeles fijos, eje izquierdo) junto a la LST de referencia de bosque (triángulos, eje derecho), en el mismo gráfico para poder ver si un año flojo de SUHI coincide con un bosque anormalmente cálido. Eventos climáticos superpuestos: bandas El Niño (rojo) / La Niña (azul) por índice ONI de NOAA, sequías amazónicas (▼), inundaciones récord (▲) y la erupción del Pinatubo (★). La franja inferior estima cuánto desplaza a cada año la composición mensual de sus escenas: en rojo, las fechas de captura empujan el valor al alza; en azul, a la baja. Es una estimación para leer la serie con criterio, no una corrección aplicada (§12.6).")}
 {img(figs.get('enso'), f"Figura 2. Composición de la respuesta térmica de {ciudad.replace('_',' ').title()} por fase ENSO (años publicables): SUHI A y LST de bosque medias en El Niño, Neutral y La Niña.")}
 {img(figs.get('compare'), "Figura 2b. Los dos análisis paralelos (§9.1): SUHI A de la serie homogénea MapBiomas (clase 24, 30 m, 1985–2025) frente a la de Dynamic World (BUILT&gt;0.3, 10 m), que solo existe desde 2016. La diferencia en la ventana común mide cuánto separan las dos definiciones de «urbano»: es un artefacto de definición, no una señal física, y por eso las dos series se reportan por separado en vez de unirse.") if SERIE["suffix"] == "_mapbiomas" else ""}
 {img(figs.get('urban'), "Figura 3. Expansión de la superficie impermeable/construida.")}
@@ -2000,7 +2054,16 @@ atmosférica, así que es una variable de control de medida y no un driver físi
 <p>Si las dos superficies se calientan, conviene saber qué las calienta. La prueba
 compara cada término con la <b>temperatura del aire</b> medida en el mismo
 instante del paso (ERA5-Land, §11.2): lo que el aire no explica es señal de la
-propia superficie.</p>
+propia superficie. El exceso se contrasta sobre la <b>serie de diferencias</b>
+(LST − aire) año a año, porque restar dos pendientes da un número sin error
+asociado y no permite decidir si difiere de cero.</p>
+<p class="cav"><b>Y con ese contraste, el resultado es modesto: el exceso urbano
+solo es significativo en 5 de las 15 ciudades</b> —Moyobamba, Rioja, Nueva
+Cajamarca, Tarapoto y Pucallpa—, y el del bosque en otras 5, con signos mixtos. En
+las demás no se puede separar la superficie del clima con estos datos. Esta
+sección describe una <b>tendencia de cuatro décadas</b>; lo que mueve el valor de
+un año respecto al anterior es otra cosa, y está en la sección de fechas de
+captura.</p>
 {atrib_tab}
 {img(figs.get('atrib'), "Figura 7. Tendencia del aire frente a la de las superficies, en las 15 ciudades. Donde la barra verde iguala a la azul, el bosque solo refleja su atmósfera; la distancia entre la roja y la azul es el exceso urbano.")}
 <p class="cav"><b>La magnitud absoluta no es una tendencia climática.</b> La
@@ -2012,43 +2075,50 @@ afirmación defendible es «el bosque no se desvía de su contexto atmosférico 
 ciudad sí», no una cifra de calentamiento regional (§12.5).</p>
 
 <h2>¿Qué mes de captura calienta esta ciudad y qué mes la enfría?</h2>
-<p>El compuesto de un año no se toma en las mismas fechas que el del anterior.
-Esta sección mide, <b>mes a mes y solo con los años de esta ciudad</b>, cuánto se
-desplaza cada término cuando sube el peso de un mes en el muestreo. Se compara la
-<b>variación respecto al año anterior</b> —misma ciudad, años consecutivos—, con
-lo que se cancelan la tendencia y el nivel de la ciudad. Con doce meses puestos a
-prueba y unas decenas de pares, la mitad de los «hallazgos» a p&lt;0,05 serían
-azar: se aplica un control de falsos positivos y solo lo que lo supera se marca en
-negrita.</p>
+<p>El compuesto de un año no se toma en las mismas fechas que el del anterior, y
+esa es la causa candidata más concreta de que un año salga por encima o por debajo
+del anterior. Esta sección la mide de dos formas complementarias: primero el
+efecto de <b>cada mes por separado</b>, y después el de <b>todas las causas
+candidatas juntas</b>, para ver cuánto llega a explicar el conjunto.</p>
+
+<h3>Mes a mes, y solo con los años de esta ciudad</h3>
+<p>Se mide cuánto se desplaza cada término cuando sube el peso de un mes en el
+muestreo, comparando la <b>variación respecto al año anterior</b> —misma ciudad,
+años consecutivos—, con lo que se cancelan la tendencia y el nivel de la ciudad.
+Con doce meses puestos a prueba y unas decenas de pares, la mitad de los
+«hallazgos» a p&lt;0,05 serían azar: se aplica un control de falsos positivos y
+solo lo que lo supera se marca en negrita.</p>
 {efecto_mes_tab}
 <p class="cav">{efecto_mes_txt}</p>
-<p class="cav">Es <b>atribución estadística, no causal</b>: que un mes coincida con
-años más calientes no prueba que la fecha sea la causa —el mes arrastra consigo
-radiación, humedad y estado de la vegetación—. Y nada de esto se resta de la serie
-publicada: sirve para juzgar qué años merecen desconfianza, no para corregirlos.
-Que el muestreo mueva un año concreto y que la pendiente de cuatro décadas esté
-limpia son compatibles: §7.7 comprobó que la composición del muestreo <b>no
-deriva</b> a lo largo de la serie (§12.6).</p>
 
-<h2>¿Por qué el SUHI subió o bajó respecto al año anterior?</h2>
-<p>Esta sección aplica a cada par de años consecutivos las piezas que el protocolo
-ya tiene —fechas de captura (§12.6), meteorología del día del paso (§11.2–11.4) y
-cambio de la superficie (§12.2–12.3)— y estima cuánto aporta cada una a la
-variación observada. Se trabaja en <b>diferencias</b>, que cancelan la tendencia y
-el nivel de la ciudad.</p>
-{img(figs.get('explic'), "Figura 9. Descomposición del cambio interanual del SUHI. Las barras apilan la contribución estimada de cada familia; la línea negra es el cambio realmente observado. La distancia entre ambas es lo que ninguna familia explica.")}
+<h3>Y cuando se juntan todas las causas candidatas</h3>
+<p>El mismo par de años consecutivos, ahora con las tres familias que el protocolo
+puede medir —fechas de captura, meteorología del día del paso (§11.2–11.4) y
+cambio de la superficie (§12.2–12.3)— en <b>un solo modelo</b>, para repartir la
+variación observada entre ellas. Ajustar una familia a la vez y restar no sería
+una descomposición: cada modelo se llevaría también la parte que comparte con las
+otras.</p>
+{img(figs.get('explic'), "Figura 8c. Descomposición del cambio interanual del SUHI. Las barras apilan la contribución estimada de cada familia; la línea negra es el cambio realmente observado. La distancia entre ambas es lo que ninguna familia explica.")}
 {explicacion_tab}
 <p class="cav"><b>Lo que este análisis dice de verdad, y conviene no exagerarlo.</b>
 El modelo conjunto explica solo el <b>13 %</b> de la variación interanual del SUHI,
-y en la mayoría de los años el término dominante es <b>«no explicado»</b>. Es un
-resultado honesto y tiene una consecuencia operativa clara: <b>el cambio de un año
-concreto no es interpretable</b> con lo que hoy se mide; lo interpretable son las
-tendencias multianuales, que promedian ese ruido. Cuando en un año concreto domina
-«fechas de captura» o «meteorología», la lectura correcta es «hay motivo para
-desconfiar de ese punto», no «la causa está identificada». Y las tres familias no
-son independientes —un año con más escenas de octubre también tiende a tener más
-radiación—, así que sus contribuciones se solapan y no deben sumarse como efectos
-separados (§12.7).</p>
+y en la mayoría de los años el término dominante es <b>«no explicado»</b>. De lo
+que sí se explica, las fechas de captura son con diferencia la familia que más
+años domina —muy por delante de la meteorología y de la superficie—, que es la
+razón de que esta sección empiece por ellas. Aun así la consecuencia operativa es
+clara: <b>el cambio de un año concreto no es interpretable</b> con lo que hoy se
+mide; lo interpretable son las tendencias multianuales, que promedian ese ruido.
+Cuando en un año domina «fechas de captura», la lectura correcta es «hay motivo
+para desconfiar de ese punto», no «la causa está identificada».</p>
+<p class="cav">Todo esto es <b>atribución estadística, no causal</b>: que un mes
+coincida con años más calientes no prueba que la fecha sea la causa —el mes
+arrastra consigo radiación, humedad y estado de la vegetación—, y por eso mismo
+las tres familias se solapan y sus contribuciones <b>no deben sumarse</b> como
+efectos separados. Nada de esto se resta de la serie publicada: sirve para juzgar
+qué años merecen desconfianza, no para corregirlos. Que el muestreo mueva un año
+concreto y que la pendiente de cuatro décadas esté limpia son compatibles: §7.7
+comprobó que la composición del muestreo <b>no deriva</b> a lo largo de la serie
+(§12.6, §12.7).</p>
 
 <h2>Productos derivados: enfriamiento del verde, sostenibilidad y calidad ecológica</h2>
 <p>Los índices de §12.3 se derivan solo de cobertura y temperatura. Estos tres

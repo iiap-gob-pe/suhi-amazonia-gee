@@ -343,7 +343,7 @@ def construye(z):
 
     # ---- 1. conceptos ---------------------------------------------------
     b.seccion("1. Conceptos", "Qué se mide exactamente, y qué no")
-    b.vinetas("¿Qué es una isla de calor de superficie?", [
+    b.vinetas("Qué es una isla de calor de superficie", [
         "Una ciudad puede ser **más caliente que su entorno** por dos vías "
         "distintas, y no son la misma cosa:",
         (1, "**Isla de calor atmosférica**: el aire de la ciudad está más "
@@ -356,7 +356,7 @@ def construye(z):
         "humano depende de aire, humedad, viento y radiación; la LST es solo "
         "uno de los ingredientes.",
     ])
-    b.vinetas("Por qué la Amazonía es un caso distinto", [
+    b.vinetas("La isla de calor amazónica", [
         "Casi toda la literatura de islas de calor es de **metrópolis "
         "templadas**, donde la ciudad se compara con campo agrícola.",
         "Aquí la matriz es **bosque húmedo tropical**, que evapotranspira y se "
@@ -367,7 +367,7 @@ def construye(z):
         "La población vive con **alta humedad y sin climatización**, lo que "
         "convierte la exposición térmica en un problema de salud ambiental.",
     ])
-    b.vinetas("La definición operativa, y por qué es una RESTA", [
+    b.vinetas("Cómo se define el SUHI en este estudio", [
         "**SUHI = mediana(LST | superficie impermeable) − mediana(LST | bosque "
         "de referencia)**, dentro del mismo AOI y el mismo compuesto anual.",
         "Que sea una **diferencia** y no un nivel es la decisión de diseño más "
@@ -381,9 +381,41 @@ def construye(z):
         "que invalida la tendencia del RSEI se cancela en el SUHI.",
     ])
 
+    b.tabla("Glosario: los términos que se usan en esta presentación",
+            ["Término", "Qué significa"],
+            [["LST", "Temperatura de la superficie (tejados, asfalto, copas de "
+              "los árboles), medida por satélite. NO es la temperatura del aire."],
+             ["SUHI", "Isla de calor superficial urbana. Cuántos grados más "
+              "caliente está el suelo sellado que el bosque de referencia."],
+             ["Superficie sellada o impermeable",
+              "Suelo cubierto por construcción: techos, asfalto, cemento. El "
+              "agua de lluvia no lo atraviesa, de ahí el nombre."],
+             ["Sellado urbano (ISU)",
+              "Qué porcentaje del área de estudio está sellado."],
+             ["Bosque de referencia",
+              "Bosque estable del entorno de la ciudad con el que se compara. Es "
+              "el punto de partida contra el que se mide todo."],
+             ["SUHI de expansión",
+              "SUHI medido sobre la superficie sellada DE CADA AÑO: el área "
+              "medida crece a medida que crece la ciudad."],
+             ["SUHI de panel",
+              "SUHI medido siempre sobre los MISMOS píxeles, los que llegaron a "
+              "estar sellados alguna vez. No puede subir porque la ciudad crezca."],
+             ["Compuesto anual",
+              "Imagen resumen del año: la mediana de todas las imágenes sin "
+              "nubes de ese año."],
+             ["Mediana",
+              "El valor central de un conjunto. Se usa en vez del promedio "
+              "porque un dato extremo no la desplaza."],
+             ["Tendencia de Sen",
+              "Cuántos grados por año sube o baja la serie a largo plazo."]],
+            anchos=[2.6, 9.0], tam=11,
+            nota="Los términos más específicos se explican en la lámina donde "
+                 "aparecen por primera vez.")
+
     # ---- 2. metodologia -------------------------------------------------
     b.seccion("2. Metodología", "De dónde sale cada número")
-    b.vinetas("Arquitectura: la nube procesa, el disco solo recibe productos", [
+    b.vinetas("Dónde se procesan los datos", [
         "**Google Earth Engine** ejecuta la cadena completa: selección de "
         "escenas, enmascarado por calidad, escalado radiométrico, composición "
         "anual y cálculo del SUHI.",
@@ -394,7 +426,7 @@ def construye(z):
         "Se excluyen deliberadamente los componentes de **inteligencia "
         "artificial**: todo es física y estadística trazable.",
     ])
-    b.tabla("Los cinco sensores térmicos y para qué sirve cada uno",
+    b.tabla("Los cinco sensores térmicos",
             ["Sensor", "Resolución", "Fase", "Periodo", "Papel"],
             [["Landsat 5/7/8/9", "30 m", "día", "1985–2025",
               "serie principal: la única con cuatro décadas"],
@@ -410,7 +442,7 @@ def construye(z):
             nota="La resolución importa: a 1 km el núcleo urbano se diluye "
                  "entre píxeles mixtos y el SUHI se subestima.")
 
-    b.vinetas("¿Cómo se elige el área de estudio (AOI)?", [
+    b.vinetas("Cómo se define el área de estudio", [
         "El AOI es **fijo para todo el periodo**, y esa es la decisión de "
         "diseño: un AOI que cambiara cada año mezclaría cambios térmicos reales "
         "con cambios de extensión espacial, y no se podrían distinguir.",
@@ -427,7 +459,7 @@ def construye(z):
         "`urbano_t` (polígono funcional con huecos rellenos), `urbano_max` "
         "(panel fijo del periodo) y `bosque_ref_fijo` (la referencia).",
     ], tam=15)
-    b.imagen("Qué se está midiendo, exactamente: las máscaras",
+    b.imagen("Las máscaras: sobre qué píxeles se mide",
              os.path.join(FIGS, "f13h_mascaras_15ciudades.png"),
              "En rojo urbano_max —la unión de la superficie sellada de todos los "
              "años, la máscara fija con la que se mide siempre sobre los MISMOS "
@@ -435,7 +467,7 @@ def construye(z):
              "varía en dos órdenes de magnitud: 109 146 ha en Iquitos frente a "
              "172 ha en Chachapoyas y 244 en La Merced, y eso hay que tenerlo "
              "presente al leer esas dos.", ancho_rel=0.62)
-    b.tabla("Fuentes de datos: todo abierto y con identificador exacto",
+    b.tabla("Fuentes de datos",
             ["Producto", "Identificador", "Resolución", "Cobertura"],
             [["Landsat 5/7/8/9 C2 L2",
               "LANDSAT/LT05|LE07|LC08|LC09/C02/T1_L2", "30 m", "1984–"],
@@ -455,7 +487,7 @@ def construye(z):
             nota="ECOSTRESS y ASTER no tienen cobertura amazónica operativa en el "
                  "catálogo de GEE: se descargan de LP DAAC. La tabla completa, con "
                  "citas, está en el informe.")
-    b.vinetas("Qué preprocesamiento traen YA las imágenes", [
+    b.vinetas("Preprocesamiento que ya trae cada imagen", [
         "**Landsat Collection 2 Level-2 NO es tope de atmósfera**: es "
         "**reflectancia de superficie**, con corrección atmosférica ya aplicada "
         "por el USGS —LEDAPS para TM/ETM+, LaSRC para OLI—.",
@@ -470,7 +502,7 @@ def construye(z):
         "proveedor. Tampoco pan-sharpening, ni superresolución térmica, ni "
         "relleno de huecos. Un hueco es un hueco.",
     ], tam=15)
-    b.vinetas("Lo que este protocolo añade encima", [
+    b.vinetas("Preprocesamiento que añade este estudio", [
         "**Escalado radiométrico** a unidades físicas y conversión a °C.",
         "**Enmascarado por dominio y por separado**: la LST con nubes + ST_QA + "
         "rango físico; el óptico **solo** con nubes, porque el ST_QA es "
@@ -481,7 +513,7 @@ def construye(z):
         "**Composición anual por mediana**, robusta frente a los píxeles "
         "contaminados que sobreviven al enmascarado.",
     ], tam=15)
-    b.vinetas("Control de calidad: qué filtro se aplica a cada imagen", [
+    b.vinetas("Control de calidad de las imágenes", [
         "**Nivel 1 · escena.** El CLOUD_COVER global es mal criterio: en una "
         "escena de 185 × 185 km la ciudad ocupa una fracción mínima. El cribado "
         "es **físico y sobre el AOI**. Se rechaza si:",
@@ -513,12 +545,12 @@ def construye(z):
         fil.append([r["valor_raster"], r["nombre"].replace("_", " "), papel,
                     f"{con:+.1f}" if con is not None else "—",
                     uso.split("—")[-1].strip()[:78]])
-    b.tabla("MapBiomas C4: qué clases usamos y con qué papel",
+    b.tabla("Clases de MapBiomas C4 utilizadas",
             ["Valor", "Clase", "Papel", "Δ vs bosque", "Por qué"],
             fil, anchos=[0.8, 2.4, 1.5, 1.2, 5.0], tam=12,
             nota="Las demás clases se conservan como diagnóstico. Tabla completa "
                  "en leyenda_mapbiomas_c4_uso.csv.")
-    b.vinetas("MapBiomas: los tres criterios detrás de ese reparto", [
+    b.vinetas("Criterios de selección de las clases", [
         "**Numerador — clase 24, infraestructura urbana.** Es la única clase que "
         "corresponde a superficie efectivamente sellada. Se usa con apertura "
         "morfológica y **sin rellenar huecos**: rellenar convertiría parques y "
@@ -533,7 +565,7 @@ def construye(z):
         "**matorral** (66) y del **suelo natural sin vegetación** (68) en los "
         "valles secos del Marañón, inflando el numerador.",
     ])
-    b.tabla("Dynamic World: umbrales explícitos, no etiquetas ajenas",
+    b.tabla("Umbrales de Dynamic World",
             ["Máscara", "Regla", "Por qué ese umbral"],
             [["impermeable_t (numerador)", f"built > {config.DW_BUILT_THRESH}",
               "calibrado para núcleo urbano amazónico periurbano; por debajo "
@@ -551,7 +583,7 @@ def construye(z):
             nota="Dynamic World entrega PROBABILIDADES por clase, no una etiqueta "
                  "dura: eso permite fijar umbrales propios y justificarlos, en vez "
                  "de aceptar la clasificación de otro.")
-    b.vinetas("Por qué DOS análisis en paralelo y nunca una serie única", [
+    b.vinetas("Dos análisis en paralelo: MapBiomas y Dynamic World", [
         "MapBiomas C4 (30 m, 1985–2025) y Dynamic World (10 m, 2016–2025) **no "
         "miden lo mismo**: distinta resolución, distinto método y distinta "
         "cobertura temporal.",
@@ -564,7 +596,7 @@ def construye(z):
         f"**{z['dw'].get(hi) or float('nan'):.1f} °C** con Dynamic World. "
         f"Ambas son correctas para lo que miden.",
     ])
-    b.vinetas("Control de calidad: nada desaparece en silencio", [
+    b.vinetas("Registro de exclusiones y trazabilidad", [
         "Cuatro niveles consecutivos: **escena, píxel, compuesto anual y "
         "resultado final**.",
         "**Toda exclusión queda registrada con su motivo.** Ningún año "
@@ -579,27 +611,29 @@ def construye(z):
 
     # ---- 3. resultados del conjunto ------------------------------------
     b.seccion("3. Resultados", "Las 15 ciudades a la vez")
-    b.imagen("¿Cuánto más caliente es la ciudad que el bosque?",
+    b.imagen("Intensidad de la isla de calor por ciudad",
              os.path.join(FIGS, "f01_ranking_suhi.png"),
-             f"Mediana del conjunto {glob:.1f} °C. {NOM[lo]} y Bagua Grande están "
+             f"Cada barra es cuántos grados más caliente está el suelo "
+             f"sellado (techos, asfalto, cemento) que el bosque de "
+             f"referencia de esa ciudad. Mediana del conjunto {glob:.1f} °C. {NOM[lo]} y Bagua Grande están "
              f"en valle seco interandino: su referencia natural es bosque seco y "
              f"sus valores no son homologables con los de llanura.")
-    b.imagen("Las quince series en un solo gráfico",
+    b.imagen("Serie anual de las 15 ciudades",
              os.path.join(FIGS, "f10_lineas_todas.png"),
              "Los años en que casi todas suben o bajan a la vez coinciden con "
              "desplazamientos del calendario de captura (panel inferior), no con "
              "cambios del territorio.")
-    b.imagen("La serie desglosada, ciudad por ciudad",
+    b.imagen("Serie anual, un panel por ciudad",
              os.path.join(FIGS, "f02_series_todas.png"),
              "Rojo: MapBiomas C4 (1985–2025). Azul: Dynamic World (2016–2025). "
              "Misma escala en los quince paneles.")
-    b.imagen("Dos estimadores, y por qué hace falta el segundo",
+    b.imagen("SUHI de expansión y SUHI de panel",
              os.path.join(FIGS, "f14_panel_vs_expansion.png"),
              "Cuando una ciudad crece, el SUHI puede subir porque la ciudad se "
              "calentó o porque hay más ciudad. El de expansión mezcla las dos "
              "causas; el de panel mide siempre los MISMOS píxeles y no puede "
              "subir por crecimiento.")
-    b.vinetas("El panel no es un detalle técnico: cambia la conclusión", [
+    b.vinetas("Diferencias entre los dos estimadores", [
         "**En nivel la expansión es mayor en las 15 ciudades** (+2.42 °C de "
         "mediana). Es lo esperado: el panel incluye, en los años iniciales, "
         "terreno que aún no estaba construido y entonces era más fresco.",
@@ -620,22 +654,24 @@ def construye(z):
         "que su bosque?» y «¿se está calentando la ciudad que ya existía?». Usar "
         "solo la primera lleva a conclusiones equivocadas sobre la segunda.",
     ], tam=15)
-    b.imagen("¿Se está intensificando?",
+    b.imagen("Tendencia del SUHI por ciudad",
              os.path.join(FIGS, "f03_tendencias.png"),
              f"El SUHI sube significativamente en {len(suhi_sig)} de 15 ciudades. "
              f"Pero la lectura de fondo está un nivel más abajo.")
-    b.imagen("Las dos superficies se calientan: el SUHI solo crece si la ciudad "
-             "va más rápido",
+    b.imagen("Temperatura del suelo sellado y del bosque de referencia",
              os.path.join(FIGS, "f05_terminos.png"),
+             f"Cada línea une las dos temperaturas de una ciudad: el punto "
+             f"verde es su bosque, el rojo su suelo sellado, y la distancia "
+             f"entre ambos ES el SUHI. "
              f"La LST del impermeable sube significativamente en {len(imp_sig)} "
              f"de 15 ciudades y la del bosque de referencia en {len(bos_sig)}. "
              f"El SUHI es la distancia entre ambos puntos.")
-    b.imagen("Día y noche: la nocturna es real, pero un orden de magnitud menor",
+    b.imagen("SUHI diurna y nocturna",
              os.path.join(FIGS, "f04_dia_noche.png"),
              f"Mediana nocturna {noc:.2f} °C en MODIS 1 km, confirmada de forma "
              f"independiente por ECOSTRESS (70 m) y ASTER (90 m). Es inercia "
              f"térmica, no el mismo fenómeno que la diurna.")
-    b.imagen("¿A qué hora mira cada satélite, en cada ciudad?",
+    b.imagen("Hora de paso de cada satélite",
              os.path.join(FIGS, "f12_horarios_captura.png"),
              "La hora del paso decide en qué punto de la curva diurna se mide la "
              "superficie: dos sensores con horas distintas NO son directamente "
@@ -643,31 +679,40 @@ def construye(z):
              "hora (~09:30–10:30); ECOSTRESS, desde la ISS y con órbita "
              "precesante, barre el día entero (06:00–18:00), que es su ventaja "
              "para el ciclo diario y su problema para una serie anual.")
-    b.imagen("Qué calienta cada tipo de superficie",
+    b.imagen("Temperatura de cada tipo de cobertura",
              os.path.join(FIGS, "f07_clases_mapbiomas.png"),
              "La infraestructura urbana es de las clases más calientes, lo que "
              "confirma que el numerador captura lo que debe. El agua es la única "
              "que cambia de signo entre día y noche.")
-    b.imagen("Índices derivados: del contraste térmico a la gestión",
+    b.imagen("Índices derivados por ciudad",
              os.path.join(FIGS, "f06_indices.png"),
+             f"Sellado urbano: qué % del área está construida. Razón "
+             f"verde/construido: cuánta vegetación queda por cada unidad "
+             f"sellada. Índice térmico: cuánto calienta la mezcla de "
+             f"coberturas. "
              f"El verde que queda dentro de la ciudad enfría {cev:+.2f} °C de "
              f"mediana, con un alcance de {div:.0f} m desde el borde del parche. "
              f"Es el resultado con aplicación más directa a planificación.")
-    b.imagen("Cuánto ha crecido la superficie sellada",
+    b.imagen("Crecimiento de la superficie sellada",
              os.path.join(FIGS, "f11_crecimiento_urbano.png"),
              "Escala logarítmica a la izquierda: en lineal, Pucallpa e Iquitos "
              "aplastan al resto. El factor de multiplicación hace comparables "
              "ciudades de tamaños muy distintos.")
-    b.imagen("Calidad ecológica: por qué un índice de NIVEL no cruza 2013",
+    b.imagen("Calidad ecológica (RSEI) por era de sensor",
              os.path.join(FIGS, "f09_rsei_eras.png"),
+             "El RSEI resume en un número el verdor, la humedad, el calor y "
+             "la sequedad del territorio; más alto es mejor. "
              "Sin corregir, el RSEI aparentaba mejorar en 8 ciudades: era el "
              "cambio de sensor. Calculado dentro de cada era, el resultado se "
              "invierte y la calidad ecológica se degrada.")
-    b.imagen("Efecto del mes de captura, ciudad por ciudad",
+    b.imagen("Efecto del mes de captura",
              os.path.join(FIGS, "f08_efecto_mes.png"),
+             "Cuánto sube o baja la temperatura medida de una ciudad si ese "
+             "año entran más imágenes de un mes concreto. Rojo calienta, "
+             "azul enfría. "
              "«Julio enfría, octubre calienta» describe el conjunto. Verificado "
              "ciudad por ciudad, se cumple del todo en solo 2 de 13.")
-    b.vinetas("¿Por qué un año sale por encima o por debajo del anterior?", [
+    b.vinetas("Por qué cambia el SUHI de un año a otro", [
         "Es la pregunta que más se hace al ver la serie. La respuesta honesta es "
         "que **no se puede contestar** con lo que hoy se mide.",
         f"Un modelo conjunto con las tres familias medibles —fechas de captura, "
@@ -687,7 +732,7 @@ def construye(z):
         if contraste else None
     ci_min = min(contraste, key=lambda k: contraste[k]["octubre_sobre_julio_pct"]) \
         if contraste else None
-    b.vinetas("Y detrás de la fecha, geometría orbital (no la rotación)", [
+    b.vinetas("La geometría orbital detrás del efecto del mes", [
         "**No es la rotación de la Tierra.** Landsat es heliosincrónico: cruza "
         "siempre a la misma hora solar local, así que la rotación está fijada "
         "por diseño y no puede explicar diferencias entre años.",
@@ -737,7 +782,8 @@ def construye(z):
         b.imagen_texto(NOM[c], fp, lineas)
 
     # ---- 5. atlas -------------------------------------------------------
-    b.seccion("5. Atlas", "Columnas = ciudad · filas = año · escala de color común")
+    b.seccion("5. Atlas de imágenes",
+              "Todas las ciudades y todos los años, con la misma escala de color")
     for k, tit, pie in [
         ("landsat_lst", "LST diurna — Landsat 30 m",
          "La escala común hace visible algo real: las ciudades andinas y de valle "
@@ -761,8 +807,8 @@ def construye(z):
         b.imagen(tit, os.path.join(FIGS, f"mh_{k}.png"), pie, ancho_rel=0.98)
 
     # ---- 6. cierre ------------------------------------------------------
-    b.seccion("6. Qué se puede afirmar y qué no")
-    b.vinetas("Limitaciones declaradas", [
+    b.seccion("6. Limitaciones y reproducibilidad")
+    b.vinetas("Limitaciones", [
         "**Dos ciudades de valle seco** (Jaén, Bagua Grande) tienen bosque seco "
         "como referencia natural: sus valores **no son homologables** con los de "
         "llanura amazónica.",

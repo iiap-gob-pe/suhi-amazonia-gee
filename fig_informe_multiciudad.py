@@ -152,8 +152,14 @@ def f01_ranking():
 
 
 def f02_series():
-    """Serie anual de las 15, un panel por ciudad y misma escala."""
-    fig, axes = plt.subplots(5, 3, figsize=(13, 12), sharex=True, sharey=True)
+    """Serie anual de las 15, un panel por ciudad y misma escala.
+
+    Cuatro columnas y no tres: la lamina de la presentacion es 16:9, y con la
+    reticula alta los paneles salian estrechos y las series ilegibles.
+    """
+    # 18 x 8.8 es la proporcion del hueco que deja la lamina 16:9 bajo el
+    # titulo: con mas alto la figura se escala por altura y sobra margen lateral
+    fig, axes = plt.subplots(4, 4, figsize=(18, 8.8), sharex=True, sharey=True)
     todos = []
     for c in TODAS:
         todos += list(serie_ciudad(c, "mapbiomas").values())
@@ -181,8 +187,16 @@ def f02_series():
         Line2D([], [], color=C_DW, marker="s", ms=3, lw=1.4,
                label="Dynamic World")], fontsize=8, frameon=False,
         loc="upper left")
-    for ax in axes[-1]:
-        ax.set_xlabel("Año")
+    # La reticula tiene un hueco (15 ciudades en 16 celdas): en esa columna el
+    # eje de anos hay que devolverselo al panel de encima, que con sharex lo
+    # tenia oculto por no ser el ultimo de su columna.
+    nfil, ncol = axes.shape
+    for j in range(ncol):
+        for i in range(nfil - 1, -1, -1):
+            if axes[i, j].get_visible():
+                axes[i, j].set_xlabel("Año")
+                axes[i, j].tick_params(labelbottom=True)
+                break
     for ax in axes[:, 0]:
         ax.set_ylabel("SUHI (°C)")
     fig.suptitle("Serie anual de SUHI diurna — 15 ciudades, misma escala",
@@ -918,6 +932,155 @@ def f16_enso():
     return _guarda(fig, "f16_enso.png")
 
 
+def f17_drivers_decadal():
+    """Por que se descarto que el crecimiento urbano explique el cambio decenal.
+
+    Izquierda: el driver mas plausible -cuanta superficie impermeable gana la
+    ciudad entre dos decadas- contra el cambio del SUHI. Si la hipotesis fuera
+    cierta, la nube se ordenaria en una diagonal ascendente. Derecha: las seis
+    variables de superficie, con su correlacion y la banda dentro de la cual una
+    correlacion no se distingue del azar con esta n.
+    """
+    pares = _csv("cambio_decadal_pares.csv")
+    doc = _json("cambio_decadal.json")
+    if not pares or not doc:
+        return None
+    corr = doc.get("correlaciones") or {}
+
+    x = [_num(p.get("d_impermeable_ha")) for p in pares]
+    y = [_num(p.get("d_SUHI_C")) for p in pares]
+    xy = [(a, b) for a, b in zip(x, y) if a is not None and b is not None]
+    if len(xy) < 10:
+        return None
+    xs = np.array([q[0] for q in xy]); ys = np.array([q[1] for q in xy])
+
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(14.5, 6.0),
+                                 gridspec_kw={"width_ratios": [1, 1.05]})
+    a1.scatter(xs, ys, s=46, color="#c0392b", alpha=0.62, edgecolor="white",
+               linewidth=0.6)
+    b, a = np.polyfit(xs, ys, 1)
+    r = float(np.corrcoef(xs, ys)[0, 1])
+    xx = np.linspace(xs.min(), xs.max(), 50)
+    a1.plot(xx, a + b * xx, "--", color="#555", lw=1.4,
+            label=f"ajuste lineal · R² = {r**2:.3f}")
+    a1.axhline(0, color="#bbb", lw=0.9)
+    a1.set_xlabel("Superficie impermeable ganada entre dos décadas (ha)")
+    a1.set_ylabel("Cambio del SUHI entre esas dos décadas (°C)")
+    a1.set_title("El driver más plausible, y no ordena nada:\n"
+                 "la nube no tiene pendiente", fontsize=11)
+    a1.legend(fontsize=9, frameon=False, loc="upper right")
+    _estilo(a1)
+
+    orden = sorted(corr.items(), key=lambda kv: kv[1].get("rho") or 0)
+    etq = [v.get("etiqueta", k) for k, v in orden]
+    rho = [v.get("rho") or 0 for _, v in orden]
+    n = max((v.get("n") or 0) for _, v in orden) if orden else 45
+    # umbral de |rho| significativo al 5 % para esta n (aproximacion de Fisher)
+    lim = 1.96 / np.sqrt(max(n - 3, 1))
+    yy = np.arange(len(orden))
+    a2.axvspan(-lim, lim, color="#e9e9e9", zorder=0,
+               label=f"zona no distinguible del azar (n = {n})")
+    a2.barh(yy, rho, color=["#c0392b" if q > 0 else "#2874a6" for q in rho],
+            height=0.6, zorder=2)
+    for i, (k, v) in enumerate(orden):
+        a2.text(rho[i] + (0.012 if rho[i] >= 0 else -0.012), i,
+                f"ρ={rho[i]:+.3f}  p={v.get('p'):.2f}", va="center",
+                ha="left" if rho[i] >= 0 else "right", fontsize=8.5,
+                color="#444")
+    a2.axvline(0, color="#555", lw=0.9, zorder=3)
+    a2.set_yticks(yy, etq, fontsize=9.5)
+    a2.set_xlim(-max(lim, max(abs(q) for q in rho)) * 2.0,
+                max(lim, max(abs(q) for q in rho)) * 2.0)
+    a2.set_xlabel("Correlación de Spearman con el cambio del SUHI")
+    a2.set_title("Las seis variables de superficie caen dentro\n"
+                 "de la banda del azar: ninguna es utilizable", fontsize=11)
+    a2.legend(fontsize=9, frameon=False, loc="lower right")
+    _estilo(a2)
+    # sin titulo general: la lamina y el pie de figura ya lo dicen, y repetirlo
+    # roba alto a los dos paneles
+    fig.tight_layout()
+    return _guarda(fig, "f17_drivers_decadal.png")
+
+
+def f18_explicacion_interanual():
+    """De que se compone el cambio de un ano al siguiente, y cuanto queda fuera.
+
+    Izquierda: una ciudad como ejemplo, ano a ano, con las barras apiladas de
+    cada familia y la linea negra del cambio observado. Derecha: la misma
+    descomposicion resumida en las 15 -contribucion absoluta media de cada
+    familia frente al cambio observado medio-, para ver que el hueco no es de
+    una ciudad concreta.
+    """
+    filas = _csv("explicacion_interanual_multiciudad.csv")
+    if not filas:
+        return None
+    fam = [("c_muestreo", "fechas de captura", "#c0392b"),
+           ("c_meteo", "meteorología del paso", "#2874a6"),
+           ("c_superficie", "cambio de superficie", "#17a589"),
+           ("c_resto", "NO explicado", "#9aa0a6")]
+
+    ejemplo = "iquitos"
+    ej = sorted([r for r in filas if r.get("ciudad") == ejemplo],
+                key=lambda r: _num(r.get("anio")) or 0)
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(15.0, 6.0),
+                                 gridspec_kw={"width_ratios": [1.15, 1]})
+    if ej:
+        xs = np.arange(len(ej))
+        pos = np.zeros(len(ej)); neg = np.zeros(len(ej))
+        for k, etq, col in fam:
+            v = np.array([_num(r.get(k)) or 0.0 for r in ej])
+            base = np.where(v >= 0, pos, neg)
+            a1.bar(xs, v, bottom=base, color=col, width=0.82, label=etq,
+                   edgecolor="white", linewidth=0.3)
+            pos += np.where(v >= 0, v, 0.0); neg += np.where(v < 0, v, 0.0)
+        obs = [_num(r.get("d_SUHI")) or 0.0 for r in ej]
+        a1.plot(xs, obs, "-o", color="black", lw=1.8, ms=4,
+                label="cambio observado")
+        a1.axhline(0, color="#777", lw=0.9)
+        a1.set_xticks(xs, [str(int(_num(r.get("anio")))) for r in ej],
+                      rotation=90, fontsize=7.5)
+        a1.set_ylabel("Cambio del SUHI respecto al año anterior (°C)")
+        a1.set_title(f"{NOM.get(ejemplo, ejemplo)}, año a año: las barras apilan "
+                     f"lo que\naporta cada familia; la línea negra es lo observado",
+                     fontsize=11)
+        a1.legend(fontsize=8.5, frameon=True, framealpha=0.92, edgecolor="none",
+                  ncol=2, loc="lower left")
+        _estilo(a1)
+
+    med, obs_m, nom = [], [], []
+    for c in TODAS:
+        rs = [r for r in filas if r.get("ciudad") == c]
+        if len(rs) < 8:
+            continue
+        med.append([float(np.mean([abs(_num(r.get(k)) or 0.0) for r in rs]))
+                    for k, _, _ in fam])
+        obs_m.append(float(np.mean([abs(_num(r.get("d_SUHI")) or 0.0)
+                                    for r in rs])))
+        nom.append(NOM[c])
+    if med:
+        M = np.array(med)
+        o = np.argsort(-np.array(obs_m))
+        yy = np.arange(len(o))
+        izq = np.zeros(len(o))
+        for j, (k, etq, col) in enumerate(fam):
+            a2.barh(yy, M[o, j], left=izq, color=col, height=0.68,
+                    edgecolor="white", linewidth=0.3, label=etq)
+            izq += M[o, j]
+        pt = a2.scatter([obs_m[i] for i in o], yy, s=52, color="black", zorder=4,
+                        label="|cambio observado| medio")
+        a2.set_yticks(yy, [nom[i] for i in o], fontsize=9)
+        a2.set_xlabel("Contribución absoluta media por año (°C)")
+        a2.set_title("Las 15 ciudades: la franja gris —lo que ninguna familia\n"
+                     "explica— es la mayor de las cuatro en todas", fontsize=11)
+        # los colores ya estan explicados en el panel de la izquierda: aqui solo
+        # hace falta decir que es el punto negro, y asi no tapa ninguna barra
+        a2.legend(handles=[pt], fontsize=9, frameon=True, framealpha=0.92,
+                  edgecolor="none", loc="lower right")
+        _estilo(a2)
+    fig.tight_layout()
+    return _guarda(fig, "f18_explicacion_interanual.png")
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     print(f"figuras -> {OUT}")
@@ -925,7 +1088,8 @@ def main():
     for f in (f01_ranking, f02_series, f03_tendencias, f04_dia_noche,
               f05_terminos, f06_indices, f07_clases, f08_efecto_mes,
               f09_rsei, f10_lineas_todas, f11_crecimiento, f12_horarios,
-              f13_mascaras, f14_panel, f15_decadal, f16_enso):
+              f13_mascaras, f14_panel, f15_decadal, f16_enso,
+              f17_drivers_decadal, f18_explicacion_interanual):
         try:
             fp = f()
             if fp:

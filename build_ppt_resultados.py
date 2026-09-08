@@ -131,6 +131,7 @@ def datos():
     z["geo"] = _json("geometria_solar_FUENTES.json")
     z["pan"] = {r["ciudad"]: r for r in _csv("panel_vs_expansion.csv")}
     z["enso"] = {r["ciudad"]: r for r in _csv("enso_por_ciudad.csv")}
+    z["areas"] = {r["ciudad"]: r for r in _csv("areas_aoi.csv")}
     return z
 
 
@@ -291,8 +292,13 @@ class Baraja:
             self._pie(s, pie, top + h + Inches(0.05))
         return s
 
-    def imagen_texto(self, titulo, fp, lineas):
-        """Figura a la izquierda y cifras a la derecha."""
+    def imagen_texto(self, titulo, fp, lineas, fp2=None, pie2=""):
+        """Figura a la izquierda y cifras a la derecha.
+
+        Con `fp2` se cuelga una segunda figura pequena debajo de las cifras: es
+        el hueco natural de la columna derecha y evita gastar una lamina entera
+        en un grafico que acompana a los numeros.
+        """
         s = self._nueva(L_SOLOTIT)
         self._titulo(s, titulo, con_logos=False)
         top = Inches(self.ARRIBA)
@@ -305,13 +311,26 @@ class Baraja:
             esc = min((col - Inches(0.60)) / iw, alto_max / ih)
             w, h = int(iw * esc), int(ih * esc)
             s.shapes.add_picture(fp, Inches(0.32), top, width=w, height=h)
-        tb = s.shapes.add_textbox(col, top, self.W - col - Inches(0.35),
-                                  self.H - top - Inches(0.35))
+        ancho_col = self.W - col - Inches(0.35)
+        # si hay segunda figura, las cifras se quedan con la parte de arriba
+        alto_fig2 = Inches(0.0)
+        if fp2 and os.path.isfile(fp2):
+            from PIL import Image
+            with Image.open(fp2) as im:
+                iw2, ih2 = im.size
+            w2 = int(ancho_col)
+            h2 = int(ih2 * w2 / iw2)
+            alto_fig2 = Emu(h2 + int(Inches(0.42 if pie2 else 0.14)))
+        tb = s.shapes.add_textbox(col, top, ancho_col,
+                                  self.H - top - Inches(0.35) - alto_fig2)
         tf = tb.text_frame
         tf.word_wrap = True
         # con cinco cifras el bloque llena la columna; con menos se puede crecer
         n = len(lineas)
-        et, va = (14, 22) if n <= 4 else (13.5, 21) if n == 5 else (12.5, 18.5)
+        if alto_fig2:
+            et, va = (12.5, 19) if n <= 4 else (12, 17.5)
+        else:
+            et, va = (14, 22) if n <= 4 else (13.5, 21) if n == 5 else (12.5, 18.5)
         for i, (etq, val) in enumerate(lineas):
             par = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
             r = par.add_run(); r.text = etq
@@ -320,6 +339,16 @@ class Baraja:
             r2 = par2.add_run(); r2.text = val
             r2.font.size = Pt(va); r2.font.bold = True; r2.font.color.rgb = ROJO
             tf.add_paragraph()
+        if alto_fig2:
+            y2 = self.H - Inches(0.35) - alto_fig2
+            s.shapes.add_picture(fp2, col, y2, width=w2, height=h2)
+            if pie2:
+                cap = s.shapes.add_textbox(col, Emu(int(y2) + h2 + int(Inches(0.02))),
+                                           ancho_col, Inches(0.40))
+                cap.text_frame.word_wrap = True
+                rr = cap.text_frame.paragraphs[0].add_run()
+                rr.text = pie2
+                rr.font.size = Pt(10.5); rr.font.color.rgb = GRIS
         return s
 
     def tabla(self, titulo, cab, filas, anchos=None, tam=None, nota=""):
@@ -506,6 +535,33 @@ def construye(z):
                  "NO se promedian con el conjunto amazónico: su bioma de "
                  "referencia es otro. Población: aglomeración urbana contigua "
                  "del Censo 2017 (INEI), a reemplazar por el Censo 2025.")
+    fil_ar = []
+    for c in TODAS:
+        r = z["areas"].get(c)
+        if not r:
+            continue
+        def _h(k):
+            v = _num(r.get(k))
+            return "—" if v is None else f"{v:,.0f}".replace(",", " ")
+        def _p(k):
+            v = _num(r.get(k))
+            return "—" if v is None else f"{v:.1f} %"
+        fil_ar.append([NOM[c], _h("aoi_ha"), _h("bosque_ref_fijo_ha"),
+                       _p("bosque_ref_fijo_pct_aoi"), _h("impermeable_max_ha"),
+                       _p("impermeable_max_pct_aoi")])
+    if fil_ar:
+        b.tabla("Sobre qué superficie se mide cada ciudad",
+                ["Ciudad", "AOI (ha)", "Bosque de referencia (ha)", "% del AOI",
+                 "Impermeable (ha)", "% del AOI"], fil_ar,
+                anchos=[2.2, 1.5, 2.2, 1.2, 1.8, 1.2],
+                nota="Contado píxel a píxel sobre las máscaras que usa el "
+                     "cálculo, no sobre una tabla de cobertura. El bosque de "
+                     "referencia es la máscara fija del periodo y el impermeable "
+                     "es la unión de todos los años, que es el dominio del "
+                     "estimador de panel. Conviene mirar la columna del bosque: "
+                     "en Chachapoyas son 172 ha (0.2 % del AOI), en La Merced "
+                     "244 y en Satipo 722 — ahí la referencia es delgada y el "
+                     "SUHI descansa sobre pocos píxeles.")
     b.vinetas("La isla de calor amazónica", [
         "Casi toda la literatura de islas de calor es de **metrópolis "
         "templadas**, donde la ciudad se compara con campo agrícola.",
@@ -878,6 +934,14 @@ def construye(z):
         "**Consecuencia operativa: no interpretar variaciones de un año.** Lo "
         "interpretable son las tendencias multianuales, que promedian ese ruido.",
     ])
+    b.imagen("Descomposición del cambio interanual del SUHI",
+             os.path.join(FIGS, "f18_explicacion_interanual.png"),
+             "Las barras apilan la contribución estimada de cada familia; la "
+             "línea negra —y el punto negro, a la derecha— es el cambio "
+             "realmente observado. La distancia entre ambas es lo que ninguna "
+             "familia explica. Izquierda: Iquitos año a año. Derecha: la misma "
+             "descomposición resumida en las 15 ciudades, donde la franja gris "
+             "es la mayor de las cuatro en todas.")
     contraste = (z["geo"].get("contraste_julio_octubre") or {})
     ci_max = max(contraste, key=lambda k: contraste[k]["octubre_sobre_julio_pct"]) \
         if contraste else None
@@ -963,6 +1027,13 @@ def construye(z):
              "de mediana. Derecha: de dónde sale ese aumento — cuánto se calienta "
              "cada superficie por paso de década. La distancia entre los dos "
              "puntos es el cambio del SUHI.")
+    b.imagen("La hipótesis del crecimiento urbano no se sostuvo",
+             os.path.join(FIGS, "f17_drivers_decadal.png"),
+             "Izquierda: el driver más plausible —cuánta superficie impermeable "
+             "gana la ciudad entre dos décadas— contra el cambio del SUHI. Si la "
+             "hipótesis fuera cierta la nube tendría pendiente, y su R² es 0.007. "
+             "Derecha: las seis variables de superficie caen dentro de la banda "
+             "gris, donde una correlación no se distingue del azar con n = 45.")
     b.vinetas("La hipótesis del crecimiento urbano no se sostuvo", [
         "**Hipótesis:** si a escala anual el ruido tapaba a las causas, al "
         "promediar diez años deberían aparecer —el crecimiento de la ciudad, la "
@@ -1063,8 +1134,7 @@ def construye(z):
         t = z["tend"][c]["SUHI"]
         pa = z["pan"].get(c, {})
         pan_niv, pan_sen = _num(pa.get("SUHI_panel_C")), _num(pa.get("sen_panel_C_ano"))
-        en = z["enso"].get(c, {})
-        en_c, en_p = _num(en.get("contraste_SUHI")), _num(en.get("p_SUHI"))
+        ar = z["areas"].get(c, {})
         lineas = [("SUHI de expansión — huella de cada año",
                    f"{z['mb'][c]:.1f} °C" if z['mb'][c] is not None else "—"),
                   ("SUHI de panel — los mismos píxeles siempre",
@@ -1078,11 +1148,20 @@ def construye(z):
                   ("Enfriamiento del verde urbano",
                    f"{z['cev'][c][0]:+.2f} °C · {z['cev'][c][1]:.0f} m"
                    if z['cev'][c][0] is not None else "—"),
-                  ("SUHI en El Niño menos SUHI en La Niña",
-                   (f"{en_c:+.2f} °C" + ("" if (en_p or 1) < 0.05
-                                         else "  (no significativo)"))
-                   if en_c is not None else "—")]
-        b.imagen_texto(NOM[c], fp, lineas)
+                  ("Bosque de referencia · impermeable",
+                   (f"{_num(ar.get('bosque_ref_fijo_ha')) or 0:,.0f} · "
+                    f"{_num(ar.get('impermeable_max_ha')) or 0:,.0f} ha")
+                   .replace(",", " ") if ar else "—")]
+        # el enfriamiento del verde ya sale en su propia lamina del conjunto: en
+        # la columna de cifras compite con la figura de ENSO y no cabe
+        lineas = [q for q in lineas if not q[0].startswith("Enfriamiento")]
+        enso_fp = os.path.join(config.city_output_dir(c),
+                               "reporte_historico_mapbiomas",
+                               "fig_enso_composite.png")
+        b.imagen_texto(NOM[c], fp, lineas, fp2=enso_fp,
+                       pie2="Respuesta a la fase ENSO. En ninguna de las 15 "
+                            "ciudades la diferencia El Niño–La Niña supera el "
+                            "control de falsos positivos.")
 
     # ---- 5. atlas -------------------------------------------------------
     b.seccion("5. Atlas de imágenes",

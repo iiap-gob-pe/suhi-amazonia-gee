@@ -866,6 +866,16 @@ condiciones se cumplen a la vez en solo **{cu['todo']}**.
 **Consecuencia operativa:** no interpretar variaciones de un año. Interpretar
 tendencias multianuales, que promedian ese ruido.
 
+""")
+    A(fig("f18_explicacion_interanual.png",
+          "Descomposición del cambio interanual del SUHI. Las barras apilan la "
+          "contribución estimada de cada familia; la línea negra —y el punto "
+          "negro, a la derecha— es el cambio realmente observado. La distancia "
+          "entre ambas es lo que ninguna familia explica. Izquierda: Iquitos año "
+          "a año. Derecha: la misma descomposición resumida en las 15 ciudades, "
+          "donde la franja gris es la mayor de las cuatro en todas."))
+    A("""
+
 ### 3.13 Eventos climáticos superpuestos: ¿modula El Niño la isla de calor?
 
 Sobre la serie se superponen los grandes eventos climáticos del Pacífico. La
@@ -998,7 +1008,19 @@ distingue del azar.
     A("""
 **¿Lo explica el crecimiento de la ciudad?** Se puso a prueba: si a escala anual
 los drivers de superficie quedaban tapados por el ruido, al promediar diez años
-deberían aparecer. **No aparecieron.** El modelo decenal explica el **10 %** del
+deberían aparecer. **No aparecieron.**
+
+""")
+    A(fig("f17_drivers_decadal.png",
+          "La hipótesis del crecimiento urbano, puesta a prueba a escala de "
+          "década. Izquierda: el driver más plausible —cuánta superficie "
+          "impermeable gana la ciudad entre dos décadas— contra el cambio del "
+          "SUHI; si la hipótesis fuera cierta la nube tendría pendiente, y su R² "
+          "es 0.007. Derecha: las seis variables de superficie caen dentro de la "
+          "banda gris, donde una correlación no se distingue del azar con "
+          "n = 45."))
+    A("""
+ El modelo decenal explica el **10 %** del
 cambio —menos aún que el 13 % de la escala anual— y ninguna de las seis variables
 (hectáreas impermeables, ISU, razón verde/construido, índice térmico de la
 cobertura, bosque en el AOI, deforestación acumulada) alcanza significación ni

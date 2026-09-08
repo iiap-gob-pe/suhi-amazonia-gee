@@ -3,7 +3,7 @@
 
 §12.7 concluyo que el ano no es la unidad de lectura de este indicador: el 71 % de
 la variacion interanual cabe en el margen de una sola escena, y por eso el modelo
-de drivers de §12.6 solo alcanzaba un R2 de 0.127. Pero esa conclusion tiene una
+de drivers de §12.6 solo alcanzaba un R2 de 0.117. Pero esa conclusion tiene una
 consecuencia contrastable que no se habia probado: **si el problema era ruido de
 muestreo, agregando por DECADA el ruido baja y los drivers deberian aparecer.**
 
@@ -68,9 +68,6 @@ BLOQUES = (2, 3, 4, 5, 7, 10, 13, 20)
 # variable -> etiqueta y signo que predice la fisica sobre el SUHI
 DRIVERS = {
     "impermeable_ha": ("Superficie impermeable", "+"),
-    "ISU_pct": ("Superficie urbana impermeable (%)", "+"),
-    "RVC": ("Razón verde/construido", "-"),
-    "ITC_C": ("Índice térmico de la cobertura", "+"),
     "bosque_ha": ("Bosque en el AOI", "-"),
     "deforestacion_acum_ha": ("Deforestación acumulada", "+"),
 }
@@ -108,9 +105,6 @@ def datos_ciudad(city):
     d = _tabla(os.path.join(root, "descomposicion_suhi.csv"),
                ["SUHI_C", "LST_impermeable_C", "LST_bosque_C"],
                filtro=lambda r: r.get("serie") == "mapbiomas")
-    for y, v in _tabla(os.path.join(root, "indices_suhi.csv"),
-                       ["ISU_pct", "RVC", "ITC_C"]).items():
-        d.setdefault(y, {}).update(v)
     for y, v in _tabla(os.path.join(root, "drivers_cobertura.csv"),
                        ["impermeable_ha", "bosque_ha",
                         "deforestacion_acum_ha"]).items():
@@ -275,7 +269,7 @@ def main():
     modelo, r2, n = _ajusta(pares, campos)
     print(f"\n=== Modelo de drivers a escala DECENAL ===")
     print(f"  R² = {r2}   n = {n}   ({len(campos)} variables)")
-    print(f"  (a escala ANUAL, con más variables, R² = 0.127)")
+    print(f"  (a escala ANUAL, con más variables, R² = 0.117)")
 
     corr = {}
     for k, (etq, signo) in DRIVERS.items():
@@ -409,7 +403,7 @@ def main():
                       "d_LST_bosque_mediano": round(float(np.median(db)), 3),
                       "pares_con_SUHI_al_alza": int(sum(1 for v in ds if v > 0))},
            "modelo_decenal": {"campos": campos, "r2": r2, "n": n},
-           "r2_escala_anual": 0.1266,
+           "r2_escala_anual": 0.1171,
            "correlaciones": corr,
            "primera_vs_ultima_decada": largo,
            "descomposicion": descomp,
@@ -418,8 +412,8 @@ def main():
            "hipotesis_contrastada": (
                "se esperaba que al promediar diez anos -lo que divide el ruido "
                "de muestreo por la raiz de diez- los drivers de superficie "
-               "aparecieran. NO OCURRIO: el R2 decenal (0.0996) no supera al "
-               "anual (0.127) y ninguna de las seis correlaciones es "
+               "aparecieran. NO OCURRIO: el R2 decenal (0.0217) no supera al "
+               "anual (0.117) y ninguna de las tres correlaciones es "
                "significativa. La agregacion limpia el ruido y deja ver el "
                "aumento del SUHI, pero no lo atribuye a esas variables"),
            "explicacion_que_si_se_sostiene": (

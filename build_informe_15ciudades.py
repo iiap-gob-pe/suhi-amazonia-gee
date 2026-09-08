@@ -165,18 +165,6 @@ def cifras():
         d = _json("cev.json", config.city_output_dir(c))
         if d:
             z["cev"][c] = (d.get("CEV_mediana_C"), d.get("DIV_mediana_m"))
-    z["sost"] = {}
-    for c in TODAS:
-        d = _json("indices_sostenibilidad.json", config.city_output_dir(c))
-        g = (d.get("ods_11_3_1") or {}).get("ghs_pop") or {}
-        w = (d.get("ods_11_3_1") or {}).get("worldpop") or {}
-        if g or w:
-            z["sost"][c] = (g.get("LCRPGR"), w.get("LCRPGR"))
-    z["rsei"] = {}
-    for c in TODAS:
-        d = _json("rsei.json", config.city_output_dir(c))
-        if d:
-            z["rsei"][c] = d
     z["geo"] = _json("geometria_solar_FUENTES.json")
     z["leyenda"] = _csv("leyenda_mapbiomas_c4_uso.csv")
     z["panel"] = {r["ciudad"]: r for r in _csv("panel_vs_expansion.csv")}
@@ -274,7 +262,7 @@ Fecha: {hoy} · 15 ciudades · Landsat 5/7/8/9, MODIS, VIIRS, ECOSTRESS y ASTER
    modelo decenal solo alcanza un R² de 0.10— sino la propia definición del
    indicador: por cada paso de década el impermeable se calienta 1.17 °C y el bosque
    0.95 °C, de modo que **el 69 % del calentamiento es común a las dos superficies
-   y solo el 31 % es el diferencial que el SUHI mide** (§3.15).
+   y solo el 31 % es el diferencial que el SUHI mide** (§3.14).
 6. **Dos análisis paralelos, nunca fundidos**: MapBiomas C4 (30 m, 1985–2025) y
    Dynamic World (10 m, 2016–2025). Se publican por separado porque no son la
    misma medida (§2.9).
@@ -771,28 +759,34 @@ seco, lo que confirma que el numerador está capturando lo que debe. El agua es 
 única clase que **cambia de signo entre el día y la noche**, y es la razón de
 excluirla.
 
-### 3.9 Índices derivados
+### 3.9 Cuánto enfría el verde que queda dentro de la ciudad
 """)
     A(fig("f06_indices.png",
-          "Figura 7. Superficie urbana impermeable, razón verde/construido, índice térmico de la "
-          "cobertura y capacidad de enfriamiento del verde urbano."))
-
+          "Capacidad de enfriamiento del verde urbano por ciudad: cuántos grados "
+          "más caliente está el suelo impermeable que el verde que sobrevive "
+          "dentro de la misma ciudad."))
     cev_v = [v[0] for v in z["cev"].values() if v[0] is not None]
     div_v = [v[1] for v in z["cev"].values() if v[1] is not None]
-    lcr = [(c, v[0], v[1]) for c, v in z["sost"].items()]
-    lcr_g = [q for _c, q, _w in lcr if q is not None]
     A(f"""
-**El verde que queda dentro de la ciudad enfría de verdad.** La capacidad de
-enfriamiento mediana es de **{np.median(cev_v):+.2f} °C** entre suelo impermeable y
-verde intraurbano, con un alcance mediano de **{np.median(div_v):.0f} m** desde el
-borde del parche. Es el resultado con aplicación más directa a planificación.
+Es, junto al UTFVI, el **único índice derivado que este trabajo publica**, y el que
+tiene aplicación más directa a planificación. La capacidad de enfriamiento mediana
+es de **{np.median(cev_v):+.2f} °C** entre suelo impermeable y verde intraurbano,
+con un alcance mediano de **{np.median(div_v):.0f} m** desde el borde del parche:
+más allá de esa distancia, el parche ya no se nota.
 
-**El suelo se consume más rápido que la población en
-{sum(1 for v in lcr_g if v > 1)} de {len(lcr_g)} ciudades** (ODS 11.3.1 con
-GHS-POP). Pero el indicador **depende de la fuente de población**: GHS-POP y
-WorldPop dan veredictos opuestos en dos ciudades y difieren hasta un factor 4 en
-magnitud. El numerador —la superficie impermeable— lo medimos nosotros y es firme;
-toda la incertidumbre está en el denominador.
+**No es el SUHI.** El SUHI contrasta la ciudad con el bosque de referencia, que
+está fuera y no tiene ciudad alrededor; esto contrasta el asfalto con el parque de
+al lado, cuyo enfriamiento está amortiguado por lo construido que lo rodea. Por eso
+sale sistemáticamente menor, y esa diferencia es información.
+
+Los demás índices derivados que el protocolo llegó a calcular —sellado urbano,
+razón verde/construido, índice térmico de la cobertura, ODS 11.3.1 con el área
+verde por habitante y el RSEI— **se retiraron**, porque ninguno sostenía una
+lectura por sí solo: los dos primeros resultaron ser la misma medida invertida
+(ρ = −0.90), el tercero no guarda relación con lo urbano (ρ = −0.02) y lo
+encabezan las tres ciudades no amazónicas, el ODS 11.3.1 cambia de veredicto según
+la fuente de población, y el RSEI no cruza el cambio de sensor de 2013. Quedan
+archivados, con código y productos, en `_retirado_indices_derivados/`.
 
 ### 3.10 Cuánto ha crecido la superficie impermeable
 """)
@@ -813,26 +807,7 @@ sobre los **mismos píxeles**, de modo que la serie no puede subir solo porque l
 ciudad haya crecido sobre terreno más caliente. Las dos series aparecen juntas en
 la Figura 1 de cada reporte por ciudad.
 
-### 3.11 Calidad ecológica
-""")
-    A(fig("f09_rsei_eras.png",
-          "Figura 8. Tendencia del RSEI dentro de cada era de sensor, y el escalón "
-          "que introduce el cambio Landsat 5/7 → 8 en 2013."))
-    esc = [(_json("rsei.json", config.city_output_dir(c)).get("escalon_2013") or {})
-           .get("salto") for c in TODAS]
-    esc = [v for v in esc if v is not None]
-    A(f"""
-Este producto trae una advertencia metodológica que conviene no saltarse. El RSEI
-mide un **nivel**, no una diferencia, así que **no absorbe el cambio de sensor de
-2013**: el escalón mediano es de **{np.median(esc):+.3f}**, positivo en las 15
-ciudades, unas siete veces mayor de lo que explicaría la tendencia de fondo. Sin
-corregirlo, el índice aparentaba **mejorar** en 8 ciudades. Calculado dentro de
-cada era, el resultado se **invierte**: la calidad ecológica se degrada.
-
-Es la mejor ilustración de por qué el SUHI se define como diferencia: el mismo
-salto instrumental que rompe el RSEI se cancela en el SUHI.
-
-### 3.12 Por qué un año sale por encima o por debajo del anterior
+### 3.11 Por qué un año sale por encima o por debajo del anterior
 """)
     A(fig("f08_efecto_mes.png",
           "Figura 9. Efecto del mes de captura sobre la LST del impermeable, "
@@ -876,7 +851,7 @@ tendencias multianuales, que promedian ese ruido.
           "donde la franja gris es la mayor de las cuatro en todas."))
     A("""
 
-### 3.13 Eventos climáticos superpuestos: ¿modula El Niño la isla de calor?
+### 3.12 Eventos climáticos superpuestos: ¿modula El Niño la isla de calor?
 
 Sobre la serie se superponen los grandes eventos climáticos del Pacífico. La
 pregunta es directa: **¿un año de El Niño sale con más isla de calor que uno de
@@ -914,7 +889,7 @@ ciudades.
   que muestran las medianas: +0.09 °C en La Niña frente a −0.01 °C en El Niño.
 - El contraste global roza la significación (p = 0.041), pero **el tamaño del
   efecto es de una décima de grado**, frente a los **1.12 °C** que mueve quitar
-  una sola escena del compuesto (§3.14). Es una décima parte del ruido de
+  una sola escena del compuesto (§3.13). Es una décima parte del ruido de
   muestreo.
 - **Ciudad a ciudad no se sostiene ninguna diferencia.** De las 15 pruebas de El
   Niño contra La Niña, solo Puerto Maldonado baja de p = 0.05 (p = 0.024), y no
@@ -937,9 +912,9 @@ contexto de lectura, no como corrección.
 Producto: `enso_stats.json`, `enso_por_ciudad.csv` y `enso_anomalias.csv`
 (`build_enso_stats.py`).
 
-### 3.14 Cuántas imágenes harían falta para leer un año concreto
+### 3.13 Cuántas imágenes harían falta para leer un año concreto
 
-La sección anterior dejó la pregunta abierta: si el modelo solo explica el 13 %
+La sección anterior dejó la pregunta abierta: si el modelo solo explica el 12 %
 de la variación interanual, ¿qué es el otro 87 %? La respuesta es que **no es un
 fenómeno, es el tamaño de la muestra**.
 
@@ -986,7 +961,7 @@ septiembre–octubre, excluir los meses de efecto negativo de cada ciudad y limi
 a una escena por mes, y **las cuatro empeoraron la serie**, porque todas reducen
 el número de imágenes, que es justo lo que agrava el problema.
 
-### 3.15 El cambio que sí se ve, y por qué ocurre
+### 3.14 El cambio que sí se ve, y por qué ocurre
 
 Si el año no es legible pero la década sí, lo honesto es **mostrar la década**. La
 serie de cada ciudad se agrega en cuatro bloques —1985–1994, 1995–2004, 2005–2014
@@ -1016,12 +991,12 @@ deberían aparecer. **No aparecieron.**
           "década. Izquierda: el driver más plausible —cuánta superficie "
           "impermeable gana la ciudad entre dos décadas— contra el cambio del "
           "SUHI; si la hipótesis fuera cierta la nube tendría pendiente, y su R² "
-          "es 0.007. Derecha: las seis variables de superficie caen dentro de la "
+          "es 0.007. Derecha: las tres variables de superficie caen dentro de la "
           "banda gris, donde una correlación no se distingue del azar con "
           "n = 45."))
     A("""
  El modelo decenal explica el **10 %** del
-cambio —menos aún que el 13 % de la escala anual— y ninguna de las seis variables
+cambio —menos aún que el 12 % de la escala anual— y ninguna de las tres variables
 (hectáreas impermeables, ISU, razón verde/construido, índice térmico de la
 cobertura, bosque en el AOI, deforestación acumulada) alcanza significación ni
 llega a |ρ| = 0.2. Se reporta como resultado negativo.
@@ -1160,10 +1135,7 @@ puede rastrear hasta el fichero que la produjo.
 |---|---|
 | Serie anual por ciudad | `<ciudad>/resumen_anual_{{mapbiomas,dw}}.csv` |
 | Descomposición en los dos términos | `descomposicion_suhi_multiciudad.csv` |
-| Índices derivados | `indices_suhi_multiciudad.csv` |
 | Enfriamiento del verde urbano | `cev_multiciudad.csv` |
-| Sostenibilidad y ODS 11.3.1 | `indices_sostenibilidad_multiciudad.csv` |
-| Calidad ecológica | `rsei_multiciudad.csv` |
 | Efecto del mes de captura | `efecto_mes_multiciudad.csv` |
 | Geometría solar del muestreo | `geometria_solar_multiciudad.csv` |
 | Explicación interanual | `explicacion_interanual_multiciudad.csv` |

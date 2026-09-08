@@ -15,10 +15,9 @@ Salidas en <OUTPUT_DIR>/informe/figuras/:
   f03_tendencias.png          pendiente de Sen por ciudad, con significacion
   f04_dia_noche.png           dia vs noche por sensor
   f05_terminos.png            los dos terminos del SUHI por ciudad
-  f06_indices.png             ISU, RVC, ITC y capacidad de enfriamiento
+  f06_indices.png             capacidad de enfriamiento del verde urbano
   f07_clases_mapbiomas.png    contraste termico de cada clase MapBiomas usada
   f08_efecto_mes.png          mapa de calor ciudad x mes
-  f09_rsei_eras.png           RSEI por era de sensor
 
 Uso:
     python fig_informe_multiciudad.py
@@ -304,36 +303,53 @@ def f05_terminos():
 
 
 def f06_indices():
-    """Indices derivados comparables entre ciudades."""
-    ind, cev = {}, {}
-    for r in _csv("indices_suhi_multiciudad.csv"):
-        ind.setdefault(r["ciudad"], []).append(r)
+    """Enfriamiento del verde urbano: cuanto enfria y hasta donde llega.
+
+    De la familia de indices derivados el protocolo publica solo este y el
+    UTFVI; el resto se retiro por no sostener una lectura propia. Se muestran
+    las dos cifras que lo definen, porque una sin la otra no sirve: un parche
+    que enfria mucho pero solo tres pixeles alrededor no es infraestructura.
+    """
+    cev, div = {}, {}
     for r in _csv("cev_multiciudad.csv"):
         cev.setdefault(r["ciudad"], []).append(_num(r.get("CEV_C")))
-    paneles = [("ISU_pct", "Superficie urbana impermeable (%)", "#c0392b"),
-               ("RVC", "Razón verde/construido", "#17a589"),
-               ("ITC_C", "Índice térmico de la cobertura (°C)", "#e59866"),
-               (None, "Enfriamiento del verde urbano (°C)", "#2874a6")]
-    fig, axes = plt.subplots(1, 4, figsize=(15, 5.4))
-    for ax, (k, etq, col) in zip(axes, paneles):
-        vals = []
-        for c in TODAS:
-            if k is None:
-                v = [q for q in cev.get(c, []) if q is not None]
-                vals.append((c, float(np.median(v)) if v else None))
-            else:
-                v = [_num(r.get(k)) for r in ind.get(c, [])]
-                v = [q for q in v if q is not None]
-                vals.append((c, v[-1] if v else None))
-        vals = [q for q in vals if q[1] is not None]
-        vals.sort(key=lambda t: t[1])
-        ax.barh(np.arange(len(vals)), [q[1] for q in vals], color=col,
-                height=0.66)
-        ax.set_yticks(np.arange(len(vals)), [NOM[q[0]] for q in vals],
-                      fontsize=7.5)
-        ax.set_title(etq, fontsize=10)
-        _estilo(ax)
-    fig.suptitle("Índices derivados por ciudad — estado más reciente", fontsize=13)
+        div.setdefault(r["ciudad"], []).append(_num(r.get("DIV_m")))
+    filas = []
+    for c in TODAS:
+        v = [q for q in cev.get(c, []) if q is not None]
+        w = [q for q in div.get(c, []) if q is not None]
+        if v:
+            filas.append((c, float(np.median(v)),
+                          float(np.median(w)) if w else None))
+    if not filas:
+        return None
+    filas.sort(key=lambda t: t[1])
+    y = np.arange(len(filas))
+
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(13, 5.8), sharey=True,
+                                 gridspec_kw={"width_ratios": [1.15, 1]})
+    a1.barh(y, [f[1] for f in filas], color="#2874a6", height=0.66)
+    for i, f in enumerate(filas):
+        a1.text(f[1] + 0.06, i, f"{f[1]:+.2f}", va="center", fontsize=8,
+                color="#2874a6")
+    a1.set_yticks(y, [NOM[f[0]] for f in filas], fontsize=9)
+    a1.set_xlabel("Cuánto enfría (°C)")
+    a1.set_title("El suelo impermeable está estos grados más caliente\n"
+                 "que el verde que sobrevive dentro de la misma ciudad",
+                 fontsize=11)
+    _estilo(a1)
+
+    hay = [(i, f) for i, f in enumerate(filas) if f[2] is not None]
+    a2.barh([i for i, _ in hay], [f[2] for _, f in hay], color="#17a589",
+            height=0.66)
+    for i, f in hay:
+        a2.text(f[2] + 6, i, f"{f[2]:.0f}", va="center", fontsize=8,
+                color="#17a589")
+    a2.set_xlabel("Hasta dónde llega (m desde el borde del parche)")
+    a2.set_title("Distancia a la que la temperatura del suelo\n"
+                 "deja de subir al alejarse del parche verde", fontsize=11)
+    _estilo(a2)
+    fig.suptitle("Capacidad de enfriamiento del verde urbano", fontsize=13)
     fig.tight_layout()
     return _guarda(fig, "f06_indices.png")
 
@@ -396,54 +412,6 @@ def f08_efecto_mes():
                  "«julio enfría, octubre calienta» vale en el conjunto, "
                  "no en cada ciudad", fontsize=11)
     return _guarda(fig, "f08_efecto_mes.png")
-
-
-def f09_rsei():
-    """RSEI por era de sensor: la serie no cruza 2013."""
-    filas = []
-    for c in TODAS:
-        d = _json("rsei.json", config.city_output_dir(c))
-        if not d:
-            continue
-        a = (d.get("tendencia_aoi_era_TM_ETM") or {})
-        b = (d.get("tendencia_aoi_era_OLI") or {})
-        filas.append((c, _num(a.get("sen_por_anio")), _num(a.get("p_mann_kendall")),
-                      _num(b.get("sen_por_anio")), _num(b.get("p_mann_kendall")),
-                      _num((d.get("escalon_2013") or {}).get("salto"))))
-    if not filas:
-        return None
-    filas.sort(key=lambda t: (t[1] if t[1] is not None else 0))
-    y = np.arange(len(filas))
-    fig, (a1, a2) = plt.subplots(1, 2, figsize=(13, 5.8),
-                                 gridspec_kw={"width_ratios": [2, 1]})
-    w = 0.38
-    for j, (i_s, i_p, etq, col) in enumerate(
-            [(1, 2, "1985–2012 (TM/ETM+)", "#2874a6"),
-             (3, 4, "2013–2025 (OLI)", "#c0392b")]):
-        v = [f[i_s] or 0 for f in filas]
-        al = [1.0 if (f[i_p] is not None and f[i_p] < 0.05) else 0.35
-              for f in filas]
-        for k, (vv, aa) in enumerate(zip(v, al)):
-            a1.barh(k + (j - 0.5) * w, vv, height=w, color=col, alpha=aa)
-    a1.axvline(0, color="#555", lw=0.9)
-    a1.set_yticks(y, [NOM[f[0]] for f in filas], fontsize=8.5)
-    a1.set_xlabel("Tendencia del RSEI (por año)")
-    a1.set_title("Calidad ecológica: tendencia DENTRO de cada era de sensor")
-    from matplotlib.patches import Patch
-    a1.legend(handles=[Patch(color="#2874a6", label="1985–2012 (TM/ETM+)"),
-                       Patch(color="#c0392b", label="2013–2025 (OLI)"),
-                       Patch(color="#999999", alpha=0.35,
-                             label="translúcido: no significativa")],
-              fontsize=8, frameon=False, loc="lower left")
-    _estilo(a1)
-    a2.barh(y, [f[5] or 0 for f in filas], color="#e59866", height=0.62)
-    a2.set_yticks(y, [])
-    a2.set_xlabel("Escalón del cambio de sensor en 2013")
-    a2.set_title("Por qué no hay tendencia\nde periodo completo", fontsize=10)
-    a2.axvline(0, color="#555", lw=0.9)
-    _estilo(a2)
-    fig.tight_layout()
-    return _guarda(fig, "f09_rsei_eras.png")
 
 
 def f10_lineas_todas():
@@ -992,7 +960,7 @@ def f17_drivers_decadal():
     a2.set_xlim(-max(lim, max(abs(q) for q in rho)) * 2.0,
                 max(lim, max(abs(q) for q in rho)) * 2.0)
     a2.set_xlabel("Correlación de Spearman con el cambio del SUHI")
-    a2.set_title("Las seis variables de superficie caen dentro\n"
+    a2.set_title("Las tres variables de superficie caen dentro\n"
                  "de la banda del azar: ninguna es utilizable", fontsize=11)
     a2.legend(fontsize=9, frameon=False, loc="lower right")
     _estilo(a2)
@@ -1087,7 +1055,7 @@ def main():
     hechas = []
     for f in (f01_ranking, f02_series, f03_tendencias, f04_dia_noche,
               f05_terminos, f06_indices, f07_clases, f08_efecto_mes,
-              f09_rsei, f10_lineas_todas, f11_crecimiento, f12_horarios,
+              f10_lineas_todas, f11_crecimiento, f12_horarios,
               f13_mascaras, f14_panel, f15_decadal, f16_enso,
               f17_drivers_decadal, f18_explicacion_interanual):
         try:

@@ -73,7 +73,10 @@ print = functools.partial(print, flush=True)
 # que predice la fisica. No se usan los demas para no meter ruido.
 METEO = ["t2m_C", "vpd_kPa", "rad_solar_hora_MJm2", "blh_m", "cmf",
          "nub_baja_era5_pct", "swvl1_m3m3", "nub_era5_pct", "pp_24h_mm"]
-SUPERFICIE = ["impermeable_ha", "ISU_pct", "RVC", "ITC_C"]
+# Los indices derivados se retiraron del protocolo: la familia de
+# superficie se queda con las cantidades crudas de cobertura, que son las
+# que siguen publicandose (§12.2).
+SUPERFICIE = ["impermeable_ha", "bosque_ha", "deforestacion_acum_ha"]
 FAMILIAS = [("muestreo", "Muestreo (fechas de captura)"),
             ("meteo", "Meteorología del día del paso"),
             ("superficie", "Cambio de la superficie"),
@@ -125,11 +128,7 @@ def datos_ciudad(city):
                  ["sesgo_SUHI_C", "sesgo_LST_impermeable_C", "sesgo_LST_bosque_C"])
     met = _tabla(os.path.join(config.OUTPUT_DIR, "meteo_anual_multiciudad.csv"),
                  city, METEO)
-    sup = _tabla(os.path.join(root, "drivers_cobertura.csv"), city,
-                 ["impermeable_ha"])
-    for y, d in _tabla(os.path.join(root, "indices_suhi.csv"), city,
-                       ["ISU_pct", "RVC", "ITC_C"]).items():
-        sup.setdefault(y, {}).update(d)
+    sup = _tabla(os.path.join(root, "drivers_cobertura.csv"), city, SUPERFICIE)
     return term, ses, met, sup
 
 

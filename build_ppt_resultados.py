@@ -891,32 +891,6 @@ def construye(z):
              "La infraestructura urbana es de las clases más calientes, lo que "
              "confirma que el numerador captura lo que debe. El agua es la única "
              "que cambia de signo entre día y noche.")
-    b.vinetas("Qué mide cada uno de estos índices", [
-        "**Los tres se calculan sobre TODO el AOI** —el área de estudio "
-        "completa, ciudad más su entorno de 10 km— y con la superficie "
-        "impermeable **del año que se mide**, no con la huella máxima del "
-        "periodo. No son índices del núcleo urbano: son del territorio.",
-        "**ISU · superficie urbana impermeable**: qué porcentaje del AOI es "
-        "impermeable, es decir 100 × hectáreas impermeables ÷ hectáreas del AOI. "
-        "En estas ciudades va del 1.7 % al 6.4 %: la ciudad ocupa una fracción "
-        "pequeña de su propio AOI.",
-        "**RVC · razón verde/construido**: cuántas hectáreas de cobertura que "
-        "enfría quedan por cada hectárea impermeable, es decir (bosque + "
-        "vegetación no boscosa) ÷ impermeable, también en todo el AOI. Cae "
-        "rápido cuando la ciudad crece, porque el numerador baja y el "
-        "denominador sube a la vez.",
-        "**ITC · índice térmico de la cobertura**: cuántos grados más caliente "
-        "es el AOI **de lo que sería si fuera todo bosque**. Se suma, clase por "
-        "clase, cuánto más caliente está esa clase que el bosque, pesando cada "
-        "una por la superficie que ocupa. No es el SUHI: el SUHI compara solo el "
-        "impermeable contra el bosque; el ITC pesa **el mosaico entero**, "
-        "incluido el pasto y el cultivo.",
-    ])
-    b.imagen("Índices derivados por ciudad",
-             os.path.join(FIGS, "f06_indices.png"),
-             "ISU, razón verde/construido e índice térmico de la cobertura, los "
-             "tres sobre el AOI completo, más la capacidad de enfriamiento del "
-             "verde urbano.")
     b.vinetas("El verde de dentro de la ciudad: cuánto enfría y hasta dónde", [
         f"**Enfría {cev:+.2f} °C de mediana.** Es exactamente eso: el suelo "
         f"impermeable de la ciudad está {cev:.2f} °C **más caliente** que el "
@@ -1037,14 +1011,14 @@ def construye(z):
              "Izquierda: el driver más plausible —cuánta superficie impermeable "
              "gana la ciudad entre dos décadas— contra el cambio del SUHI. Si la "
              "hipótesis fuera cierta la nube tendría pendiente, y su R² es 0.007. "
-             "Derecha: las seis variables de superficie caen dentro de la banda "
+             "Derecha: las tres variables de superficie caen dentro de la banda "
              "gris, donde una correlación no se distingue del azar con n = 45.")
     b.vinetas("Qué se puso a prueba y qué salió", [
         "**Hipótesis:** si a escala anual el ruido tapaba a las causas, al "
         "promediar diez años deberían aparecer —el crecimiento de la ciudad, la "
         "deforestación, la pérdida de verde—.",
         "**No aparecieron.** El modelo decenal explica el **10 %** del cambio, "
-        "menos aún que el 13 % de la escala anual, y **ninguna** de las seis "
+        "menos aún que el 12 % de la escala anual, y **ninguna** de las tres "
         "variables llega a ser significativa.",
         "Se reporta como resultado negativo: la hipótesis era razonable, la "
         "predicción era clara y la medición la rechazó.",
@@ -1176,8 +1150,8 @@ def construye(z):
         "**No se puede decir qué causa que el SUHI suba o baje** de un año al "
         "siguiente. Se probaron las tres familias que el satélite permite medir "
         "—fechas de captura, meteorología del día del paso y cambio de la "
-        "superficie— y juntas explican el **13 %**. A escala de década tampoco: "
-        "ninguna de las seis variables de superficie resiste la comprobación.",
+        "superficie— y juntas explican el **12 %**. A escala de década tampoco: "
+        "ninguna de las tres variables de superficie resiste la comprobación.",
         "**Faltan las variables que probablemente sí explicarían**: materiales y "
         "albedo de los techos, altura y densidad de la manzana, tráfico y calor "
         "antropogénico, riego y humedad del suelo urbano. Nada de eso existe "

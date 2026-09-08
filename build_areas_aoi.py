@@ -61,8 +61,8 @@ def area_mascara(fp):
 
 
 def ultimo_anio(city):
-    """Ultima fila de indices_suhi.csv: huella impermeable y bosque de ese ano."""
-    fp = os.path.join(config.city_output_dir(city), "indices_suhi.csv")
+    """Ultima fila de drivers_cobertura.csv: impermeable y bosque de ese ano."""
+    fp = os.path.join(config.city_output_dir(city), "drivers_cobertura.csv")
     if not os.path.isfile(fp):
         return {}
     filas = list(csv.DictReader(io.open(fp, encoding="utf-8")))
@@ -119,7 +119,7 @@ def main():
            "mascaras": {k: v for k, v in MASCARAS},
            "nota": ("el AOI se toma como el numero de pixeles CON DATO de las "
                     "mascaras de 30 m; la columna aoi_ha_tabla es el AOI que "
-                    "declara indices_suhi.csv y sirve de comprobacion cruzada"),
+                    "declara drivers_cobertura.csv y sirve de comprobacion cruzada"),
            "filas": filas}
     doc.update(sello("build_areas_aoi.py", argv=sys.argv))
     with io.open(os.path.join(root, "areas_aoi_FUENTES.json"), "w",

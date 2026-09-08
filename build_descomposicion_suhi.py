@@ -88,12 +88,9 @@ DRV_ATM = {
     "tcwv_kgm2": ("Agua precipitable (control de medida)", None),
 }
 
-# Drivers de SUPERFICIE, de §12.2/§12.3. Se esperan sobre la LST del impermeable.
+# Drivers de SUPERFICIE (§12.2). Se esperan sobre la LST del impermeable.
 DRV_SUP = {
     "impermeable_ha": ("Superficie impermeable", "+"),
-    "ISU_pct": ("Índice de Superficie Urbana impermeable", "+"),
-    "RVC": ("Razón Verde/Construido", "-"),
-    "ITC_C": ("Índice Térmico de la Cobertura", "+"),
     "bosque_ha": ("Bosque en el AOI", "-"),
     "deforestacion_acum_ha": ("Deforestación acumulada", "+"),
 }
@@ -237,10 +234,7 @@ def procesa(city):
                                       "meteo_anual_multiciudad.csv"),
                          city, list(DRV_ATM))
     sup = _tabla_externa(os.path.join(root, "drivers_cobertura.csv"), city,
-                         ["impermeable_ha", "bosque_ha", "deforestacion_acum_ha"])
-    for y, d in _tabla_externa(os.path.join(root, "indices_suhi.csv"), city,
-                               ["ISU_pct", "RVC", "ITC_C"]).items():
-        sup.setdefault(y, {}).update(d)
+                         list(DRV_SUP))
 
     out, filas = {}, []
     for k, ser in datos.items():

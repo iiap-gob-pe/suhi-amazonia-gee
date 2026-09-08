@@ -185,12 +185,6 @@ INDICE_FAMILIA = {
                       "pérdida de bosque anualizada sobre el bosque inicial"),
     "PCU_pct": ("causa", "Presión de Conversión Urbana (%)",
                 "qué fracción del bosque perdido pasó directamente a urbano"),
-    "ISU_pct": ("estado", "Índice de Superficie Urbana impermeable (%)",
-                "superficie impermeable sobre el AOI"),
-    "RVC": ("estado", "Razón Verde/Construido",
-            "hectáreas de cobertura enfriante por hectárea impermeable"),
-    "ITC_C": ("explicación", "Índice Térmico de la Cobertura (°C)",
-              "exceso térmico que predice la mezcla de coberturas del AOI"),
 }
 
 
@@ -453,68 +447,6 @@ def tabla_descomposicion(d):
              + "".join(filas) + "</table>")
     return tend + lect + tabla
 
-
-def load_indices_suhi(out_root):
-    """(ultima fila, primera fila, correlaciones) de build_indices_suhi.py."""
-    fc = os.path.join(out_root, "indices_suhi.csv")
-    fj = os.path.join(out_root, "indices_suhi.json")
-    filas, corr = [], {}
-    if os.path.exists(fc):
-        with open(fc, encoding="utf-8") as fh:
-            filas = list(csv.DictReader(fh))
-    if os.path.exists(fj):
-        with open(fj, encoding="utf-8") as fh:
-            corr = json.load(fh).get("correlaciones", {})
-    return filas, corr
-
-
-def tabla_indices_suhi(filas, corr, claves):
-    """Valor inicial/final de cada indice y su asociacion con las series SUHI."""
-    if not filas:
-        return ""
-
-    def val(f, k):
-        v = f.get(k)
-        try:
-            return float(v)
-        except (TypeError, ValueError):
-            return None
-
-    ini, fin = filas[0], filas[-1]
-    presentes = [(k, t) for k, t in claves if k in corr]
-    th = "".join(f"<th colspan=2>{t}</th>" for _k, t in presentes)
-    sub = "".join("<th>ρ</th><th>p (n)</th>" for _ in presentes)
-    out = []
-    for k, (fam, nom, expl) in INDICE_FAMILIA.items():
-        vi, vf = val(ini, k), val(fin, k)
-        celdas = ""
-        for sk, _t in presentes:
-            v = corr[sk].get(k, {})
-            rho, p, n = v.get("rho"), v.get("p"), v.get("n", 0)
-            if rho is None:
-                celdas += f"<td>—</td><td>n={n}</td>"
-            else:
-                b = "<b>" if v.get("utilizable") else ""
-                c = "</b>" if v.get("utilizable") else ""
-                celdas += f"<td>{b}{rho:+.2f}{c}</td><td>{p:.3f} (n={n})</td>"
-        ini_txt = f"{vi:,.2f}" if vi is not None else "—"
-        # Un indice sin valor NO se oculta: se muestra con su motivo. La PCU
-        # queda indefinida cuando el bosque no disminuyo en el periodo -no hay
-        # denominador-, y esconder la fila borraria justamente ese hallazgo.
-        if vf is None:
-            fin_txt = ("<b>n/a</b><br><small>el bosque no disminuyó "
-                       "en el periodo</small>" if k == "PCU_pct"
-                       else "<b>n/a</b><br><small>sin dato suficiente</small>")
-        else:
-            fin_txt = f"<b>{vf:,.2f}</b>"
-        out.append(f"<tr><td><b>{nom}</b><br><small>{fam} · {expl}</small></td>"
-                   f"<td>{ini_txt}</td><td>{fin_txt}</td>{celdas}</tr>")
-    if not out:
-        return ""
-    return (f"<table><tr><th rowspan=2>Índice derivado</th>"
-            f"<th rowspan=2>{ini.get('anio', '')}</th>"
-            f"<th rowspan=2>{fin.get('anio', '')}</th>{th}</tr>"
-            f"<tr>{sub}</tr>{''.join(out)}</table>")
 
 DRIVER_ETIQUETA = {
     "bosque_ha": "Bosque (ha)",
@@ -904,130 +836,6 @@ def tabla_cev(out_root):
             "<p><small>Últimos 8 años de la serie; el histórico completo está en "
             "<code>cev.csv</code> y la curva por parche en "
             "<code>cev_perfil.csv</code>.</small></p>")
-
-
-def tabla_sostenibilidad(out_root):
-    """ODS 11.3.1 y area verde por habitante, por fuente de poblacion (§6.5.3)."""
-    d = _jload(out_root, "indices_sostenibilidad.json")
-    if not d:
-        return ""
-    ods = d.get("ods_11_3_1") or {}
-    fil = ""
-    for fu in sorted(ods):
-        o = ods[fu]
-        r = o.get("LCRPGR")
-        cel = ("<td><i>no interpretable</i></td>" if r is None
-               else f"<td><b>{r:.2f}</b></td>" if r > 1 else f"<td>{r:.2f}</td>")
-        fil += (f"<tr><td>{fu}</td>"
-                f"<td>{o['periodo'][0]}–{o['periodo'][1]}</td>"
-                f"<td>{o.get('TCS_pct_anual')}</td>"
-                f"<td>{o.get('TCP_pct_anual')}</td>{cel}"
-                f"<td><small>{o.get('interpretacion','')}</small></td></tr>")
-    ep = d.get("epocas") or []
-    avh = ""
-    for fu in sorted({e["fuente_poblacion"] for e in ep}):
-        ee = [e for e in ep if e["fuente_poblacion"] == fu]
-        if not ee:
-            continue
-        u = ee[-1]
-        avh += (f"<tr><td>{fu}</td><td>{u['epoca']}</td>"
-                f"<td>{u['poblacion_aoi']:,}</td>"
-                f"<td>{u.get('AVH_intraurbano_m2_hab')}</td>"
-                f"<td>{u.get('AVH_aoi_m2_hab')}</td></tr>").replace(",", " ")
-    return ("<h3>ODS 11.3.1: ¿la ciudad se expande más rápido de lo que crece su "
-            "gente?</h3>"
-            "<table><thead><tr><th>Fuente de población</th><th>Periodo</th>"
-            "<th>Suelo (%/año)</th><th>Población (%/año)</th><th>Razón</th>"
-            "<th>Lectura</th></tr></thead>"
-            f"<tbody>{fil}</tbody></table>"
-            "<p><small>Razón por encima de 1 = la ciudad consume suelo más "
-            "rápido de lo que crece su población, es decir se expande perdiendo "
-            "densidad.</small></p>"
-            "<p class=\"cav\"><b>El indicador depende de qué fuente de población "
-            "se use, y no poco.</b> Sobre las 15 ciudades, GHS-POP y WorldPop "
-            "coinciden en el veredicto —por encima o por debajo de 1— en 12, "
-            "pero lo invierten en 2 (Iquitos y Pucallpa) y la magnitud puede "
-            "diferir en un factor 4 incluso cuando coinciden (Pucallpa: 3.77 "
-            "frente a 0.90). El numerador, la superficie impermeable, se mide aquí "
-            "y es firme; la incertidumbre está toda en el denominador. Lo "
-            "defendible es la lectura conjunta de las dos filas, no una de "
-            "ellas.</p>"
-            "<h3>Área verde por habitante</h3>"
-            "<table><thead><tr><th>Fuente</th><th>Época</th><th>Población AOI</th>"
-            "<th>Intraurbana (m²/hab)</th><th>Todo el AOI (m²/hab)</th></tr>"
-            "</thead>"
-            f"<tbody>{avh}</tbody></table>"
-            "<p class=\"cav\"><b>Ninguna de estas cifras es un veredicto de "
-            "cumplimiento.</b> El estándar de ~9 m²/hab que suele citarse se "
-            "refiere a área verde <b>pública y accesible</b>, y aquí se mide "
-            "vegetación de cualquier tipo y titularidad: separarlas exige un "
-            "inventario de espacio público que no existe para estas ciudades. "
-            "La columna del AOI incluye además el bosque circundante y no es "
-            "área verde urbana: se da para trazabilidad. Y las tres fuentes de "
-            "población difieren hasta un factor 2 sobre el mismo AOI, así que "
-            "todo lo que se divide por población se lee por fuente, nunca como "
-            "cifra única (§6.5.3).</p>")
-
-
-def tabla_rsei(out_root):
-    """RSEI: calidad ecologica sintetica, serie comparable entre anos (§6.5.4)."""
-    d = _jload(out_root, "rsei.json")
-    if not d:
-        return ""
-    an = d.get("anios") or []
-    if len(an) < 5:
-        return ""
-    car = d.get("cargas_pc1", {})
-    cuerpo = "".join(
-        f"<tr><td>{a['anio']}</td><td>{a['RSEI_aoi']:.3f}</td>"
-        f"<td>{a['RSEI_impermeable'] if a['RSEI_impermeable'] is not None else '—'}"
-        f"</td><td>{a['verdor_medio']}</td><td>{a['humedad_medio']}</td>"
-        f"<td>{a['calor_medio']}</td><td>{a['sequedad_medio']}</td></tr>"
-        for a in an[-8:])
-    def _frase(t):
-        s, p = t.get("sen_por_anio"), t.get("p_mann_kendall")
-        if s is None:
-            return "sin tendencia calculable"
-        if p is not None and p < 0.05:
-            return (f"<b>{'mejora' if s > 0 else 'empeora'} {abs(s):.4f}/año</b> "
-                    f"(p={p:.3f})")
-        return f"{s:+.4f}/año, no significativa (p={p:.3f})"
-
-    e = d.get("escalon_2013") or {}
-    a, b = (d.get("tendencia_aoi_era_TM_ETM", {}),
-            d.get("tendencia_aoi_era_OLI", {}))
-    salto = e.get("salto")
-    tend = (f"<b>no se publica tendencia de periodo completo.</b> El cambio de "
-            f"sensor Landsat 5/7 → 8 de 2013 mete aquí un escalón de "
-            f"<b>{salto:+.3f}</b>"
-            + (f" (el ruido de los demás cortes de la serie es "
-               f"{e.get('ruido_p95_otros_cortes'):.3f})"
-               if e.get("ruido_p95_otros_cortes") is not None else "")
-            + ", y el RSEI es un nivel: a diferencia del SUHI, que es una "
-              "diferencia, ese salto no se cancela. Dentro de cada era: "
-              f"1985–2012 {_frase(a)}; 2013–2025 {_frase(b)}"
-            if salto is not None else
-            "no se publica tendencia de periodo completo por el cambio de sensor "
-            f"de 2013. Dentro de cada era: 1985–2012 {_frase(a)}; "
-            f"2013–2025 {_frase(b)}")
-    cargas = ", ".join(f"{k} {v:+.2f}" for k, v in car.items())
-    return (f"<p>La primera componente explica el "
-            f"<b>{d.get('varianza_explicada_pc1', 0)*100:.0f} %</b> de la "
-            f"varianza, con cargas {cargas}; los cuatro signos son los que exige "
-            f"su papel físico"
-            f"{'' if d.get('signos_coherentes', True) else ' <b>SALVO ' + ','.join(d.get('componentes_con_signo_inesperado', [])) + '</b>'}"
-            f". Sobre {d.get('n_anios')} años, {tend}.</p>"
-            "<table><thead><tr><th>Año</th><th>RSEI (AOI)</th>"
-            "<th>RSEI (impermeable)</th><th>Verdor</th><th>Humedad</th>"
-            "<th>Calor (°C)</th><th>Sequedad</th></tr></thead>"
-            f"<tbody>{cuerpo}</tbody></table>"
-            "<p><small>Últimos 8 años; serie completa en <code>rsei.csv</code>. "
-            "RSEI alto = mejor calidad ecológica. Los límites de normalización y "
-            "las cargas son <b>fijos para toda la serie</b>: sin eso el índice "
-            "sería relativo a cada imagen y no habría serie en absoluto. Es "
-            "condición necesaria pero no suficiente — la comparación sigue sin "
-            "cruzar 2013, por el motivo que explica el párrafo siguiente "
-            "(§6.5.4).</small></p>")
 
 
 def bloque_geometria(out_root, ciudad):
@@ -2010,13 +1818,8 @@ def build_html(out_root, ciudad, rows, areas, mk_a, mk_c, mk_ref, mk_u,
     panel_bloque = bloque_panel(rows, panel, mk_a, mk_ap, ciudad)
     meses_agrupada_tab = tabla_meses_agrupada(out_root)
     cev_tab = tabla_cev(out_root)
-    sostenibilidad_tab = tabla_sostenibilidad(out_root)
-    rsei_tab = tabla_rsei(out_root)
     _clave_desc = "dw" if SERIE["suffix"] == "_dw" else "mapbiomas"
     descomp_tab = tabla_descomposicion(load_descomposicion(out_root, _clave_desc))
-    _fil_idx, _corr_idx = load_indices_suhi(out_root)
-    indices_tab = tabla_indices_suhi(
-        _fil_idx, _corr_idx, [_dia, ("noche_modis", "SUHI noche (MODIS)")])
     panel_li = ""
     if mk_ap and mk_ap.get("p") is not None:
         panel_li = (f"<li><b>Tendencia SUHI A panel</b> (píxeles urbanos fijos, "
@@ -2224,26 +2027,6 @@ que ahí un ρ alto no es evidencia fuerte. Ojo además con la <b>colinealidad</
 pérdida de bosque, expansión impermeable y tiempo avanzan juntos, de modo que sus
 correlaciones no son efectos independientes.</p>
 
-<h2>Índices derivados: causa, estado y explicación</h2>
-<p>Las variables de la sección anterior están en hectáreas, y una hectárea no es
-comparable entre ciudades de distinto tamaño ni dice por sí sola qué proceso hay
-detrás. Estos <b>índices</b> normalizan esas magnitudes y cada uno responde a una
-pregunta concreta: <b>causa</b> (qué proceso transforma el territorio),
-<b>estado</b> (cómo está hoy) y <b>explicación</b> (cuánto exceso térmico predice
-la propia mezcla de coberturas).</p>
-{indices_tab}
-{img(figs.get('indices'), "Figura 10. Índices derivados: superficie urbana impermeable, razón verde/construido e índice térmico de la cobertura.")}
-<p class="cav"><b>Dos lecturas que conviene no confundir.</b> El <b>ITC</b> no es
-el SUHI: el SUHI compara el dominio impermeable contra el bosque, mientras que el
-ITC pondera por área el exceso térmico de <i>todas</i> las coberturas del AOI
-frente a un AOI enteramente boscoso. El SUHI dice cuánto calienta la ciudad; el
-ITC, cuánto calienta el territorio. Y la <b>PCU</b> separa dos historias que una
-simple pérdida de bosque confunde: una ciudad que se expande <i>sobre</i> su
-bosque y otra que lo hace sobre pasto deforestado décadas atrás — misma cifra de
-deforestación, políticas públicas distintas. Como en la sección anterior, todo es
-<b>asociación y no causalidad</b> (§12.1), la negrita marca las asociaciones
-significativas con el signo físicamente esperado, y el <i>n</i> pesa tanto como ρ.</p>
-
 {panel_bloque}
 
 <h2>Por qué sube o baja el SUHI: sus dos términos</h2>
@@ -2296,7 +2079,7 @@ otras.</p>
 {img(figs.get('explic'), "Figura 12. Descomposición del cambio interanual del SUHI. Las barras apilan la contribución estimada de cada familia; la línea negra es el cambio realmente observado. La distancia entre ambas es lo que ninguna familia explica.")}
 {explicacion_tab}
 <p class="cav"><b>Lo que este análisis dice de verdad, y conviene no exagerarlo.</b>
-El modelo conjunto explica solo el <b>13 %</b> de la variación interanual del SUHI,
+El modelo conjunto explica solo el <b>12 %</b> de la variación interanual del SUHI,
 y en la mayoría de los años el término dominante es <b>«no explicado»</b>. De lo
 que sí se explica, las fechas de captura son con diferencia la familia que más
 años domina —muy por delante de la meteorología y de la superficie—, que es la
@@ -2317,12 +2100,7 @@ comprobó que la composición del muestreo <b>no deriva</b> a lo largo de la ser
 
 {decadal_bloque}
 
-<h2>Productos derivados: enfriamiento del verde, sostenibilidad y calidad ecológica</h2>
-<p>Los índices de §12.3 se derivan solo de cobertura y temperatura. Estos tres
-responden preguntas distintas —de gestión, de planificación urbana y de calidad
-ambiental— y cierran los productos derivados que la metodología define en §6.5.</p>
-
-<h3>¿Cuánto enfría el verde que queda dentro de la ciudad, y hasta dónde llega?</h3>
+<h2>¿Cuánto enfría el verde que queda dentro de la ciudad?</h2>
 <p>Se compara la LST del suelo impermeable con la del verde <b>intraurbano</b>, y se
 mide hasta qué distancia de cada parche verde se sigue notando su efecto. <b>No es
 el SUHI</b>: el SUHI contrasta la ciudad con el bosque de referencia exterior,
@@ -2336,32 +2114,6 @@ densidad— y parte del contraste puede venir de ahí y no del verde. La columna
 «sin punto de giro» cuenta los parches cuyo alcance no llega a estabilizarse
 dentro de los 900 m evaluados: su distancia está censurada y no se rellena con la
 cota (§6.5.2).</p>
-
-<h2>Suelo consumido frente a población, y verde por habitante</h2>
-{sostenibilidad_tab}
-
-<h2>Calidad ecológica sintética (RSEI)</h2>
-<p>Resume en un número el verdor, la humedad, el calor y la sequedad del
-territorio, con pesos que salen de los propios datos por análisis de componentes
-principales.</p>
-{rsei_tab}
-<p class="cav">Es una <b>síntesis, no una explicación</b>: sus cuatro componentes
-ya se analizan por separado en este reporte y mandan ellas cuando discrepen. Para
-que el índice signifique lo que dice hicieron falta dos cosas que no son opcionales:
-la capa de humedad tiene que ser la de la transformación <i>tasseled cap</i> —el
-NDWI resultó ser el espejo del NDVI, correlación −0.997— y hay que <b>excluir las
-láminas de agua</b> antes del análisis de componentes, porque en un AOI amazónico
-el agua domina la primera componente y la convierte en un eje agua-tierra. Con
-ambas correcciones las cuatro cargas salen con el signo que exige la física, y el
-reporte lo verifica en cada ciudad (§6.5.4).</p>
-<p class="cav"><b>Y una limitación que conviene tener presente al leer la
-columna.</b> El RSEI mide un <b>nivel</b>, no una diferencia, así que el cambio de
-sensor de 2013 no se cancela como sí se cancela en el SUHI. Medido sobre las 15
-ciudades, ese escalón vale <b>+0.116</b> de mediana frente a los +0.015 que
-predice la tendencia de fondo, y es positivo en <b>todas</b>. Dentro de cada era
-de sensor las tendencias son planas: la aparente mejora de la calidad ecológica
-era instrumental. Cerrar el corte exigiría calibración cruzada sobre años con
-Landsat 7 y 8 simultáneos, que no está hecha (§6.5.4).</p>
 
 <h2>Anexo A. Área de estudio (AOI) y máscaras</h2>
 {img(figs.get('aoi'), f"Figura A1. AOI fijo de {ciudad.replace('_',' ').title()} sobre RGB Landsat.")}

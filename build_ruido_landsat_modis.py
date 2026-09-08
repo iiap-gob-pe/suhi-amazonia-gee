@@ -2,7 +2,7 @@
 """¿Cuantas observaciones hacen falta para leer un ANO concreto? (§12.7)
 
 El resultado de §12.6 fue que la variacion interanual del SUHI no es
-interpretable: un modelo con fechas, meteorologia y superficie explica el 13 %, y
+interpretable: un modelo con fechas, meteorologia y superficie explica el 12 %, y
 el analisis de influencia mostro que quitar UNA sola escena Landsat mueve el ano
 1.12 C, cuando toda la variacion interanual es 1.41 C. La causa no es el
 fenomeno: es que el compuesto anual se construye con unas 7 escenas.

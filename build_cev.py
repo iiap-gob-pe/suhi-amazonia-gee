@@ -82,7 +82,7 @@ from run_todas_ciudades import TODAS
 print = functools.partial(print, flush=True)
 
 NDVI_VERDE = 0.35        # por debajo no es vegetacion funcional en 30 m
-DILATA_PX = 10           # 300 m: margen de la huella urbana alrededor del sellado
+DILATA_PX = 10           # 300 m: margen de la huella urbana alrededor de la superficie impermeable
 ANILLOS_M = [0, 30, 60, 90, 120, 150, 210, 270, 330, 390, 450, 600, 750, 900]
 MIN_PIX_DOM = 100        # por dominio (impermeable / verde)
 MIN_PIX_ANILLO = 30
@@ -275,7 +275,7 @@ def analiza(city):
                              "n": len(ys)},
            "advertencia": ("no es el SUHI: el SUHI compara la ciudad con el "
                            "bosque de referencia EXTERIOR, y la CEV compara el "
-                           "sellado con el verde que queda DENTRO, cuyo "
+                           "impermeable con el verde que queda DENTRO, cuyo "
                            "enfriamiento esta amortiguado por el entorno "
                            "construido. La CEV es por eso sistematicamente menor")}
     return filas, perfiles, doc

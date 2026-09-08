@@ -16,7 +16,7 @@ Este producto hace dos cosas:
 2. EXPLICARLO. Sobre los pares de decadas consecutivas de cada ciudad se repite
    el ejercicio de §12.7 -mismas familias de variables, mismo metodo- y se compara
    el R2 con el que daba a escala anual. Ademas se descompone el cambio en sus dos
-   terminos, que es la explicacion mas directa: el SUHI sube porque el sellado se
+   terminos, que es la explicacion mas directa: el SUHI sube porque el impermeable se
    calienta mas rapido que el bosque, y esa comparacion se puede hacer.
 
 3. DECIDIR EL TAMANO DEL BLOQUE MIDIENDO. La decada no puede ser una eleccion
@@ -67,8 +67,8 @@ BLOQUES = (2, 3, 4, 5, 7, 10, 13, 20)
 
 # variable -> etiqueta y signo que predice la fisica sobre el SUHI
 DRIVERS = {
-    "impermeable_ha": ("Superficie sellada", "+"),
-    "ISU_pct": ("Sellado urbano (%)", "+"),
+    "impermeable_ha": ("Superficie impermeable", "+"),
+    "ISU_pct": ("Superficie urbana impermeable (%)", "+"),
     "RVC": ("Razón verde/construido", "-"),
     "ITC_C": ("Índice térmico de la cobertura", "+"),
     "bosque_ha": ("Bosque en el AOI", "-"),
@@ -330,7 +330,7 @@ def main():
         "ciudades_evaluadas": len(exceso),
         "exceso_por_ciudad_C": exceso,
         "lectura": ("las dos superficies se calientan casi a la par; el SUHI es "
-                    "la pequena diferencia que queda, y sube porque el sellado "
+                    "la pequena diferencia que queda, y sube porque el impermeable "
                     "responde algo mas que el bosque al mismo forzamiento")}
     print("\n=== De dónde sale el cambio: la resta de dos términos ===")
     print(f"  |Δ LST impermeable| {np.median(np.abs(u)):.3f} °C   "
@@ -425,8 +425,8 @@ def main():
            "explicacion_que_si_se_sostiene": (
                "el cambio del SUHI es la resta de dos terminos que se mueven "
                "casi juntos (r=+0.86): el 69 % del calentamiento lo comparten "
-               "sellado y bosque -es forzamiento regional- y solo el 31 % es el "
-               "exceso del sellado, que es lo que el SUHI mide")}
+               "impermeable y bosque -es forzamiento regional- y solo el 31 % "
+               "exceso del impermeable, que es lo que el SUHI mide")}
     doc.update(sello("build_cambio_decadal.py", argv=sys.argv))
     for fn in ("cambio_decadal.json", "cambio_decadal_FUENTES.json"):
         with io.open(os.path.join(root, fn), "w", encoding="utf-8") as fh:

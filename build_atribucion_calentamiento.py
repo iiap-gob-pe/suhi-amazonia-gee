@@ -23,7 +23,7 @@ Y SI EL EXCESO ES LOCAL, ¿DE QUE DEPENDE? Se contrasta ENTRE ciudades: si el
 exceso del bosque lo causa la transformacion del territorio, las ciudades que mas
 deforestan deberian mostrar mas exceso. Igual para el termino urbano: si la
 superficie impermeable se calienta MAS que el bosque, la diferencia deberia
-seguir a la expansion del sellado.
+seguir a la expansion de la superficie impermeable.
 
 Ojo con la comparacion T_aire vs LST: no son la misma magnitud. El aire a 2 m y la
 piel de la superficie estan acopladas pero la superficie responde con mucha mas
@@ -256,13 +256,13 @@ def main():
     contrastes = {
         "exceso_bosque_vs_deforestacion": _corr(filas, "TDB_pct_anual",
                                                 "exceso_bosque_C_ano"),
-        "exceso_bosque_vs_sellado": _corr(filas, "ISU_pct", "exceso_bosque_C_ano"),
+        "exceso_bosque_vs_superficie_impermeable": _corr(filas, "ISU_pct", "exceso_bosque_C_ano"),
         "tend_SUHI_vs_consumo_de_suelo": _corr(filas, "TCS_pct_anual",
                                                "tend_SUHI_C_ano"),
-        "tend_SUHI_vs_sellado": _corr(filas, "ISU_pct", "tend_SUHI_C_ano"),
+        "tend_SUHI_vs_superficie_impermeable": _corr(filas, "ISU_pct", "tend_SUHI_C_ano"),
         "tend_SUHI_vs_razon_verde_construido": _corr(filas, "RVC",
                                                      "tend_SUHI_C_ano"),
-        "exceso_impermeable_vs_sellado": _corr(filas, "ISU_pct",
+        "exceso_impermeable_vs_superficie_impermeable": _corr(filas, "ISU_pct",
                                                "exceso_impermeable_C_ano"),
         "aire_vs_bosque": _corr(filas, "tend_T_aire_C_ano",
                                 "tend_LST_bosque_C_ano"),

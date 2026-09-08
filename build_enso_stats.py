@@ -53,13 +53,17 @@ def load():
             except (ValueError, KeyError, TypeError):
                 continue
             ph, oni = phase_and_oni(yr)
-            rows.append(dict(city=c, year=yr, suhi=suhi, ref=ref, phase=ph, oni=oni))
+            # el impermeable es exacto por construccion: SUHI = imperm - bosque
+            rows.append(dict(city=c, year=yr, suhi=suhi, ref=ref,
+                             imp=ref + suhi, phase=ph, oni=oni))
         if len(rows) >= 5:
             smed = np.median([x["suhi"] for x in rows])
             rmed = np.median([x["ref"] for x in rows])
+            imed = np.median([x["imp"] for x in rows])
             for x in rows:
                 x["suhi_an"] = x["suhi"] - smed   # anomalia por ciudad
                 x["ref_an"] = x["ref"] - rmed
+                x["imp_an"] = x["imp"] - imed
             recs += rows
     return recs
 
@@ -87,12 +91,60 @@ def analyze(recs, key, label):
     return out, (en, ne, ln)
 
 
+def por_ciudad(recs):
+    """El mismo contraste, ciudad a ciudad.
+
+    Con ~30 anos por ciudad repartidos en tres fases, cada prueba individual tiene
+    poca potencia: se reporta el contraste El Nino - La Nina y su p, y se controla
+    la tasa de falsos positivos sobre las 15 pruebas con Benjamini-Hochberg al
+    10 %, igual que en el efecto del mes (12.6).
+    """
+    filas = []
+    for c in sorted({r["city"] for r in recs}):
+        rs = [r for r in recs if r["city"] == c]
+        f = {"ciudad": c, "n_anios": len(rs)}
+        for key, suf in (("suhi_an", "SUHI"), ("ref_an", "bosque"),
+                         ("imp_an", "impermeable")):
+            en = np.array([r[key] for r in rs if r["phase"] == "el_nino"])
+            ln = np.array([r[key] for r in rs if r["phase"] == "la_nina"])
+            ne = np.array([r[key] for r in rs if r["phase"] == "neutral"])
+            f[f"n_el_nino"] = int(en.size)
+            f[f"n_neutral"] = int(ne.size)
+            f[f"n_la_nina"] = int(ln.size)
+            if en.size >= 3 and ln.size >= 3:
+                p = float(stats.mannwhitneyu(en, ln, alternative="two-sided").pvalue)
+                f[f"med_el_nino_{suf}"] = round(float(np.median(en)), 3)
+                f[f"med_la_nina_{suf}"] = round(float(np.median(ln)), 3)
+                f[f"contraste_{suf}"] = round(float(np.median(en) - np.median(ln)), 3)
+                f[f"p_{suf}"] = round(p, 4)
+            else:
+                for k in (f"med_el_nino_{suf}", f"med_la_nina_{suf}",
+                          f"contraste_{suf}", f"p_{suf}"):
+                    f[k] = None
+        filas.append(f)
+
+    # Benjamini-Hochberg al 10 % sobre las pruebas de cada variable
+    for suf in ("SUHI", "bosque", "impermeable"):
+        ps = sorted((f[f"p_{suf}"], i) for i, f in enumerate(filas)
+                    if f.get(f"p_{suf}") is not None)
+        m = len(ps)
+        corte = 0.0
+        for k, (p, _) in enumerate(ps, start=1):
+            if p <= 0.10 * k / m:
+                corte = p
+        for f in filas:
+            p = f.get(f"p_{suf}")
+            f[f"solido_{suf}"] = bool(p is not None and p <= corte)
+    return filas
+
+
 def main():
     recs = load()
     print(f"n registros ciudad-año publicables = {len(recs)} ({len(set(r['city'] for r in recs))} ciudades)")
     res = {}
     groups = {}
-    for key, lab in [("ref_an", "LST bosque (anomalía, °C)"),
+    for key, lab in [("imp_an", "LST superficie impermeable (anomalía, °C)"),
+                     ("ref_an", "LST bosque (anomalía, °C)"),
                      ("suhi_an", "SUHI A (anomalía, °C)")]:
         r, g = analyze(recs, key, lab); res[key] = r; groups[key] = g
         print(f"\n### {lab} ###")
@@ -103,15 +155,56 @@ def main():
         print(f"  Spearman vs ONI: rho={r['spearman_rho_vs_ONI']:+.2f} p={r['spearman_p']:.4f} "
               f"(n={len(recs)})")
 
-    with open(os.path.join(ROOT, "enso_stats.json"), "w", encoding="utf-8") as f:
-        json.dump({"n_records": len(recs), "results": res}, f, indent=2, ensure_ascii=False)
+    # las anomalias ciudad-ano, para poder rehacer figuras sin recomputar
+    cols = ["city", "year", "phase", "oni", "suhi", "ref", "imp",
+            "suhi_an", "ref_an", "imp_an"]
+    with open(os.path.join(ROOT, "enso_anomalias.csv"), "w", newline="",
+              encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore")
+        w.writeheader()
+        w.writerows([{k: (round(r[k], 4) if isinstance(r[k], float) else r[k])
+                      for k in cols} for r in recs])
+
+    filas = por_ciudad(recs)
+    campos = sorted({k for f in filas for k in f},
+                    key=lambda k: (k != "ciudad", k))
+    with open(os.path.join(ROOT, "enso_por_ciudad.csv"), "w", newline="",
+              encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=campos)
+        w.writeheader(); w.writerows(filas)
+    n_sol = sum(1 for f in filas if f.get("solido_SUHI"))
+    print(f"\n### Ciudad a ciudad ###")
+    print(f"  {n_sol} de {len(filas)} ciudades con contraste El Niño vs La Niña "
+          f"sólido sobre el SUHI tras Benjamini-Hochberg 10 %")
+    for f in sorted(filas, key=lambda f: -(f.get("contraste_SUHI") or 0)):
+        m = "*" if f.get("solido_SUHI") else " "
+        print(f"  {f['ciudad']:18}{(f.get('contraste_SUHI') or 0):+6.2f} °C  "
+              f"p={f.get('p_SUHI')} {m}")
+
+    doc = {"producto": "modulacion ENSO de la LST del bosque y del SUHI (§11.5)",
+           "n_records": len(recs), "results": res,
+           "por_ciudad": filas,
+           "n_ciudades_contraste_solido_SUHI": n_sol,
+           "control_falsos_positivos": "Benjamini-Hochberg 10 % sobre 15 pruebas",
+           "lectura": ("la fase ENSO no modula el SUHI de forma utilizable: mueve "
+                       "las dos superficies en el mismo sentido y la resta lo "
+                       "cancela, igual que el mes de captura (§12.6)")}
+    try:
+        from procedencia import sello
+        import sys as _sys
+        doc.update(sello("build_enso_stats.py", argv=_sys.argv))
+    except Exception:
+        pass
+    for fn in ("enso_stats.json", "enso_stats_FUENTES.json"):
+        with open(os.path.join(ROOT, fn), "w", encoding="utf-8") as f:
+            json.dump(doc, f, indent=2, ensure_ascii=False)
 
     # Figura: boxplots de anomalía por fase (bosque y SUHI)
     fig, axes = plt.subplots(1, 2, figsize=(8.2, 4.2))
     COL = {"el_nino": "#d1495b", "neutral": "#9aa0a6", "la_nina": "#2c7bb6"}
     order = ["el_nino", "neutral", "la_nina"]; labs = ["El Niño", "Neutral", "La Niña"]
     for ax, (key, lab) in zip(axes, [("ref_an", "LST bosque de referencia"),
-                                     ("suhi_an", "SUHI A")]):
+                                     ("suhi_an", "SUHI A")]):  # noqa: figura antigua
         g = groups[key]
         # matplotlib renombro 'labels' -> 'tick_labels' en 3.9; soportar ambas
         kw = "tick_labels" if _MPL >= (3, 9) else "labels"

@@ -16,7 +16,7 @@ Variables por ciudad y ano, dentro del AOI_fijo:
   deforestacion_acum_ha  bosque del primer ano - bosque del ano t
   impermeable_ha       clase 24
   agropecuario_ha      clases 21, 15, 40, 35, 9 (mosaico, pasto, arroz, palma,
-                       plantacion): cobertura antropica NO sellada
+                       plantacion): cobertura antropica NO impermeable
   veg_no_boscosa_ha    clases 12, 66, 51, 11, 82
   suelo_desnudo_ha     clases 25, 68, 23, 30, 92
   agua_ha              clase 33

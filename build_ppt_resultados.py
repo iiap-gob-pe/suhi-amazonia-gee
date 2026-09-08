@@ -156,17 +156,74 @@ class Baraja:
             s.placeholders[1].text = sub
         return s
 
-    def vinetas(self, titulo, items, tam=17):
-        s = self._nueva(L_TITOBJ)
+    def _titulo(self, s, texto, con_logos):
+        """Titulo con GEOMETRIA COMPLETA y tamano ajustado a su longitud.
+
+        Fijar solo `top` y `height` de un marcador heredado no basta: python-pptx
+        escribe entonces un xfrm con left=0 y width=0, y el renderizador dibuja
+        una columna de una letra por linea pegada al borde izquierdo. Hay que dar
+        las cuatro medidas.
+
+        En el layout con logos el titulo tiene que empezar por debajo del logo
+        derecho, que es el que baja mas (LOGO_ABAJO); en el de solo titulo no hay
+        logos y puede subir, que es media pulgada mas de alto para la figura.
+        """
         t = s.placeholders[0]
-        # sin esto el titulo se dibuja encima de los logos de la plantilla
-        t.top = Inches(LOGO_ABAJO)
-        t.height = Inches(0.80)
-        t.text = titulo
-        tf = s.placeholders[1].text_frame
+        t.left = Inches(0.50)
+        t.width = self.W - Inches(1.00)
+        t.top = Inches(LOGO_ABAJO if con_logos else 0.26)
+        t.height = Inches(0.92)
+        t.text = texto
+        n = len(texto)
+        pt = 36 if n <= 42 else 32 if n <= 58 else 28 if n <= 78 else 24
+        tf = t.text_frame
         tf.word_wrap = True
-        for i, it in enumerate(items):
-            niv, txt = (it if isinstance(it, tuple) else (0, it))
+        try:
+            from pptx.enum.text import MSO_ANCHOR
+            tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+        except Exception:
+            pass
+        for par in tf.paragraphs:
+            par.font.size = Pt(pt)
+            par.font.bold = True
+            for r in par.runs:
+                r.font.size = Pt(pt)
+                r.font.bold = True
+        return t
+
+    @staticmethod
+    def _cabe(items, tam, ancho_in, alto_in):
+        """Estimacion de si el texto entra: ancho medio de caracter ~0.5 em."""
+        lineas = 0.0
+        for niv, txt in items:
+            f = tam - 2 * niv
+            car = max(10.0, (ancho_in - 0.40 * niv) * 72.0 / (0.48 * f))
+            lineas += max(1, -(-len(txt) // int(car))) * (1.32 * f / 72.0)
+            lineas += 0.30 * f / 72.0          # separacion entre vinetas
+        return lineas <= alto_in
+
+    def vinetas(self, titulo, items, tam=None):
+        """Lamina de vinetas. Sin `tam` se busca el mayor que quepa."""
+        s = self._nueva(L_TITOBJ)
+        self._titulo(s, titulo, con_logos=True)
+        cuerpo = s.placeholders[1]
+        arriba = Inches(2.08)
+        cuerpo.left = Inches(0.55)
+        cuerpo.width = self.W - Inches(1.10)
+        cuerpo.top = arriba
+        cuerpo.height = self.H - arriba - Inches(0.50)
+        norm = [(it if isinstance(it, tuple) else (0, it)) for it in items]
+        ancho_in = (self.W - Inches(1.10)) / 914400.0
+        alto_in = (self.H - arriba - Inches(0.50)) / 914400.0
+        if tam is None:
+            tam = 13
+            for cand in range(26, 12, -1):
+                if self._cabe(norm, cand, ancho_in, alto_in):
+                    tam = cand
+                    break
+        tf = cuerpo.text_frame
+        tf.word_wrap = True
+        for i, (niv, txt) in enumerate(norm):
             par = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
             par.level = niv
             self._rico(par, txt, tam - 2 * niv)
@@ -187,70 +244,122 @@ class Baraja:
                 r.text = tro
             r.font.size = Pt(tam)
 
-    def imagen(self, titulo, fp, pie="", ancho_rel=0.86):
+    # el layout de solo titulo no lleva logos: el contenido puede empezar aqui
+    ARRIBA = 1.28
+
+    def _mide_pie(self, texto, tam=13.0):
+        """Tamano y alto que necesita un pie de lamina, en puntos y pulgadas."""
+        if len(texto) > 320:
+            tam -= 1.5
+        ancho_in = (self.W - Inches(1.10)) / 914400.0
+        car = max(20.0, ancho_in * 72.0 / (0.48 * tam))
+        lin = max(1, -(-len(texto) // int(car)))
+        return tam, lin * 1.30 * tam / 72.0 + 0.14
+
+    def _pie(self, s, texto, top, alto=None, tam=None):
+        if tam is None or alto is None:
+            tam, alto = self._mide_pie(texto, tam or 13.0)
+        tb = s.shapes.add_textbox(Inches(0.55), top, self.W - Inches(1.10),
+                                  Inches(alto))
+        tf = tb.text_frame
+        tf.word_wrap = True
+        r = tf.paragraphs[0].add_run()
+        r.text = texto
+        r.font.size = Pt(tam)
+        r.font.color.rgb = GRIS
+        return tb
+
+    def imagen(self, titulo, fp, pie="", ancho_rel=0.95):
         """Lamina de figura: titulo arriba, imagen centrada y pie opcional."""
         s = self._nueva(L_SOLOTIT)
-        s.placeholders[0].text = titulo
+        self._titulo(s, titulo, con_logos=False)
         if not (fp and os.path.isfile(fp)):
             return s
         from PIL import Image
         with Image.open(fp) as im:
             iw, ih = im.size
-        top = Inches(1.45)
-        alto_max = self.H - top - Inches(0.85 if pie else 0.35)
+        top = Inches(self.ARRIBA)
+        # el hueco del pie se calcula de su propio texto: un pie de tres lineas
+        # se salia por abajo cuando la reserva era fija
+        alto_pie = (self._mide_pie(pie)[1] + 0.12) if pie else 0.22
+        alto_max = self.H - top - Inches(alto_pie)
         ancho_max = int(self.W * ancho_rel)
         esc = min(ancho_max / iw, alto_max / ih)
         w, h = int(iw * esc), int(ih * esc)
         s.shapes.add_picture(fp, int((self.W - w) / 2), top, width=w, height=h)
         if pie:
-            tb = s.shapes.add_textbox(Inches(0.6), top + h + Inches(0.06),
-                                      self.W - Inches(1.2), Inches(0.6))
-            tf = tb.text_frame
-            tf.word_wrap = True
-            par = tf.paragraphs[0]
-            r = par.add_run(); r.text = pie
-            r.font.size = Pt(11); r.font.color.rgb = GRIS
+            self._pie(s, pie, top + h + Inches(0.05))
         return s
 
     def imagen_texto(self, titulo, fp, lineas):
         """Figura a la izquierda y cifras a la derecha."""
         s = self._nueva(L_SOLOTIT)
-        s.placeholders[0].text = titulo
-        top = Inches(1.4)
-        col = int(self.W * 0.635)
+        self._titulo(s, titulo, con_logos=False)
+        top = Inches(self.ARRIBA)
+        col = int(self.W * 0.655)
         if fp and os.path.isfile(fp):
             from PIL import Image
             with Image.open(fp) as im:
                 iw, ih = im.size
-            alto_max = self.H - top - Inches(0.4)
-            esc = min((col - Inches(0.8)) / iw, alto_max / ih)
+            alto_max = self.H - top - Inches(0.28)
+            esc = min((col - Inches(0.60)) / iw, alto_max / ih)
             w, h = int(iw * esc), int(ih * esc)
-            s.shapes.add_picture(fp, Inches(0.45), top, width=w, height=h)
-        tb = s.shapes.add_textbox(col, top, self.W - col - Inches(0.4),
-                                  self.H - top - Inches(0.4))
+            s.shapes.add_picture(fp, Inches(0.32), top, width=w, height=h)
+        tb = s.shapes.add_textbox(col, top, self.W - col - Inches(0.35),
+                                  self.H - top - Inches(0.35))
         tf = tb.text_frame
         tf.word_wrap = True
+        # con cinco cifras el bloque llena la columna; con menos se puede crecer
+        et, va = (14, 22) if len(lineas) <= 4 else (13, 20)
         for i, (etq, val) in enumerate(lineas):
             par = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
             r = par.add_run(); r.text = etq
-            r.font.size = Pt(12); r.font.color.rgb = GRIS
+            r.font.size = Pt(et); r.font.color.rgb = GRIS
             par2 = tf.add_paragraph()
             r2 = par2.add_run(); r2.text = val
-            r2.font.size = Pt(19); r2.font.bold = True; r2.font.color.rgb = ROJO
+            r2.font.size = Pt(va); r2.font.bold = True; r2.font.color.rgb = ROJO
             tf.add_paragraph()
         return s
 
-    def tabla(self, titulo, cab, filas, anchos=None, tam=11, nota=""):
+    def tabla(self, titulo, cab, filas, anchos=None, tam=None, nota=""):
+        """Tabla a pagina completa. Sin `tam` se ajusta al alto de fila."""
         s = self._nueva(L_SOLOTIT)
-        s.placeholders[0].text = titulo
+        self._titulo(s, titulo, con_logos=False)
         n_f, n_c = len(filas) + 1, len(cab)
-        top = Inches(1.4)
-        alto = self.H - top - Inches(0.9 if nota else 0.4)
-        gt = s.shapes.add_table(n_f, n_c, Inches(0.45), top,
-                                self.W - Inches(0.9), alto).table
+        top = Inches(self.ARRIBA)
+        alto = self.H - top - Inches((self._mide_pie(nota, 12.5)[1] + 0.14)
+                                     if nota else 0.32)
+        libre = self.W - Inches(0.90)
+
+        if tam is None:
+            # Una tabla de python-pptx CRECE para que quepa el texto: fijar su
+            # alto no encoge las filas. Asi que el tamano se busca midiendo el
+            # alto que ocuparia cada fila, celda a celda, y se coge el mayor que
+            # entra en el hueco disponible.
+            tot = sum(anchos) if anchos else n_c
+            cols_in = [((libre / 914400.0) * ((anchos[j] / tot) if anchos
+                                              else 1.0 / n_c)) - 0.24
+                       for j in range(n_c)]
+            alto_in = alto / 914400.0
+            todas = [list(cab)] + [list(f) for f in filas]
+            # el 0.18 de cada fila son los margenes de celda de PowerPoint, que
+            # no se ven en el XML pero suman: sin ellos la tabla se pasa de
+            # largo y el pie de la lamina queda encima de la ultima fila
+            tam = 10.0
+            for cand in range(17, 9, -1):
+                usado = 0.0
+                for fila in todas:
+                    lin = 1
+                    for j, v in enumerate(fila):
+                        car = max(6.0, cols_in[j] * 72.0 / (0.50 * cand))
+                        lin = max(lin, -(-len(str(v)) // int(car)))
+                    usado += lin * 1.32 * cand / 72.0 + 0.18
+                if usado <= alto_in:
+                    tam = float(cand)
+                    break
+        gt = s.shapes.add_table(n_f, n_c, Inches(0.45), top, libre, alto).table
         if anchos:
             tot = sum(anchos)
-            libre = self.W - Inches(0.9)
             for j, a in enumerate(anchos):
                 gt.columns[j].width = Emu(int(libre * a / tot))
         for j, c in enumerate(cab):
@@ -267,11 +376,7 @@ class Baraja:
                     for r in p.runs:
                         r.font.size = Pt(tam - 0.5)
         if nota:
-            tb = s.shapes.add_textbox(Inches(0.45), top + alto + Inches(0.06),
-                                      self.W - Inches(0.9), Inches(0.6))
-            tb.text_frame.word_wrap = True
-            r = tb.text_frame.paragraphs[0].add_run()
-            r.text = nota; r.font.size = Pt(10.5); r.font.color.rgb = GRIS
+            self._pie(s, nota, top + alto + Inches(0.06), tam=12.5)
         return s
 
 
@@ -386,21 +491,22 @@ def construye(z):
             [["LST", "Temperatura de la superficie (tejados, asfalto, copas de "
               "los árboles), medida por satélite. NO es la temperatura del aire."],
              ["SUHI", "Isla de calor superficial urbana. Cuántos grados más "
-              "caliente está el suelo sellado que el bosque de referencia."],
-             ["Superficie sellada o impermeable",
+              "caliente está el suelo impermeable que el bosque de referencia."],
+             ["Superficie impermeable",
               "Suelo cubierto por construcción: techos, asfalto, cemento. El "
               "agua de lluvia no lo atraviesa, de ahí el nombre."],
-             ["Sellado urbano (ISU)",
-              "Qué porcentaje del área de estudio está sellado."],
+             ["Superficie urbana impermeable (ISU)",
+              "Qué porcentaje del área de estudio es impermeable."],
              ["Bosque de referencia",
               "Bosque estable del entorno de la ciudad con el que se compara. Es "
               "el punto de partida contra el que se mide todo."],
              ["SUHI de expansión",
-              "SUHI medido sobre la superficie sellada DE CADA AÑO: el área "
+              "SUHI medido sobre la superficie impermeable DE CADA AÑO: el área "
               "medida crece a medida que crece la ciudad."],
              ["SUHI de panel",
-              "SUHI medido siempre sobre los MISMOS píxeles, los que llegaron a "
-              "estar sellados alguna vez. No puede subir porque la ciudad crezca."],
+              "SUHI medido siempre sobre los MISMOS píxeles, los que en algún "
+              "momento llegaron a ser impermeables. No puede subir porque la "
+              "ciudad crezca."],
              ["Compuesto anual",
               "Imagen resumen del año: la mediana de todas las imágenes sin "
               "nubes de ese año."],
@@ -409,7 +515,7 @@ def construye(z):
               "porque un dato extremo no la desplaza."],
              ["Tendencia de Sen",
               "Cuántos grados por año sube o baja la serie a largo plazo."]],
-            anchos=[2.6, 9.0], tam=11,
+            anchos=[2.6, 9.0],
             nota="Los términos más específicos se explican en la lámina donde "
                  "aparecen por primera vez.")
 
@@ -438,7 +544,7 @@ def construye(z):
               "térmico fino nocturno"],
              ["ASTER", "90 m", "noche", "2000–2025",
               "térmico fino nocturno histórico"]],
-            anchos=[2.0, 1.0, 1.0, 1.2, 4.2], tam=12,
+            anchos=[2.0, 1.0, 1.0, 1.2, 4.2],
             nota="La resolución importa: a 1 km el núcleo urbano se diluye "
                  "entre píxeles mixtos y el SUHI se subestima.")
 
@@ -458,10 +564,10 @@ def construye(z):
         "que NO son intercambiables: `impermeable_t` (numerador del año), "
         "`urbano_t` (polígono funcional con huecos rellenos), `urbano_max` "
         "(panel fijo del periodo) y `bosque_ref_fijo` (la referencia).",
-    ], tam=15)
+    ])
     b.imagen("Las máscaras: sobre qué píxeles se mide",
              os.path.join(FIGS, "f13h_mascaras_15ciudades.png"),
-             "En rojo urbano_max —la unión de la superficie sellada de todos los "
+             "En rojo urbano_max —la unión de la superficie impermeable de todos los "
              "años, la máscara fija con la que se mide siempre sobre los MISMOS "
              "píxeles— y en verde el bosque de referencia. El área de referencia "
              "varía en dos órdenes de magnitud: 109 146 ha en Iquitos frente a "
@@ -483,7 +589,7 @@ def construye(z):
               "1975–2030 quinquenal"],
              ["ECOSTRESS L2 LSTE", "LP DAAC ECO_L2T_LSTE", "70 m", "2018–"],
              ["ASTER L2 temperatura", "LP DAAC AST_08", "90 m", "2000–"]],
-            anchos=[2.6, 4.6, 1.3, 1.9], tam=11,
+            anchos=[2.6, 4.6, 1.3, 1.9],
             nota="ECOSTRESS y ASTER no tienen cobertura amazónica operativa en el "
                  "catálogo de GEE: se descargan de LP DAAC. La tabla completa, con "
                  "citas, está en el informe.")
@@ -501,7 +607,7 @@ def construye(z):
         "**No aplicamos corrección atmosférica propia**: duplicaría la del "
         "proveedor. Tampoco pan-sharpening, ni superresolución térmica, ni "
         "relleno de huecos. Un hueco es un hueco.",
-    ], tam=15)
+    ])
     b.vinetas("Preprocesamiento que añade este estudio", [
         "**Escalado radiométrico** a unidades físicas y conversión a °C.",
         "**Enmascarado por dominio y por separado**: la LST con nubes + ST_QA + "
@@ -512,7 +618,7 @@ def construye(z):
         "(2444 m) por «demasiado fría».",
         "**Composición anual por mediana**, robusta frente a los píxeles "
         "contaminados que sobreviven al enmascarado.",
-    ], tam=15)
+    ])
     b.vinetas("Control de calidad de las imágenes", [
         "**Nivel 1 · escena.** El CLOUD_COVER global es mal criterio: en una "
         "escena de 185 × 185 km la ciudad ocupa una fracción mínima. El cribado "
@@ -530,7 +636,7 @@ def construye(z):
         "bosque de referencia cae bajo el umbral del bioma: delata nube residual.",
         "Cinco banderas viajan con el dato: publicable, valido, "
         "cobertura_baja_limpio, descartado_cobertura, insuficiente_escenas.",
-    ], tam=14)
+    ])
 
     ley = z["ley"]
     fil = []
@@ -547,12 +653,12 @@ def construye(z):
                     uso.split("—")[-1].strip()[:78]])
     b.tabla("Clases de MapBiomas C4 utilizadas",
             ["Valor", "Clase", "Papel", "Δ vs bosque", "Por qué"],
-            fil, anchos=[0.8, 2.4, 1.5, 1.2, 5.0], tam=12,
+            fil, anchos=[0.8, 2.4, 1.5, 1.2, 5.0],
             nota="Las demás clases se conservan como diagnóstico. Tabla completa "
                  "en leyenda_mapbiomas_c4_uso.csv.")
     b.vinetas("Criterios de selección de las clases", [
         "**Numerador — clase 24, infraestructura urbana.** Es la única clase que "
-        "corresponde a superficie efectivamente sellada. Se usa con apertura "
+        "corresponde a superficie efectivamente impermeable. Se usa con apertura "
         "morfológica y **sin rellenar huecos**: rellenar convertiría parques y "
         "patios en superficie caliente inexistente.",
         "**Referencia — NO es la clase 3 de MapBiomas.** La referencia es "
@@ -579,7 +685,7 @@ def construye(z):
               "la LST del cultivo sigue el calendario agrícola, no el clima"],
              ["exclusión de suelo desnudo", f"bare < {config.DW_BARE_MAX}",
               "superficie caliente que no es ciudad"]],
-            anchos=[2.6, 2.6, 6.0], tam=12,
+            anchos=[2.6, 2.6, 6.0],
             nota="Dynamic World entrega PROBABILIDADES por clase, no una etiqueta "
                  "dura: eso permite fijar umbrales propios y justificarlos, en vez "
                  "de aceptar la clasificación de otro.")
@@ -614,7 +720,7 @@ def construye(z):
     b.imagen("Intensidad de la isla de calor por ciudad",
              os.path.join(FIGS, "f01_ranking_suhi.png"),
              f"Cada barra es cuántos grados más caliente está el suelo "
-             f"sellado (techos, asfalto, cemento) que el bosque de "
+             f"impermeable (techos, asfalto, cemento) que el bosque de "
              f"referencia de esa ciudad. Mediana del conjunto {glob:.1f} °C. {NOM[lo]} y Bagua Grande están "
              f"en valle seco interandino: su referencia natural es bosque seco y "
              f"sus valores no son homologables con los de llanura.")
@@ -641,7 +747,7 @@ def construye(z):
         "expansión en 13 de 15**, con +0.019 °C/año de diferencia mediana — unos "
         "0.8 °C en cuatro décadas.",
         "La serie de expansión **subestima** el calentamiento de la ciudad "
-        "consolidada: cada año incorpora periferia recién sellada, menos "
+        "consolidada: cada año incorpora periferia recién impermeabilizada, menos "
         "consolidada y con más vegetación intersticial, que diluye la tendencia "
         "del núcleo antiguo.",
         "**Tingo María** lo muestra en extremo: la expansión da tendencia "
@@ -653,15 +759,15 @@ def construye(z):
         "Son **dos preguntas distintas**: «¿cuánto más caliente es hoy la ciudad "
         "que su bosque?» y «¿se está calentando la ciudad que ya existía?». Usar "
         "solo la primera lleva a conclusiones equivocadas sobre la segunda.",
-    ], tam=15)
+    ])
     b.imagen("Tendencia del SUHI por ciudad",
              os.path.join(FIGS, "f03_tendencias.png"),
              f"El SUHI sube significativamente en {len(suhi_sig)} de 15 ciudades. "
              f"Pero la lectura de fondo está un nivel más abajo.")
-    b.imagen("Temperatura del suelo sellado y del bosque de referencia",
+    b.imagen("Temperatura del suelo impermeable y del bosque de referencia",
              os.path.join(FIGS, "f05_terminos.png"),
              f"Cada línea une las dos temperaturas de una ciudad: el punto "
-             f"verde es su bosque, el rojo su suelo sellado, y la distancia "
+             f"verde es su bosque, el rojo su suelo impermeable, y la distancia "
              f"entre ambos ES el SUHI. "
              f"La LST del impermeable sube significativamente en {len(imp_sig)} "
              f"de 15 ciudades y la del bosque de referencia en {len(bos_sig)}. "
@@ -686,14 +792,14 @@ def construye(z):
              "que cambia de signo entre día y noche.")
     b.imagen("Índices derivados por ciudad",
              os.path.join(FIGS, "f06_indices.png"),
-             f"Sellado urbano: qué % del área está construida. Razón "
+             f"Superficie urbana impermeable: qué % del área está construida. Razón "
              f"verde/construido: cuánta vegetación queda por cada unidad "
-             f"sellada. Índice térmico: cuánto calienta la mezcla de "
+             f"impermeable. Índice térmico: cuánto calienta la mezcla de "
              f"coberturas. "
              f"El verde que queda dentro de la ciudad enfría {cev:+.2f} °C de "
              f"mediana, con un alcance de {div:.0f} m desde el borde del parche. "
              f"Es el resultado con aplicación más directa a planificación.")
-    b.imagen("Crecimiento de la superficie sellada",
+    b.imagen("Crecimiento de la superficie impermeable",
              os.path.join(FIGS, "f11_crecimiento_urbano.png"),
              "Escala logarítmica a la izquierda: en lineal, Pucallpa e Iquitos "
              "aplastan al resto. El factor de multiplicación hace comparables "
@@ -753,13 +859,38 @@ def construye(z):
         "añadida al modelo no mejora el ajuste.",
     ])
 
+    b.imagen("Eventos climáticos superpuestos: El Niño y La Niña",
+             os.path.join(FIGS, "f16_enso.png"),
+             "489 registros ciudad-año, en anomalías respecto a la mediana de "
+             "cada ciudad. El índice ONI de la NOAA CPC clasifica cada año en El "
+             "Niño, Neutral o La Niña. En gris, a la derecha, las diferencias "
+             "que no superan el control de falsos positivos.")
+    b.vinetas("La fase ENSO no modula la isla de calor de forma utilizable", [
+        "**ONI**: índice de la NOAA que mide la temperatura del Pacífico "
+        "ecuatorial y define si un año es de El Niño, Neutral o La Niña.",
+        "**La superficie impermeable no responde** (p = 0.869): el asfalto está igual "
+        "de caliente en El Niño que en La Niña.",
+        "**El bosque de referencia sí, un poco** —es el único término con "
+        "relación significativa con el ONI (ρ = +0.12, p = 0.007)—, así que el "
+        "ENSO entra en el SUHI **por el bosque** y con el signo **contrario** a "
+        "la intuición: El Niño calienta la referencia y por tanto **baja** el "
+        "SUHI.",
+        "El contraste global roza la significación (p = 0.041) pero el efecto es "
+        "de **una décima de grado**, frente a los **1.12 °C** que mueve quitar "
+        "una sola escena. Es la décima parte del ruido de muestreo.",
+        "**Ciudad a ciudad no se sostiene ninguna**: 0 de 15 tras Benjamini-"
+        "Hochberg al 10 %.",
+        "Es el mismo mecanismo que el mes de captura: **desplaza las dos "
+        "superficies a la vez y la resta lo cancela**. Otro argumento a favor de "
+        "publicar una diferencia y no una LST suelta.",
+    ])
     b.tabla("Cuántas imágenes harían falta para leer un año concreto",
             ["", "Landsat 30 m", "MODIS 1 km"],
             [["Observaciones por año", "11", "127"],
              ["Ruido interanual", "1.121 °C", "0.414 °C"],
              ["Ruido relativo al nivel medido", "0.186", "0.126"],
              ["Años para detectar la tendencia", "42", "22"]],
-            anchos=[5.0, 3.0, 3.0], tam=14,
+            anchos=[5.0, 3.0, 3.0],
             nota="MODIS pasa a diario y compone el año con más de cien "
                  "observaciones en vez de once. Es menos ruidoso en las 15 "
                  "ciudades, con un factor mediano de 2.55: la mayor parte de la "
@@ -779,7 +910,7 @@ def construye(z):
         "**Se necesitan más datos para el año a año**: componer con MODIS o "
         "VIIRS a 1 km, o combinar ambos —Landsat para el detalle espacial, MODIS "
         "para la estabilidad temporal—. Es la vía que queda abierta.",
-    ], tam=15)
+    ])
     b.imagen("El SUHI por década en las quince ciudades",
              os.path.join(FIGS, "f15_cambio_decadal.png"),
              "Izquierda: el SUHI de cada ciudad en cuatro bloques de diez años. "
@@ -798,27 +929,27 @@ def construye(z):
         "predicción era clara y la medición la rechazó.",
         "La razón de fondo aparece en la lámina siguiente, y está en la propia "
         "definición del indicador.",
-    ], tam=16)
+    ])
     b.tabla("El SUHI es una resta, y ahí está la explicación",
             ["Por cada paso de década", "Mediana"],
-            [["Se calienta la superficie sellada", "1.167 °C"],
+            [["Se calienta la superficie impermeable", "1.167 °C"],
              ["Se calienta el bosque de referencia", "0.952 °C"],
              ["Cambia el SUHI (la diferencia)", "0.365 °C"],
              ["Calentamiento COMÚN a las dos superficies", "+0.857 °C  (69 %)"],
              ["Calentamiento DIFERENCIAL = el SUHI", "+0.286 °C  (31 %)"]],
-            anchos=[7.0, 4.0], tam=14,
+            anchos=[7.0, 4.0],
             nota="El SUHI es una resta, así que su cambio solo puede venir de "
                  "que un término se mueva más que el otro. Los dos se mueven "
                  "casi juntos: corr = +0.864, y por cada grado que sube el "
-                 "bosque el sellado sube 0.96 grados.")
+                 "bosque el impermeable sube 0.96 grados.")
     b.vinetas("El calentamiento es común; el SUHI mide solo el exceso urbano", [
         "Estas ciudades **no** se calientan porque el bosque se quede quieto: el "
         "bosque también se calienta, y casi lo mismo.",
-        "El SUHI sube porque **la superficie sellada responde algo más que el "
+        "El SUHI sube porque **la superficie impermeable responde algo más que el "
         "bosque al mismo forzamiento regional**. El bosque tiene agua y disipa "
         "energía evaporando —eso amortigua su temperatura—; el asfalto no puede "
         "y la convierte en calor de superficie.",
-        "**El exceso del sellado sobre el bosque es positivo en 12 de 15 "
+        "**El exceso del impermeable sobre el bosque es positivo en 12 de 15 "
         "ciudades.**",
         "Consecuencia incómoda: la mayor parte del calor que sufre un habitante "
         "de estas ciudades **no se resuelve con intervención urbana**, porque no "
@@ -827,7 +958,7 @@ def construye(z):
         "está creciendo. El SUHI es justamente el indicador que lo aísla: no "
         "mide cuánto se calienta la ciudad, mide cuánto se calienta **de más** "
         "que su entorno.",
-    ], tam=15)
+    ])
     b.tabla("¿Hace falta la década, o bastaría un quinquenio?",
             ["Tamaño del bloque", "Landsat 30 m", "MODIS 1 km"],
             [["2 años", "0.50", "0.66"],
@@ -837,7 +968,7 @@ def construye(z):
              ["10 años", "0.69", "2.21"],
              ["13 años", "0.92", "2.95"],
              ["20 años", "1.65", "—"]],
-            anchos=[4.0, 3.5, 3.5], tam=13,
+            anchos=[4.0, 3.5, 3.5],
             nota="Señal dividida entre ruido. Por debajo de 1, el cambio entre "
                  "dos bloques consecutivos no se distingue del azar. Bloques más "
                  "cortos dan más comparaciones, pero cada una es más ruidosa.")
@@ -855,7 +986,7 @@ def construye(z):
         "es significativa en **11 de 15** ciudades.",
         "**La década es la escala a la que este indicador se presenta; la "
         "significación viene de la serie entera.**",
-    ], tam=15)
+    ])
     # ---- 4. ciudad por ciudad ------------------------------------------
     b.seccion("4. Ciudad por ciudad",
               "Serie apilada: SUHI, LST del bosque de referencia y efecto de "

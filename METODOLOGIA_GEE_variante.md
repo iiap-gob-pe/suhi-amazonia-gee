@@ -1118,7 +1118,7 @@ Responde la pregunta que un municipio puede accionar: **si se conserva o se
 planta verde dentro de la ciudad, cuánto enfría y hasta dónde llega**.
 
 - **CEV** (°C): LST mediana del dominio impermeable menos la del **verde
-  intraurbano**, ambos dentro de la huella urbana del año (sellado dilatado
+  intraurbano**, ambos dentro de la huella urbana del año (superficie impermeable dilatada
   300 m). No es el SUHI: el SUHI contrasta la ciudad con el bosque de referencia
   **exterior**, y la CEV con el verde que sobrevive **dentro**, cuyo enfriamiento
   está amortiguado por el entorno construido. La CEV es por eso sistemáticamente
@@ -1161,7 +1161,7 @@ dentro de lo que reporta la literatura para verde urbano.
 
 La CEV **crece** de forma significativa en 10 de las 15 ciudades y solo cae en
 una (Bagua Grande). Es coherente con el resto del protocolo y no es una buena
-noticia: si el sellado se calienta más rápido que el verde que le queda al lado,
+noticia: si el impermeable se calienta más rápido que el verde que le queda al lado,
 el contraste entre ambos aumenta aunque el verde no mejore.
 
 **Dos límites que hay que declarar.** Primero, es **asociación espacial, no un
@@ -1202,13 +1202,13 @@ Contrastando GHS-POP con WorldPop sobre las 15 ciudades: coinciden en si la raz�
 está por encima o por debajo de 1 en **12**, la **invierten en 2** —Iquitos (1.06
 frente a 0.53) y Pucallpa (3.77 frente a 0.90)— y en una solo hay una fuente. Aun
 donde coinciden, la magnitud puede diferir en un factor 4. El numerador —la
-superficie sellada— se mide en este protocolo y es firme; **toda la
+superficie impermeable— se mide en este protocolo y es firme; **toda la
 incertidumbre está en el denominador**. Por eso el indicador se publica como par
 de filas, una por fuente, y la lectura defendible es la conjunta.
 
 **Área verde por habitante.** Se reporta en dos versiones y solo una se
 interpreta. La del AOI incluye el bosque circundante y da miles de m²/hab, que no
-es área verde urbana; la **intraurbana** —vegetación dentro de la huella sellada
+es área verde urbana; la **intraurbana** —vegetación dentro de la huella impermeable
 más 300 m— es la comparable, y va de 195 a 869 m²/hab.
 
 **No se emite veredicto de cumplimiento frente al estándar de ~9 m²/hab.** Ese
@@ -1287,7 +1287,7 @@ misma dirección en todas las ciudades. **La mejora era instrumental.**
 sensor, las tendencias no solo dejan de mejorar: en **1985–2012 siete ciudades
 empeoran de forma significativa y ninguna mejora**, y en 2013–2025 empeoran dos y
 mejora una. La calidad ecológica de estas ciudades **se degrada**, que es lo
-coherente con la expansión del sellado y lo contrario de lo que decía el artefacto.
+coherente con la expansión de la superficie impermeable y lo contrario de lo que decía el artefacto.
 
 | Ciudad | PC1 (%) | Escalón 2013 | Ruido | 1985–2012 | 2013–2025 |
 |---|---:|---:|---:|---:|---:|
@@ -2510,7 +2510,15 @@ robustas a *n* pequeño y a la heterogeneidad entre ciudades:
    **Mann-Whitney** para El Niño vs La Niña; se reporta H, p y medianas por fase.
 3. **Relación con la intensidad:** **correlación de Spearman** de la anomalía
    frente al ONI (proxy anual), con ρ y p.
-4. **Tendencia:** independiente del ENSO, **Mann-Kendall + pendiente de Sen**
+4. **Los tres términos, no dos:** el contraste se hace sobre la LST de la
+   **superficie impermeable**, la del **bosque de referencia** y el **SUHI**. Sin el
+   primero no se puede saber por cuál de las dos puertas entra el ENSO en la
+   diferencia.
+5. **Ciudad a ciudad, con control de falsos positivos:** el mismo contraste El
+   Niño vs La Niña se repite en cada ciudad y las 15 pruebas se corrigen con
+   **Benjamini-Hochberg al 10 %**, igual que en §12.6. Con quince contrastes
+   simultáneos, uno «significativo» a p < 0.05 es lo esperable por azar.
+6. **Tendencia:** independiente del ENSO, **Mann-Kendall + pendiente de Sen**
    sobre años publicables (`analisis_historico.py`).
 
 **Hipótesis a contrastar** (no es un resultado asumido): el ENSO en fase cálida
@@ -2520,12 +2528,48 @@ contraste SUHI. De ahí que numerador (impermeable) y denominador (bosque) se
 analicen por separado, lo que permite que la hipótesis sea falsable: si el efecto
 apareciera igual en ambos, no sería del bioma.
 
-**Resultado del contraste** (`build_enso_stats.py`): la hipótesis se sostiene para
-la referencia y se rechaza para el contraste — LST del bosque frente al ONI
-ρ = +0.12 (p = 0.009), SUHI frente al ONI ρ = +0.04 (p = 0.34). Es decir, el ENSO
-calienta el bosque de forma detectable pero **no modula la SUHI**, que resulta
-robusta a la variabilidad climática interanual. Salidas: `enso_stats.json`,
-`fig7_enso.png`.
+**Resultado del contraste** (`build_enso_stats.py`, 489 registros ciudad-año de
+las 15 ciudades): la hipótesis se sostiene para la referencia y se rechaza para el
+contraste.
+
+| Variable | El Niño | Neutral | La Niña | Kruskal-Wallis | Spearman vs ONI |
+|---|---:|---:|---:|---:|---:|
+| LST de la superficie impermeable | +0.01 | −0.03 | +0.00 | p = 0.869 | ρ = +0.08 (p = 0.072) |
+| LST del bosque de referencia | −0.01 | +0.09 | −0.12 | p = 0.594 | **ρ = +0.12 (p = 0.007)** |
+| SUHI A | −0.01 | −0.07 | +0.09 | p = 0.041 | ρ = −0.02 (p = 0.670) |
+
+*(anomalías en °C respecto a la mediana de cada ciudad)*
+
+**La superficie impermeable no responde a la fase ENSO** (p = 0.869): el asfalto está
+igual de caliente en El Niño que en La Niña. **El bosque de referencia sí, un
+poco**, y es el único término con relación significativa con el ONI. La
+consecuencia es que **el ENSO entra en el SUHI por el denominador y con el signo
+contrario a la intuición**: como el SUHI resta el bosque, un El Niño que calienta
+la referencia **baja** el SUHI. Eso es lo que muestran las medianas (+0.09 °C en
+La Niña frente a −0.01 °C en El Niño) y por eso el contraste global roza la
+significación (p = 0.041) mientras la correlación con la intensidad del ONI es
+nula.
+
+**El tamaño del efecto lo cierra.** Una décima de grado, frente a los **1.12 °C**
+que mueve quitar una sola escena del compuesto (§12.8): es la décima parte del
+ruido de muestreo. Y **ciudad a ciudad no se sostiene ninguna diferencia**: de las
+15 pruebas de El Niño contra La Niña, solo Puerto Maldonado baja de p = 0.05
+(p = 0.024) y no sobrevive a Benjamini-Hochberg al 10 %. **0 de 15.**
+
+**Lectura.** El ENSO opera como el mes de captura (§12.6): **desplaza a las dos
+superficies a la vez y la resta lo cancela**. Es otro argumento a favor de
+publicar una diferencia contra una referencia local en lugar de una LST urbana
+suelta —una serie de LST sí llevaría dentro la señal ENSO y habría que
+descontarla—. Lo que **no** se puede concluir es que el ENSO no afecte al calor
+que sufre la gente: afecta a la temperatura del aire y a la sequía, que este
+indicador no mide. Los eventos se siguen señalando como bandas verticales en las
+series por ciudad, como contexto de lectura y no como corrección.
+
+Salidas: `enso_stats.json` y `enso_stats_FUENTES.json` (con el sello de
+procedencia), `enso_por_ciudad.csv` —una fila por ciudad con las medianas por
+fase, el contraste, su p y si supera el control de falsos positivos—,
+`enso_anomalias.csv` —las 489 anomalías ciudad-año, para rehacer figuras sin
+recomputar— y las figuras `fig7_enso.png` y `f16_enso.png` (informe).
 
 ### 11.2. Contexto meteorológico de las escenas — planteamiento y fuentes
 
@@ -2544,7 +2588,7 @@ bosque **se cancela**. Solo importan los procesos **asimétricos**:
 | Proceso | Efecto sobre la ciudad | Efecto sobre el bosque | Efecto neto sobre la SUHI |
 |---|---|---|---|
 | **Lluvia reciente** | El agua en asfalto, techos y suelo desnudo se evapora rápido y enfría mucho la superficie | El dosel ya transpira cerca de su máximo; gana poco | **Baja** |
-| **Suelo húmedo** (0–7 cm) | Aumenta la evaporación en las superficies no selladas de la trama urbana | Cambio pequeño, la raíz ya accede a agua | **Baja** |
+| **Suelo húmedo** (0–7 cm) | Aumenta la evaporación en las superficies no impermeables de la trama urbana | Cambio pequeño, la raíz ya accede a agua | **Baja** |
 | **Radiación solar baja** (día nublado) | Menos calentamiento de las superficies impermeables, que son las que más se calientan | El dosel se calienta poco de todos modos | **Baja** |
 | **Nubosidad alta en la escena** | Menos píxeles válidos y sesgo hacia los huecos entre nubes, típicamente más húmedos | Igual | **Baja / ruido** |
 | **VPD alto, aire seco y caliente** | Favorece el sobrecalentamiento de lo impermeable | El bosque se defiende transpirando | **Sube** |
@@ -2900,7 +2944,7 @@ Con esa lectura, la expectativa —coherente con §11.1— es que el área imper
 muestre la asociación dominante (β del área >> β del bosque). Si se cumple, la
 formulación correcta es "la expansión impermeable es el factor **asociado** de
 forma más fuerte al aumento del SUHI", y el mecanismo físico que lo haría
-plausible (sellado del suelo, pérdida de evapotranspiración, mayor inercia
+plausible (impermeabilización del suelo, pérdida de evapotranspiración, mayor inercia
 térmica) se cita como interpretación, no como demostración. Salidas:
 `drivers_stats.json`, `fig9_drivers.png`.
 
@@ -2910,7 +2954,7 @@ térmica) se cita como interpretación, no como demostración. Salidas:
 separa así urbanización de clima. Falta la dimensión intermedia: **qué le pasa a
 la cobertura del suelo**. Una ciudad amazónica no se expande sobre un territorio
 quieto; pierde bosque, lo convierte a mosaico agropecuario y solo una parte de esa
-transformación acaba siendo superficie sellada. Esas fases tienen firmas térmicas
+transformación acaba siendo superficie impermeable. Esas fases tienen firmas térmicas
 distintas —§9.2 las cuantifica: el mosaico agropecuario está a +3.69 °C sobre el
 bosque, el suelo desnudo antrópico a +6.33 °C y la infraestructura urbana a
 +9.35 °C— así que el camino de conversión importa, no solo el punto de llegada.
@@ -2926,7 +2970,7 @@ del `AOI_fijo`, la misma ventana en la que se calcula el SUHI.
 | `deforestacion_ha` | `bosque_ha(t−1) − bosque_ha(t)`; positivo = pérdida |
 | `deforestacion_acum_ha` | Bosque del primer año − bosque del año *t* |
 | `impermeable_ha` | Clase **24** |
-| `agropecuario_ha` | Clases **21, 15, 40, 35, 9**: cobertura antrópica **no sellada** |
+| `agropecuario_ha` | Clases **21, 15, 40, 35, 9**: cobertura antrópica **no impermeable** |
 | `veg_no_boscosa_ha` | Clases **12, 66, 51, 11, 82** |
 | `suelo_desnudo_ha` | Clases **25, 68, 23, 30, 92** |
 | `agua_ha` | Clase **33** |
@@ -2976,8 +3020,8 @@ ciudades de tamaño distinto ni dice por sí sola qué proceso hay detrás. Esto
 | **TCS** — Tasa de Consumo de Suelo | `100·((imp_t/imp_0)^(1/n) − 1)` | %/año | ¿A qué ritmo sella suelo la ciudad? |
 | **TDB** — Tasa de Deforestación | `100·((bos_0 − bos_t)/bos_0)/n` | %/año | ¿A qué ritmo pierde bosque el AOI? |
 | **PCU** — Presión de Conversión Urbana | `100·Σ(bosque→urbano) / deforestación acumulada` | % | Del bosque perdido, ¿cuánto se volvió ciudad? |
-| **ISU** — Índice de Sellado Urbano | `100·impermeable/AOI` | % | ¿Qué proporción del territorio está sellada? |
-| **RVC** — Razón Verde/Construido | `(bosque + veg. no boscosa)/impermeable` | — | ¿Cuánta cobertura enfriante queda por hectárea sellada? |
+| **ISU** — Índice de Superficie Urbana impermeable | `100·impermeable/AOI` | % | ¿Qué proporción del territorio es impermeable? |
+| **RVC** — Razón Verde/Construido | `(bosque + veg. no boscosa)/impermeable` | — | ¿Cuánta cobertura enfriante queda por hectárea impermeable? |
 | **ITC** — Índice Térmico de la Cobertura | `Σ_k frac_k·(LST_mediana_k − LST_mediana_bosque)` | °C | Dada la mezcla de coberturas, ¿cuánto más caliente es el AOI que uno enteramente boscoso? |
 
 Se agrupan en tres familias por lo que aportan: **causa** (TCS, TDB, PCU),
@@ -3111,7 +3155,7 @@ climática.
 
 | Familia | Mecanismo |
 |---|---|
-| **Forzamiento atmosférico** | Aire más cálido y seco (T2m, VPD) y más radiación recibida suben la LST del dosel; lluvia reciente, suelo húmedo y nubosidad la bajan. En fase cálida del ENSO y en sequía amazónica el bosque entero se calienta (§11.1, verificado: ρ = +0.12, p = 0.009) |
+| **Forzamiento atmosférico** | Aire más cálido y seco (T2m, VPD) y más radiación recibida suben la LST del dosel; lluvia reciente, suelo húmedo y nubosidad la bajan. En fase cálida del ENSO y en sequía amazónica el bosque entero se calienta (§11.1, verificado: ρ = +0.12, p = 0.007), pero el impermeable no responde (p = 0.869) |
 | **Cambio del propio bosque** | Fragmentación y efecto de borde: si la matriz agrícola se acerca, el bosque remanente se calienta sin que la ciudad haya cambiado. Se controla con las variables de §12.2 |
 | **Medida** | Ver más abajo: la corrección atmosférica del térmico |
 
@@ -3120,7 +3164,7 @@ climática.
 | Familia | Mecanismo |
 |---|---|
 | **Forzamiento atmosférico** | El mismo que para el bosque — y ahí está la clave: **afecta a los dos términos a la vez y se cancela en parte al restar**. Por eso una correlación fuerte con el SUHI *neto* es mucho más exigente, y más informativa, que una correlación con cualquiera de los términos por separado |
-| **Propiedades de la superficie** | Cuánta área está sellada (ISU), cuánta vegetación queda por unidad sellada (RVC), qué mezcla de coberturas la rodea (ITC), y los materiales: un techo metálico o asfalto nuevo tiene albedo e inercia térmica distintos de un techo de teja o de un tejado envejecido |
+| **Propiedades de la superficie** | Cuánta área es impermeable (ISU), cuánta vegetación queda por unidad impermeable (RVC), qué mezcla de coberturas la rodea (ITC), y los materiales: un techo metálico o asfalto nuevo tiene albedo e inercia térmica distintos de un techo de teja o de un tejado envejecido |
 | **Medida** | Emisividad asumida y corrección atmosférica |
 
 #### Factores que afectan a la MEDIDA de la LST, no a la superficie
@@ -3266,7 +3310,7 @@ observar, ordenados por lo que aporta cada uno:
 | **Pérdida de evapotranspiración** | El dosel disipa buena parte de la radiación como calor latente; el asfalto y el techo no tienen esa vía y la convierten en calor sensible. Es el mecanismo dominante | Sí, indirectamente: RVC e ITC (§12.3) |
 | **Inercia térmica y almacenamiento** | Hormigón, asfalto y metal almacenan más calor y lo liberan de noche; sostiene la SUHI nocturna (§10) | Sí, vía el contraste día/noche |
 | **Albedo y materiales** | Un techo metálico o asfalto nuevo absorbe más que teja o superficie envejecida. En ciudades amazónicas el techo de calamina es dominante | Parcialmente: el albedo está en §6.2, pero no hay inventario de materiales |
-| **Densificación del sellado** | Más fracción impermeable por píxel: menos vegetación intersticial que enfríe | Sí: ISU y fracción impermeable (§12.2) |
+| **Densificación de la superficie impermeable** | Más fracción impermeable por píxel: menos vegetación intersticial que enfríe | Sí: ISU y fracción impermeable (§12.2) |
 | **Geometría urbana** | Cañones urbanos atrapan radiación por reflexión múltiple y reducen la ventilación | **No**: exigiría altura de edificación, que no se mide aquí |
 | **Calor antropogénico** | Tráfico, aire acondicionado, industria | **No**: no observable desde satélite térmico |
 | **Sequedad del suelo urbano** | Suelo compactado y drenado retiene menos agua tras la lluvia | Parcialmente, vía la humedad de suelo de §11.2 |
@@ -3276,7 +3320,7 @@ observar, ordenados por lo que aporta cada uno:
 | Contraste | ρ | p | Lectura |
 |---|---:|---:|---|
 | Exceso del **bosque** vs tasa de deforestación | **+0.514** | **0.050** | donde el bosque **sí** se calienta más de lo que explica el aire, la deforestación lo acompaña |
-| Exceso del **impermeable** vs sellado urbano | +0.339 | 0.216 | dirección esperada, sin significación con n = 15 |
+| Exceso del **impermeable** vs ISU (fracción impermeable del AOI) | +0.339 | 0.216 | dirección esperada, sin significación con n = 15 |
 | Tendencia del SUHI vs tasa de consumo de suelo | +0.136 | 0.630 | sin relación detectable |
 
 La primera fila es importante y matiza lo anterior: aunque **en mediana** el
@@ -3565,7 +3609,7 @@ variable concreta que lo mide y de dónde sale:
 |---|---|---|---|
 | **Muestreo** | El año se midió en fechas distintas, y julio enfría mientras octubre calienta | sesgo estimado por composición mensual | §12.6 |
 | **Meteorología del paso** | Las escenas se tomaron con aire más cálido y seco, más radiación o menos nube | T2m, VPD, radiación, CMF, nubosidad ERA5 total y baja, humedad de suelo, lluvia 24 h, capa límite | §11.2–11.4, solo los **validados** |
-| **Superficie** | El territorio cambió: más sellado, menos verde por unidad sellada, mosaico más caliente | superficie impermeable, ISU, RVC, ITC | §12.2–12.3 |
+| **Superficie** | El territorio cambió: más superficie impermeable, menos verde por unidad impermeable, mosaico más caliente | superficie impermeable, ISU, RVC, ITC | §12.2–12.3 |
 | **Medida** | El error de recuperación de la LST cambió | agua precipitable (control, sin signo esperado) | §12.4 |
 | **Clima de gran escala** | Fase ENSO y sequías amazónicas | ONI, catálogo de eventos | §11.1 |
 
@@ -3765,8 +3809,8 @@ poder comparar el R² directamente.
 
 | Driver del cambio decenal | ρ de Spearman | p | ¿signo esperado? |
 |---|---:|---:|:--:|
-| Superficie sellada (ha) | −0.048 | 0.756 | no |
-| Sellado urbano ISU (%) | −0.081 | 0.598 | no |
+| Superficie impermeable (ha) | −0.048 | 0.756 | no |
+| ISU — superficie urbana impermeable (%) | −0.081 | 0.598 | no |
 | Razón verde/construido RVC | −0.159 | 0.297 | sí |
 | Índice térmico de la cobertura ITC | +0.012 | 0.936 | sí |
 | Bosque en el AOI (ha) | −0.080 | 0.602 | sí |
@@ -3783,40 +3827,40 @@ rechazó.
 Si los drivers de superficie no lo explican, queda una vía que no depende de
 ninguna covariable, porque **el SUHI es una resta**:
 
-> SUHI = LST(superficie sellada) − LST(bosque de referencia)
+> SUHI = LST(superficie impermeable) − LST(bosque de referencia)
 
 Su cambio solo puede venir de que uno de los dos términos se mueva más que el
 otro, y los dos términos están medidos. Sobre los 45 pares de décadas:
 
 | | mediana del valor absoluto |
 |---|---:|
-| Δ LST de la superficie sellada | 1.167 °C |
+| Δ LST de la superficie impermeable | 1.167 °C |
 | Δ LST del bosque de referencia | 0.952 °C |
 | **Δ SUHI** | **0.365 °C** |
 
-El SUHI es el **32 %** de lo que se mueve el sellado: es el **resto de dos cifras
+El SUHI es el **32 %** de lo que se mueve el impermeable: es el **resto de dos cifras
 grandes y casi iguales**. Y son casi iguales porque **se mueven juntas**:
-corr(Δ sellado, Δ bosque) = **+0.864** (p = 2.3·10⁻¹⁴), con pendiente 0.96 —por
-cada grado que sube el bosque, el sellado sube 0.96 grados—.
+corr(Δ impermeable, Δ bosque) = **+0.864** (p = 2.3·10⁻¹⁴), con pendiente 0.96 —por
+cada grado que sube el bosque, el impermeable sube 0.96 grados—.
 
 Separando ese movimiento en sus dos partes:
 
 - **Calentamiento común**, el que comparten las dos superficies: **+0.857 °C** por
   paso de década.
-- **Calentamiento diferencial**, el exceso del sellado sobre el bosque, que *es* el
+- **Calentamiento diferencial**, el exceso del impermeable sobre el bosque, que *es* el
   cambio del SUHI: **+0.286 °C**.
 
 Es decir, **el 69 % del calentamiento que registran estas ciudades lo comparten el
 asfalto y el bosque, y solo el 31 % es el diferencial que el SUHI mide.** El
-exceso pareado del sellado sobre el bosque es positivo en **12 de 15 ciudades**;
+exceso pareado del impermeable sobre el bosque es positivo en **12 de 15 ciudades**;
 las excepciones son Tingo María (−0.23 °C), Tocache (−0.09 °C) y Satipo
 (−0.08 °C), las tres dentro del ruido.
 
 **Lectura física.** El SUHI sube no porque la ciudad se caliente y el bosque no
-—los dos se calientan, y casi lo mismo— sino porque **la superficie sellada
+—los dos se calientan, y casi lo mismo— sino porque **la superficie impermeable
 responde algo más que el bosque al mismo forzamiento regional**. Es consistente
 con el mecanismo conocido: el bosque dispone de agua y disipa energía por
-evapotranspiración, lo que amortigua su respuesta; el sellado no puede hacerlo y
+evapotranspiración, lo que amortigua su respuesta; el impermeable no puede hacerlo y
 traduce el exceso de energía en temperatura de superficie.
 
 La implicación práctica es incómoda y conviene decirla: **la mayor parte del
@@ -3830,7 +3874,7 @@ Esto explica también por qué fracasaron §12.7 y §12.9.3: se pedía a variabl
 superficie que explicaran una diferencia de 0.36 °C obtenida restando dos señales
 de más de 1 °C fuertemente correlacionadas entre sí. La parte grande del
 movimiento es común y se cancela en la resta por construcción; lo que queda es
-pequeño, y su relación con el sellado o la deforestación no se distingue del ruido
+pequeño, y su relación con la superficie impermeable o la deforestación no se distingue del ruido
 con 45 observaciones.
 
 #### 12.9.5. ¿Hace falta la década, o basta un quinquenio?

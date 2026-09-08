@@ -20,7 +20,7 @@ estimadas y un resto:
                VALIDADOS de §11.4 (los que son significativos Y tienen el signo
                que predice la fisica).
   SUPERFICIE   lo que aporta el cambio del territorio: superficie impermeable,
-               sellado, razon verde-construido y carga termica de la cobertura
+               superficie impermeable, razon verde-construido y carga termica
                (§12.2-12.3).
   RESTO        lo que ninguna de las tres explica.
 

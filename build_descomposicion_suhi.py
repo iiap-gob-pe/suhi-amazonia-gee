@@ -24,7 +24,7 @@ QUE PUEDE MOVER CADA TERMINO (§12.4 lo desarrolla):
   LST del IMPERMEABLE
     - el mismo forzamiento atmosferico, que afecta a AMBOS terminos y por eso se
       cancela en parte al restar
-    - propiedades de la superficie: cuanta area sellada hay, cuanta vegetacion
+    - propiedades de la superficie: cuanta area impermeable hay, cuanta vegetacion
       queda dentro del dominio urbano, que mezcla de coberturas lo rodea
     - MEDIDA: los mismos terminos atmosfericos, mas la emisividad asumida
 
@@ -91,7 +91,7 @@ DRV_ATM = {
 # Drivers de SUPERFICIE, de §12.2/§12.3. Se esperan sobre la LST del impermeable.
 DRV_SUP = {
     "impermeable_ha": ("Superficie impermeable", "+"),
-    "ISU_pct": ("Índice de Sellado Urbano", "+"),
+    "ISU_pct": ("Índice de Superficie Urbana impermeable", "+"),
     "RVC": ("Razón Verde/Construido", "-"),
     "ITC_C": ("Índice Térmico de la Cobertura", "+"),
     "bosque_ha": ("Bosque en el AOI", "-"),

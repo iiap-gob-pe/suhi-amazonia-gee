@@ -296,7 +296,7 @@ def f06_indices():
         ind.setdefault(r["ciudad"], []).append(r)
     for r in _csv("cev_multiciudad.csv"):
         cev.setdefault(r["ciudad"], []).append(_num(r.get("CEV_C")))
-    paneles = [("ISU_pct", "Sellado urbano (%)", "#c0392b"),
+    paneles = [("ISU_pct", "Superficie urbana impermeable (%)", "#c0392b"),
                ("RVC", "Razón verde/construido", "#17a589"),
                ("ITC_C", "Índice térmico de la cobertura (°C)", "#e59866"),
                (None, "Enfriamiento del verde urbano (°C)", "#2874a6")]
@@ -493,7 +493,7 @@ def f10_lineas_todas():
 
 
 def f11_crecimiento():
-    """Expansion de la superficie sellada y su huella maxima del periodo."""
+    """Expansion de la superficie impermeable y su huella maxima del periodo."""
     cob = {}
     for r in _csv("drivers_cobertura_multiciudad.csv"):
         y, v = _num(r.get("anio")), _num(r.get("impermeable_ha"))
@@ -513,7 +513,7 @@ def f11_crecimiento():
                 label=NOM[c])
     a1.set_yscale("log")
     a1.set_xlabel("Año"); a1.set_ylabel("Superficie impermeable (ha, escala log)")
-    a1.set_title("Expansión de la superficie sellada (MapBiomas C4)")
+    a1.set_title("Expansión de la superficie impermeable (MapBiomas C4)")
     a1.legend(fontsize=7, frameon=False, ncol=3, loc="upper left")
     _estilo(a1)
 
@@ -532,7 +532,7 @@ def f11_crecimiento():
         a2.text(f[2] - f[1], i, f"  ×{fac:.1f}", va="center", fontsize=7.5,
                 color="#555")
     a2.set_yticks(y, [NOM[f[0]] for f in filas], fontsize=8.5)
-    a2.set_xlabel("Hectáreas selladas ganadas en el periodo")
+    a2.set_xlabel("Hectáreas impermeables ganadas en el periodo")
     a2.set_title(f"Crecimiento neto {filas[0][3]}–{filas[0][4]}\n"
                  f"(× = cuántas veces se multiplicó)", fontsize=10)
     _estilo(a2)
@@ -624,7 +624,7 @@ def f13_mascaras():
     """Montaje de las mascaras fijas del periodo de las 15 ciudades.
 
     Es la figura que dice QUE se esta midiendo: en rojo `urbano_max`, la union de
-    la superficie sellada de todos los anos, y en verde `bosque_ref_fijo`, el
+    la superficie impermeable de todos los anos, y en verde `bosque_ref_fijo`, el
     bosque estable que hace de linea base. El SUHI es la diferencia entre la LST
     de esos dos dominios, asi que sin ver las mascaras no se puede juzgar el
     resultado.
@@ -692,7 +692,7 @@ def _sen(xs, ys):
 def f14_panel():
     """Los dos estimadores: huella del ano frente a huella FIJA del periodo.
 
-    El de EXPANSION mide sobre la superficie sellada de cada ano, asi que su
+    El de EXPANSION mide sobre la superficie impermeable de cada ano, asi que su
     dominio crece con la ciudad; el de PANEL mide siempre sobre los MISMOS
     pixeles (`urbano_max`). Comparar sus tendencias separa dos cosas que de otro
     modo van juntas: que la ciudad se caliente, y que la ciudad crezca sobre
@@ -815,7 +815,7 @@ def f15_decadal():
     a2.scatter([db[i] for i in o], y, s=42, color="#17a589", zorder=3,
                label="Δ LST del bosque de referencia")
     a2.scatter([du[i] for i in o], y, s=42, color="#c0392b", zorder=3,
-               label="Δ LST de la superficie sellada")
+               label="Δ LST de la superficie impermeable")
     a2.axvline(0, color="#555", lw=0.9)
     a2.set_yticks(y, [nom[i] for i in o], fontsize=8.5)
     a2.set_xlabel("Calentamiento por paso de década (°C)")
@@ -827,6 +827,79 @@ def f15_decadal():
     return _guarda(fig, "f15_cambio_decadal.png")
 
 
+def f16_enso():
+    """Eventos climaticos superpuestos: la fase ENSO sobre los dos terminos.
+
+    Izquierda: la anomalia de cada termino y del SUHI en El Nino, Neutral y La
+    Nina. La lectura esta en comparar los tres bloques: si una fase moviera a la
+    ciudad, se veria en el impermeable. Derecha: el contraste El Nino menos La Nina
+    ciudad a ciudad, con el control de falsos positivos sobre las 15 pruebas.
+    """
+    filas = _csv("enso_anomalias.csv")
+    doc = _json("enso_stats.json")
+    if not filas or not doc:
+        return None
+    porc = {f["ciudad"]: f for f in (doc.get("por_ciudad") or [])}
+
+    fases = ["el_nino", "neutral", "la_nina"]
+    etq = ["El Niño", "Neutral", "La Niña"]
+    col = {"el_nino": "#d1495b", "neutral": "#9aa0a6", "la_nina": "#2c7bb6"}
+    series = [("imp_an", "LST de la\nsuperficie impermeable"),
+              ("ref_an", "LST del bosque\nde referencia"),
+              ("suhi_an", "SUHI")]
+
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(14.0, 5.8),
+                                 gridspec_kw={"width_ratios": [1.15, 1]})
+    ancho, hueco = 0.24, 0.30
+    for i, (clave, lab) in enumerate(series):
+        for j, ph in enumerate(fases):
+            v = [_num(r.get(clave)) for r in filas if r.get("phase") == ph]
+            v = [q for q in v if q is not None]
+            if not v:
+                continue
+            bp = a1.boxplot([v], positions=[i + (j - 1) * hueco], widths=ancho,
+                            patch_artist=True, showfliers=False,
+                            medianprops=dict(color="#222", lw=1.5))
+            bp["boxes"][0].set_facecolor(col[ph])
+            bp["boxes"][0].set_alpha(0.62)
+            bp["boxes"][0].set_edgecolor("#333")
+    a1.axhline(0, color="#bbb", lw=0.9, ls="--")
+    a1.set_xticks(range(len(series)), [s[1] for s in series], fontsize=9.5)
+    a1.set_xlim(-0.6, len(series) - 0.4)
+    a1.set_ylabel("Anomalía respecto a la mediana de cada ciudad (°C)")
+    ps = {k: (doc.get("results", {}).get(k) or {}).get("kruskal_p")
+          for k, _ in series}
+    a1.set_title("La fase ENSO apenas mueve la superficie impermeable;\n"
+                 "entra en el SUHI por el bosque de referencia", fontsize=11)
+    for i, (clave, _) in enumerate(series):
+        if ps.get(clave) is not None:
+            a1.text(i, a1.get_ylim()[1], f"Kruskal-Wallis p = {ps[clave]:.3f}",
+                    ha="center", va="top", fontsize=8, color="#444")
+    a1.legend([plt.Rectangle((0, 0), 1, 1, fc=col[p], alpha=0.62, ec="#333")
+               for p in fases], etq, fontsize=9, frameon=False, ncol=3,
+              loc="lower center")
+    _estilo(a1)
+
+    dat = [(NOM[c], porc[c].get("contraste_SUHI"), porc[c].get("solido_SUHI"))
+           for c in TODAS if c in porc
+           and porc[c].get("contraste_SUHI") is not None]
+    dat.sort(key=lambda q: q[1])
+    y = np.arange(len(dat))
+    a2.barh(y, [q[1] for q in dat],
+            color=["#c0392b" if q[2] else "#c9ccd1" for q in dat],
+            edgecolor="#9aa0a6", lw=0.5)
+    a2.axvline(0, color="#555", lw=0.9)
+    a2.set_yticks(y, [q[0] for q in dat], fontsize=9)
+    a2.set_xlabel("SUHI en El Niño menos SUHI en La Niña (°C)")
+    n_sol = doc.get("n_ciudades_contraste_solido_SUHI", 0)
+    a2.set_title(f"Ciudad a ciudad, ninguna diferencia se sostiene\n"
+                 f"({n_sol} de {len(dat)} tras controlar falsos positivos)",
+                 fontsize=11)
+    _estilo(a2)
+    fig.tight_layout()
+    return _guarda(fig, "f16_enso.png")
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     print(f"figuras -> {OUT}")
@@ -834,7 +907,7 @@ def main():
     for f in (f01_ranking, f02_series, f03_tendencias, f04_dia_noche,
               f05_terminos, f06_indices, f07_clases, f08_efecto_mes,
               f09_rsei, f10_lineas_todas, f11_crecimiento, f12_horarios,
-              f13_mascaras, f14_panel, f15_decadal):
+              f13_mascaras, f14_panel, f15_decadal, f16_enso):
         try:
             fp = f()
             if fp:

@@ -20,10 +20,10 @@ CAUSA — que proceso transforma el territorio
        publicas distintas.
 
 ESTADO — como esta el territorio ahora
-  ISU  Indice de Sellado Urbano (%). impermeable / AOI.
+  ISU  Indice de Superficie Urbana impermeable (%). impermeable / AOI.
   RVC  Razon Verde-Construido. (bosque + vegetacion no boscosa) / impermeable:
        cuanta cobertura potencialmente enfriante queda por unidad de superficie
-       sellada. Cae mucho mas rapido que el sellado porque numerador y
+       impermeable. Cae mucho mas rapido que este porque numerador y
        denominador se mueven en sentidos opuestos.
 
 EXPLICACION — cuanto exceso termico predice la propia composicion de coberturas
@@ -80,7 +80,7 @@ ETIQUETA = {
     "TCS_pct_anual": "TCS — Tasa de Consumo de Suelo (%/año)",
     "TDB_pct_anual": "TDB — Tasa de Deforestación (%/año)",
     "PCU_pct": "PCU — Presión de Conversión Urbana (%)",
-    "ISU_pct": "ISU — Índice de Sellado Urbano (%)",
+    "ISU_pct": "ISU — Índice de Superficie Urbana impermeable (%)",
     "RVC": "RVC — Razón Verde/Construido",
     "ITC_C": "ITC — Índice Térmico de la Cobertura (°C)",
 }
@@ -210,8 +210,8 @@ def figura(city, filas, destinos):
     ys = [f["anio"] for f in filas]
     fig, axes = plt.subplots(1, 3, figsize=(13.5, 3.9))
     for ax, (ks, tit, ylab) in zip(axes, [
-            (["ISU_pct"], "Sellado urbano", "% del AOI"),
-            (["RVC"], "Razón Verde/Construido", "ha verde / ha sellada"),
+            (["ISU_pct"], "Superficie urbana impermeable", "% del AOI"),
+            (["RVC"], "Razón Verde/Construido", "ha verde / ha impermeable"),
             (["ITC_C"], "Índice Térmico de la Cobertura", "°C sobre bosque")]):
         for k in ks:
             v = [f.get(k) for f in filas]
@@ -325,7 +325,7 @@ def main():
                          "anual es ruidosa y con denominador cercano a cero la "
                          "fraccion se dispara sin significar nada")},
             "ISU_pct": {
-                "nombre": "Indice de Sellado Urbano", "unidad": "% del AOI",
+                "nombre": "Indice de Superficie Urbana impermeable", "unidad": "% del AOI",
                 "formula": "100*impermeable_ha/aoi_ha", "familia": "estado"},
             "RVC": {
                 "nombre": "Razon Verde-Construido", "unidad": "adimensional",

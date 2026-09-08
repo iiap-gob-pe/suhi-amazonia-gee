@@ -257,9 +257,9 @@ Fecha: {hoy} · 15 ciudades · Landsat 5/7/8/9, MODIS, VIIRS, ECOSTRESS y ASTER
    sube entre la primera década (1985–1994) y la última (2015–2025) en **13 de 15**
    ciudades, **+1.14 °C** de mediana. No lo explica el crecimiento urbano —el
    modelo decenal solo alcanza un R² de 0.10— sino la propia definición del
-   indicador: por cada paso de década el sellado se calienta 1.17 °C y el bosque
+   indicador: por cada paso de década el impermeable se calienta 1.17 °C y el bosque
    0.95 °C, de modo que **el 69 % del calentamiento es común a las dos superficies
-   y solo el 31 % es el diferencial que el SUHI mide** (§3.14).
+   y solo el 31 % es el diferencial que el SUHI mide** (§3.15).
 6. **Dos análisis paralelos, nunca fundidos**: MapBiomas C4 (30 m, 1985–2025) y
    Dynamic World (10 m, 2016–2025). Se publican por separado porque no son la
    misma medida (§2.9).
@@ -276,7 +276,7 @@ con alta humedad y sin infraestructura de climatización.
 
 Este informe responde a cinco preguntas:
 
-1. ¿Cuánto más caliente es la superficie sellada que el bosque, de día y de noche?
+1. ¿Cuánto más caliente es la superficie impermeable que el bosque, de día y de noche?
 2. ¿Se está intensificando con el tiempo?
 3. ¿Ese calentamiento es del clima o de la superficie?
 4. ¿Qué cambios del territorio lo acompañan?
@@ -343,7 +343,7 @@ intercambiables**:
 
 | Máscara | Qué es | Papel |
 |---|---|---|
-| `impermeable_t` | superficie sellada del año *t*, solo apertura morfológica y **sin rellenar huecos** | **numerador** del SUHI |
+| `impermeable_t` | superficie impermeable del año *t*, solo apertura morfológica y **sin rellenar huecos** | **numerador** del SUHI |
 | `urbano_t` | polígono urbano funcional continuo, con huecos rellenos | dominio/envolvente; **no** es numerador |
 | `urbano_max` | unión temporal de todos los años | **panel fijo**: mide siempre los mismos píxeles |
 | `bosque_ref_fijo` | bosque estable, fuera del anillo de transición, en banda altitudinal y pendiente comparables | **referencia** (denominador) |
@@ -356,12 +356,12 @@ superficie caliente que no existe, e inflaría el SUHI.
 """)
     A(fig("f13_mascaras_15ciudades.png",
           "Máscaras fijas del periodo de las 15 ciudades: `urbano_max` en rojo "
-          "—la unión de la superficie sellada de todos los años— y "
+          "—la unión de la superficie impermeable de todos los años— y "
           "`bosque_ref_fijo` en verde, sobre el RGB Landsat. El SUHI es la "
           "diferencia de LST entre esos dos dominios."))
     A("""
 Antes de cualquier cifra conviene ver **sobre qué píxeles se calcula**. En rojo,
-`urbano_max`: la unión de la superficie sellada de todos los años del periodo, que
+`urbano_max`: la unión de la superficie impermeable de todos los años del periodo, que
 es la máscara **fija** con la que se calcula el estimador de panel —el que mide
 siempre los mismos píxeles, de modo que la serie no puede subir solo porque la
 ciudad haya crecido sobre terreno más caliente—. En verde, el bosque de
@@ -464,7 +464,7 @@ firma térmica tienen frente al bosque de tierra firme.
 Los tres criterios detrás de ese reparto:
 
 - **Numerador (clase 24, infraestructura urbana).** Es la única clase de
-  MapBiomas que corresponde a superficie efectivamente sellada. Se usa **solo con
+  MapBiomas que corresponde a superficie efectivamente impermeable. Se usa **solo con
   apertura morfológica y sin rellenar huecos**: rellenar convertiría parques y
   patios interiores en superficie caliente que no existe.
 - **Referencia.** No es la clase 3 de MapBiomas sino `bosque_ref_fijo`, derivada
@@ -607,7 +607,7 @@ es esa comprobación.
     A("""
 Cuando una ciudad crece, el SUHI puede subir por dos motivos que **no significan
 lo mismo**: porque la ciudad se ha calentado, o porque hay más ciudad. El
-estimador de **expansión** mide sobre la superficie sellada de cada año, así que
+estimador de **expansión** mide sobre la superficie impermeable de cada año, así que
 su dominio crece con la ciudad y mezcla las dos causas. El de **panel** mide
 siempre sobre los **mismos píxeles** —`urbano_max`, la unión de la huella de todo
 el periodo— y por construcción no puede subir por crecimiento. Comparar sus
@@ -622,7 +622,7 @@ era más fresco, de modo que promedia hacia abajo.
 MÁS que la expansión en 13 de 15 ciudades**, con una diferencia mediana de
 **+0.019 °C/año** —unos 0.8 °C en cuatro décadas—. La lectura es que la serie de
 expansión **subestima** el calentamiento de la ciudad consolidada: cada año
-incorpora superficie sellada nueva en la periferia, menos consolidada y con más
+incorpora superficie impermeable nueva en la periferia, menos consolidada y con más
 vegetación intersticial, que diluye la tendencia del núcleo antiguo.
 
 Los casos extremos lo muestran bien. En **Tingo María** la expansión da una
@@ -687,7 +687,7 @@ excluirla.
 ### 3.9 Índices derivados
 """)
     A(fig("f06_indices.png",
-          "Figura 7. Sellado urbano, razón verde/construido, índice térmico de la "
+          "Figura 7. Superficie urbana impermeable, razón verde/construido, índice térmico de la "
           "cobertura y capacidad de enfriamiento del verde urbano."))
 
     cev_v = [v[0] for v in z["cev"].values() if v[0] is not None]
@@ -696,7 +696,7 @@ excluirla.
     lcr_g = [q for _c, q, _w in lcr if q is not None]
     A(f"""
 **El verde que queda dentro de la ciudad enfría de verdad.** La capacidad de
-enfriamiento mediana es de **{np.median(cev_v):+.2f} °C** entre suelo sellado y
+enfriamiento mediana es de **{np.median(cev_v):+.2f} °C** entre suelo impermeable y
 verde intraurbano, con un alcance mediano de **{np.median(div_v):.0f} m** desde el
 borde del parche. Es el resultado con aplicación más directa a planificación.
 
@@ -704,16 +704,16 @@ borde del parche. Es el resultado con aplicación más directa a planificación.
 {sum(1 for v in lcr_g if v > 1)} de {len(lcr_g)} ciudades** (ODS 11.3.1 con
 GHS-POP). Pero el indicador **depende de la fuente de población**: GHS-POP y
 WorldPop dan veredictos opuestos en dos ciudades y difieren hasta un factor 4 en
-magnitud. El numerador —la superficie sellada— lo medimos nosotros y es firme;
+magnitud. El numerador —la superficie impermeable— lo medimos nosotros y es firme;
 toda la incertidumbre está en el denominador.
 
-### 3.10 Cuánto ha crecido la superficie sellada
+### 3.10 Cuánto ha crecido la superficie impermeable
 """)
     A(fig("f11_crecimiento_urbano.png",
           "Figura 8. Izquierda: expansión de la superficie impermeable de cada "
           "ciudad en escala logarítmica, para que las pequeñas sean visibles junto "
           "a las grandes. Derecha: hectáreas ganadas en el periodo y cuántas veces "
-          "se multiplicó la superficie sellada."))
+          "se multiplicó la superficie impermeable."))
     A("""
 La escala logarítmica es deliberada: en escala lineal Pucallpa e Iquitos aplastan
 al resto y no se ve nada de las demás. El factor de multiplicación de la derecha es
@@ -779,7 +779,68 @@ condiciones se cumplen a la vez en solo **{cu['todo']}**.
 **Consecuencia operativa:** no interpretar variaciones de un año. Interpretar
 tendencias multianuales, que promedian ese ruido.
 
-### 3.13 Cuántas imágenes harían falta para leer un año concreto
+### 3.13 Eventos climáticos superpuestos: ¿modula El Niño la isla de calor?
+
+Sobre la serie se superponen los grandes eventos climáticos del Pacífico. La
+pregunta es directa: **¿un año de El Niño sale con más isla de calor que uno de
+La Niña?** Se contrasta con el índice **ONI** de la NOAA CPC, clasificando cada
+año en El Niño, Neutral o La Niña, y trabajando con **anomalías por ciudad**
+—valor menos la mediana de esa ciudad— para que el nivel propio de cada una no
+contamine la comparación. Son 489 registros ciudad-año publicables de las 15
+ciudades.
+
+""")
+    A(fig("f16_enso.png",
+          "Anomalía térmica por fase ENSO en las 15 ciudades. Izquierda: los dos "
+          "términos del SUHI y el SUHI mismo, en El Niño, Neutral y La Niña. "
+          "Derecha: el contraste El Niño menos La Niña ciudad a ciudad; en gris, "
+          "las diferencias que no superan el control de falsos positivos."))
+    A("""
+**La respuesta corta es no.** Y el detalle de por qué no es informativo:
+
+| Variable | El Niño | Neutral | La Niña | Kruskal-Wallis | Spearman vs ONI |
+|---|---:|---:|---:|---:|---:|
+| LST de la superficie impermeable | +0.01 | −0.03 | +0.00 | p = 0.869 | ρ = +0.08 (p = 0.072) |
+| LST del bosque de referencia | −0.01 | +0.09 | −0.12 | p = 0.594 | **ρ = +0.12 (p = 0.007)** |
+| **SUHI** | −0.01 | −0.07 | +0.09 | p = 0.041 | ρ = −0.02 (p = 0.670) |
+
+*(anomalías en °C respecto a la mediana de cada ciudad)*
+
+- **La superficie impermeable no responde a la fase ENSO** (p = 0.869). El asfalto de
+  estas ciudades está igual de caliente en El Niño que en La Niña.
+- **El bosque de referencia sí, un poco**: es el único término con una relación
+  significativa con el índice ONI (ρ = +0.12, p = 0.007). Cuanto más cálida la
+  fase del Pacífico, algo más caliente el bosque.
+- **Por eso el ENSO entra en el SUHI por la puerta de atrás y con el signo
+  contrario a la intuición.** Como el SUHI resta el bosque, un El Niño que
+  calienta la referencia **baja** el SUHI, y La Niña lo sube. Es exactamente lo
+  que muestran las medianas: +0.09 °C en La Niña frente a −0.01 °C en El Niño.
+- El contraste global roza la significación (p = 0.041), pero **el tamaño del
+  efecto es de una décima de grado**, frente a los **1.12 °C** que mueve quitar
+  una sola escena del compuesto (§3.14). Es una décima parte del ruido de
+  muestreo.
+- **Ciudad a ciudad no se sostiene ninguna diferencia.** De las 15 pruebas de El
+  Niño contra La Niña, solo Puerto Maldonado baja de p = 0.05 (p = 0.024), y no
+  sobrevive al control de falsos positivos de Benjamini-Hochberg al 10 % que
+  corresponde aplicar con quince contrastes simultáneos. **0 de 15.**
+
+**Qué significa.** El ENSO es el mismo mecanismo que el mes de captura, visto en
+otra escala: **desplaza a las dos superficies a la vez, y la resta lo cancela**.
+Es, otra vez, un argumento a favor de publicar una diferencia contra una
+referencia local en vez de una LST suelta —una serie de LST urbana sí llevaría
+dentro la señal ENSO, y habría que descontarla—.
+
+**Lo que no se puede concluir.** Que ENSO no afecte al calor que sufre la gente:
+afecta a la temperatura del aire y a la sequía, que este indicador no mide. Lo
+que se afirma es más estrecho y más defendible: **la fase ENSO no modula de forma
+utilizable el contraste térmico entre la ciudad y su bosque.** Los eventos siguen
+señalados en las series por ciudad —bandas verticales en la figura de serie— como
+contexto de lectura, no como corrección.
+
+Producto: `enso_stats.json`, `enso_por_ciudad.csv` y `enso_anomalias.csv`
+(`build_enso_stats.py`).
+
+### 3.14 Cuántas imágenes harían falta para leer un año concreto
 
 La sección anterior dejó la pregunta abierta: si el modelo solo explica el 13 %
 de la variación interanual, ¿qué es el otro 87 %? La respuesta es que **no es un
@@ -828,7 +889,7 @@ septiembre–octubre, excluir los meses de efecto negativo de cada ciudad y limi
 a una escena por mes, y **las cuatro empeoraron la serie**, porque todas reducen
 el número de imágenes, que es justo lo que agrava el problema.
 
-### 3.14 El cambio que sí se ve, y por qué ocurre
+### 3.15 El cambio que sí se ve, y por qué ocurre
 
 Si el año no es legible pero la década sí, lo honesto es **mostrar la década**. La
 serie de cada ciudad se agrega en cuatro bloques —1985–1994, 1995–2004, 2005–2014
@@ -844,7 +905,7 @@ distingue del azar.
 """)
     A(fig("f15_cambio_decadal.png",
           "El SUHI por década en las quince ciudades (izquierda) y de dónde sale "
-          "ese aumento (derecha): cuánto sube la LST de la superficie sellada "
+          "ese aumento (derecha): cuánto sube la LST de la superficie impermeable "
           "frente a la del bosque de referencia por cada paso de década. La "
           "distancia entre los dos puntos es el cambio del SUHI."))
     A("""
@@ -852,26 +913,26 @@ distingue del azar.
 los drivers de superficie quedaban tapados por el ruido, al promediar diez años
 deberían aparecer. **No aparecieron.** El modelo decenal explica el **10 %** del
 cambio —menos aún que el 13 % de la escala anual— y ninguna de las seis variables
-(superficie sellada, sellado urbano, razón verde/construido, índice térmico de la
+(hectáreas impermeables, ISU, razón verde/construido, índice térmico de la
 cobertura, bosque en el AOI, deforestación acumulada) alcanza significación ni
 llega a |ρ| = 0.2. Se reporta como resultado negativo.
 
 **La explicación que sí se sostiene está en la propia definición del indicador.**
-El SUHI es una resta: LST del sellado menos LST del bosque. Su cambio solo puede
+El SUHI es una resta: LST del impermeable menos LST del bosque. Su cambio solo puede
 venir de que un término se mueva más que el otro, y los dos están medidos. Por
 cada paso de década:
 
 | | mediana del valor absoluto |
 |---|---:|
-| Δ LST de la superficie sellada | 1.167 °C |
+| Δ LST de la superficie impermeable | 1.167 °C |
 | Δ LST del bosque de referencia | 0.952 °C |
 | **Δ SUHI** | **0.365 °C** |
 
 Los dos términos **se mueven juntos**: corr = **+0.864**, y por cada grado que
-sube el bosque el sellado sube 0.96 grados. Separando el movimiento:
+sube el bosque el impermeable sube 0.96 grados. Separando el movimiento:
 
 - **Calentamiento común** a las dos superficies: **+0.857 °C** por década.
-- **Calentamiento diferencial**, el exceso del sellado, que *es* el cambio del
+- **Calentamiento diferencial**, el exceso del impermeable, que *es* el cambio del
   SUHI: **+0.286 °C**.
 
 **El 69 % del calentamiento lo comparten el asfalto y el bosque; solo el 31 % es
@@ -879,7 +940,7 @@ el diferencial que el SUHI mide**, y ese exceso es positivo en 12 de 15 ciudades
 
 **Qué significa.** Estas ciudades no se calientan porque el bosque se quede
 quieto: el bosque también se calienta, y casi lo mismo. El SUHI sube porque **la
-superficie sellada responde algo más que el bosque al mismo forzamiento
+superficie impermeable responde algo más que el bosque al mismo forzamiento
 regional** —el bosque tiene agua y disipa energía por evapotranspiración; el
 asfalto no puede y la convierte en temperatura—. La consecuencia práctica es
 incómoda: la mayor parte del calor que sufre un habitante de Yurimaguas o Pucallpa

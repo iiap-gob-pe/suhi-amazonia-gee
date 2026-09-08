@@ -15,7 +15,7 @@ build_poblacion_serie.py ya hay serie quinquenal, asi que se cierran.
         cientos o miles de m2/hab y comparado con los 9 m2/hab de la OMS diria
         que estas ciudades sobran de verde, lo cual es falso en el sentido que
         el indicador pretende medir. Por eso se reporta TAMBIEN la version
-        INTRAURBANA -solo el verde dentro de la huella sellada, que es el
+        INTRAURBANA -solo el verde dentro de la huella impermeable, que es el
         comparable con el estandar- y es esa la que debe leerse. La version
         con todo el AOI se conserva para trazabilidad, no para interpretarla.
 
@@ -30,7 +30,7 @@ build_poblacion_serie.py ya hay serie quinquenal, asi que se cierran.
         Mayor que 1 significa que la ciudad consume suelo mas rapido de lo que
         crece su poblacion: se expande perdiendo densidad. Es la unica dimension
         que ningun otro indicador de este protocolo aporta, y conecta
-        directamente con la SUHI, porque la superficie sellada es su numerador.
+        directamente con la SUHI, porque la superficie impermeable es su numerador.
 
         Se calcula sobre los intervalos entre epocas de poblacion y sobre el
         periodo completo. Si la poblacion decrece el cociente cambia de signo y
@@ -228,7 +228,7 @@ def analiza(city):
                "el AVH del AOI incluye el bosque circundante, que no es area "
                "verde urbana accesible: da cientos o miles de m2/hab. Leer el "
                "AVH INTRAURBANO, que es la vegetacion dentro de la huella "
-               "sellada mas 300 m"),
+               "impermeable mas 300 m"),
            "aviso_OMS": (
                "NO es un veredicto de cumplimiento. El estandar de ~9 m2/hab se "
                "refiere a area verde publica ACCESIBLE, y aqui se mide "

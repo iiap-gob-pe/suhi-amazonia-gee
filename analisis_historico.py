@@ -185,10 +185,10 @@ INDICE_FAMILIA = {
                       "pérdida de bosque anualizada sobre el bosque inicial"),
     "PCU_pct": ("causa", "Presión de Conversión Urbana (%)",
                 "qué fracción del bosque perdido pasó directamente a urbano"),
-    "ISU_pct": ("estado", "Índice de Sellado Urbano (%)",
+    "ISU_pct": ("estado", "Índice de Superficie Urbana impermeable (%)",
                 "superficie impermeable sobre el AOI"),
     "RVC": ("estado", "Razón Verde/Construido",
-            "hectáreas de cobertura enfriante por hectárea sellada"),
+            "hectáreas de cobertura enfriante por hectárea impermeable"),
     "ITC_C": ("explicación", "Índice Térmico de la Cobertura (°C)",
               "exceso térmico que predice la mezcla de coberturas del AOI"),
 }
@@ -990,7 +990,7 @@ def tabla_cev(out_root):
             "<table><thead><tr><th>Año</th><th>Enfriamiento (°C)</th>"
             "<th>Alcance (m)</th><th>Amplitud (°C)</th><th>Parches</th>"
             "<th>Sin punto de giro</th><th>LST verde</th>"
-            "<th>LST sellado</th></tr></thead>"
+            "<th>LST impermeable</th></tr></thead>"
             f"<tbody>{cuerpo}</tbody></table>"
             "<p><small>Últimos 8 años de la serie; el histórico completo está en "
             "<code>cev.csv</code> y la curva por parche en "
@@ -1039,7 +1039,7 @@ def tabla_sostenibilidad(out_root):
             "coinciden en el veredicto —por encima o por debajo de 1— en 12, "
             "pero lo invierten en 2 (Iquitos y Pucallpa) y la magnitud puede "
             "diferir en un factor 4 incluso cuando coinciden (Pucallpa: 3.77 "
-            "frente a 0.90). El numerador, la superficie sellada, se mide aquí "
+            "frente a 0.90). El numerador, la superficie impermeable, se mide aquí "
             "y es firme; la incertidumbre está toda en el denominador. Lo "
             "defendible es la lectura conjunta de las dos filas, no una de "
             "ellas.</p>"
@@ -1109,7 +1109,7 @@ def tabla_rsei(out_root):
             f"{'' if d.get('signos_coherentes', True) else ' <b>SALVO ' + ','.join(d.get('componentes_con_signo_inesperado', [])) + '</b>'}"
             f". Sobre {d.get('n_anios')} años, {tend}.</p>"
             "<table><thead><tr><th>Año</th><th>RSEI (AOI)</th>"
-            "<th>RSEI (sellado)</th><th>Verdor</th><th>Humedad</th>"
+            "<th>RSEI (impermeable)</th><th>Verdor</th><th>Humedad</th>"
             "<th>Calor (°C)</th><th>Sequedad</th></tr></thead>"
             f"<tbody>{cuerpo}</tbody></table>"
             "<p><small>Últimos 8 años; serie completa en <code>rsei.csv</code>. "
@@ -1145,6 +1145,128 @@ def bloque_geometria(out_root, ciudad):
             "a septiembre, <b>enfría</b> el resultado en vez de calentarlo: "
             "coincide con el mínimo anual de irradiancia, no con el máximo "
             "(§12.6).</p>")
+
+
+def bloque_decadal(out_root, ciudad):
+    """El cambio de ESTA ciudad a escala decenal, y de donde sale (§12.9).
+
+    El ano no es interpretable (§12.7-12.8). La decada si se presenta, y aqui se
+    muestra la de esta ciudad junto con la descomposicion que explica el cambio:
+    cuanto se calienta el impermeable frente al bosque de referencia.
+    """
+    cab = ("<h2>Si el año no se puede leer, ¿qué sí? La década</h2>\n"
+           "<p>La sección anterior termina en una conclusión incómoda: el valor "
+           "de un año concreto no es interpretable. La salida no es dejar de "
+           "medir, es <b>cambiar la escala de lectura</b>. Promediar diez años "
+           "divide el ruido de muestreo por la raíz del número de años, y a esa "
+           "escala el cambio sí se sostiene.</p>")
+
+    # La serie de Dynamic World empieza en 2016: no hay dos decadas que comparar,
+    # y el analisis decenal es de la serie homogenea MapBiomas (§9.1, §12.9).
+    if SERIE.get("suffix") == "_dw":
+        return (cab + "<p class=\"cav\">Este análisis necesita la serie completa "
+                "1985–2025 y por tanto <b>solo existe en el reporte MapBiomas</b> "
+                "de esta ciudad: Dynamic World arranca en 2016 y no llega a dos "
+                "décadas. Las dos series no se mezclan (§9.1).</p>")
+
+    root = os.path.dirname(out_root)
+    clave = (ciudad or "").strip().lower()
+
+    def _csv(nombre):
+        fp = os.path.join(root, nombre)
+        if not os.path.exists(fp):
+            return []
+        with open(fp, encoding="utf-8") as fh:
+            return [r for r in csv.DictReader(fh)
+                    if (r.get("ciudad") or "").strip().lower() == clave]
+
+    filas, pares = _csv("cambio_decadal.csv"), _csv("cambio_decadal_pares.csv")
+    if len(filas) < 2:
+        return ""      # sin dos decadas no hay nada que comparar
+    glob = _jload(root, "cambio_decadal.json")
+
+    def f(r, k):
+        try:
+            return float(r[k])
+        except (TypeError, ValueError, KeyError):
+            return None
+
+    def cel(v, fmt):
+        return "<td>—</td>" if v is None else f"<td>{v:{fmt}}</td>"
+
+    filas.sort(key=lambda r: r.get("decada", ""))
+    cuerpo = ""
+    for r in filas:
+        cuerpo += ("<tr>"
+                   f"<td>{r.get('decada', '').replace('-', '–')}</td>"
+                   + cel(f(r, "SUHI_C"), ".2f")
+                   + cel(f(r, "LST_impermeable_C"), ".1f")
+                   + cel(f(r, "LST_bosque_C"), ".1f")
+                   + f"<td>{r.get('n_anios', '')}</td></tr>")
+
+    pri, ult = f(filas[0], "SUHI_C"), f(filas[-1], "SUHI_C")
+    if pri is None or ult is None:
+        return ""
+    d = ult - pri
+    dec_pri = filas[0].get("decada", "").replace("-", "–")
+    dec_ult = filas[-1].get("decada", "").replace("-", "–")
+    verbo = "sube" if d > 0 else "baja"
+
+    # descomposicion pareada de esta ciudad
+    exc = [(f(p, "d_LST_impermeable_C"), f(p, "d_LST_bosque_C")) for p in pares]
+    exc = [q for q in exc if q[0] is not None and q[1] is not None]
+    txt_exc = ""
+    if exc:
+        du = float(np.median([q[0] for q in exc]))
+        db = float(np.median([q[1] for q in exc]))
+        dd = float(np.median([q[0] - q[1] for q in exc]))
+        cual = ("el impermeable se calienta <b>más</b> que el bosque"
+                if dd > 0 else "el bosque se calienta <b>más</b> que el impermeable")
+        txt_exc = (f"<p><b>De dónde sale ese cambio.</b> Por cada paso de década, "
+                   f"en esta ciudad la LST del suelo impermeable se mueve "
+                   f"<b>{du:+.2f} °C</b> y la del bosque de referencia "
+                   f"<b>{db:+.2f} °C</b>. La diferencia entre ambas, "
+                   f"<b>{dd:+.2f} °C</b>, es exactamente el cambio del SUHI: aquí "
+                   f"{cual}. Las dos superficies se calientan casi a la par —en el "
+                   f"conjunto de las 15 ciudades el <b>69 %</b> del calentamiento "
+                   f"es común a ambas y solo el <b>31 %</b> es el diferencial que "
+                   f"el SUHI mide—, así que el SUHI no dice cuánto se calienta "
+                   f"esta ciudad, dice cuánto se calienta <b>de más</b> que su "
+                   f"entorno (§12.9).</p>")
+
+    ctx = ""
+    if glob:
+        largo = glob.get("primera_vs_ultima_decada") or {}
+        mini = (glob.get("bloque_minimo_con_senal") or {}).get("Landsat 30 m")
+        if largo:
+            ctx = (f"<p class=\"cav\"><b>Cómo leer esta tabla.</b> Un salto suelto "
+                   f"de una década a la siguiente <b>no se distingue del ruido</b>: "
+                   f"con la cadencia de Landsat ningún bloque por debajo de "
+                   f"<b>{mini or 20} años</b> alcanza una razón señal/ruido de 1 "
+                   f"(el quinquenio da 0.58 y la década 0.69). Lo que sí se "
+                   f"sostiene es el recorrido completo: en el conjunto de las 15 "
+                   f"ciudades el SUHI sube entre la primera década y la última en "
+                   f"<b>{largo.get('ciudades_al_alza', '')} de "
+                   f"{largo.get('n_ciudades', '')}</b>, con "
+                   f"<b>{largo.get('cambio_mediano_C', 0):+.2f} °C</b> de mediana y "
+                   f"una razón señal/ruido de "
+                   f"<b>{largo.get('senal_sobre_ruido', '')}</b>. La significación "
+                   f"de la tendencia de esta ciudad viene de la serie anual "
+                   f"completa (Mann-Kendall), no de comparar dos bloques.</p>")
+
+    return (cab +
+            f"<p>Agregando la serie de esta ciudad en bloques de diez años, el "
+            f"SUHI {verbo} de <b>{pri:.2f} °C</b> en {dec_pri} a "
+            f"<b>{ult:.2f} °C</b> en {dec_ult}: <b>{d:+.2f} °C</b>.</p>"
+            "<table><thead><tr><th>Década</th><th>SUHI (°C)</th>"
+            "<th>LST impermeable (°C)</th><th>LST bosque ref. (°C)</th>"
+            "<th>Años con dato</th></tr></thead>"
+            f"<tbody>{cuerpo}</tbody></table>"
+            + txt_exc + ctx +
+            "<p><small>Medianas de los años publicables de cada bloque, con un "
+            "mínimo de 4 años por década. Serie completa en "
+            "<code>cambio_decadal.csv</code> y "
+            "<code>cambio_decadal_pares.csv</code>.</small></p>")
 
 
 MESES_ES = [("ene", "Enero"), ("feb", "Febrero"), ("mar", "Marzo"),
@@ -1894,6 +2016,7 @@ def build_html(out_root, ciudad, rows, areas, mk_a, mk_c, mk_ref, mk_u,
     efecto_mes_tab = tabla_efecto_mes(_efm)
     efecto_mes_txt = _efm.get("resumen", "")
     geometria_bloque = bloque_geometria(out_root, ciudad)
+    decadal_bloque = bloque_decadal(out_root, ciudad)
     meses_agrupada_tab = tabla_meses_agrupada(out_root)
     cev_tab = tabla_cev(out_root)
     sostenibilidad_tab = tabla_sostenibilidad(out_root)
@@ -2118,7 +2241,7 @@ pregunta concreta: <b>causa</b> (qué proceso transforma el territorio),
 <b>estado</b> (cómo está hoy) y <b>explicación</b> (cuánto exceso térmico predice
 la propia mezcla de coberturas).</p>
 {indices_tab}
-{img(figs.get('indices'), "Figura 10. Índices derivados: sellado urbano, razón verde/construido e índice térmico de la cobertura.")}
+{img(figs.get('indices'), "Figura 10. Índices derivados: superficie urbana impermeable, razón verde/construido e índice térmico de la cobertura.")}
 <p class="cav"><b>Dos lecturas que conviene no confundir.</b> El <b>ITC</b> no es
 el SUHI: el SUHI compara el dominio impermeable contra el bosque, mientras que el
 ITC pondera por área el exceso térmico de <i>todas</i> las coberturas del AOI
@@ -2199,16 +2322,18 @@ concreto y que la pendiente de cuatro décadas esté limpia son compatibles: §7
 comprobó que la composición del muestreo <b>no deriva</b> a lo largo de la serie
 (§12.6, §12.7).</p>
 
+{decadal_bloque}
+
 <h2>Productos derivados: enfriamiento del verde, sostenibilidad y calidad ecológica</h2>
 <p>Los índices de §12.3 se derivan solo de cobertura y temperatura. Estos tres
 responden preguntas distintas —de gestión, de planificación urbana y de calidad
 ambiental— y cierran los productos derivados que la metodología define en §6.5.</p>
 
 <h3>¿Cuánto enfría el verde que queda dentro de la ciudad, y hasta dónde llega?</h3>
-<p>Se compara la LST del suelo sellado con la del verde <b>intraurbano</b>, y se
+<p>Se compara la LST del suelo impermeable con la del verde <b>intraurbano</b>, y se
 mide hasta qué distancia de cada parche verde se sigue notando su efecto. <b>No es
 el SUHI</b>: el SUHI contrasta la ciudad con el bosque de referencia exterior,
-mientras que esto contrasta el sellado con el verde que sobrevive dentro, cuyo
+mientras que esto contrasta el impermeable con el verde que sobrevive dentro, cuyo
 enfriamiento está amortiguado por el entorno construido; por eso sale
 sistemáticamente menor, y esa diferencia es información.</p>
 {cev_tab}

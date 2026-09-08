@@ -772,6 +772,55 @@ condiciones se cumplen a la vez en solo **{cu['todo']}**.
 **Consecuencia operativa:** no interpretar variaciones de un año. Interpretar
 tendencias multianuales, que promedian ese ruido.
 
+### 3.13 Cuántas imágenes harían falta para leer un año concreto
+
+La sección anterior dejó la pregunta abierta: si el modelo solo explica el 13 %
+de la variación interanual, ¿qué es el otro 87 %? La respuesta es que **no es un
+fenómeno, es el tamaño de la muestra**.
+
+Quitando **una sola escena Landsat** de un año, su SUHI se mueve **1.12 °C** de
+mediana, cuando la variación completa de un año al siguiente es **1.41 °C**. El
+71 % de lo que se intenta explicar cabe dentro del margen de una imagen. En Jaén
+y Pucallpa, una escena mueve más que toda la variación anual.
+
+El contraste que lo demuestra es MODIS, que pasa a diario y compone el mismo año
+con más de cien observaciones en vez de once. Si la variación fuera del fenómeno,
+MODIS la vería igual de errática:
+
+| | Landsat 30 m | MODIS 1 km |
+|---|---:|---:|
+| Observaciones por año | 11 | **127** |
+| Ruido interanual | 1.121 °C | **0.414 °C** |
+| Ruido relativo al nivel medido | 0.186 | **0.126** |
+| Años de serie para detectar la tendencia | **42** | **22** |
+
+**MODIS es menos ruidoso en las 15 ciudades, con un factor mediano de 2.55.** Eso
+confirma que la mayor parte de la variación interanual es muestreo y no señal.
+
+**Pero un año concreto sigue sin ser interpretable, ni siquiera con MODIS.** El
+incremento anual de la tendencia es de ~0.022 °C y el ruido de MODIS de 0.414 °C:
+la señal de un año cabe **19 veces** dentro del ruido (con Landsat, 48 veces).
+Lo que sí se gana con revisita diaria es **detectar la tendencia en la mitad de
+tiempo**: 22 años en vez de 42.
+
+**Cómo leer esta serie, entonces:**
+
+- **No interpretar el valor de un año.** Que una ciudad suba en 2004 y baje en
+  2005 refleja sobre todo qué imágenes se salvaron de las nubes.
+- **Sí interpretar la tendencia de décadas.** Promedia ese ruido, y por eso el
+  SUHI sube significativamente en 11 de 15 ciudades pese a todo. **El aumento es
+  real y se mide; lo que no se puede es fecharlo año a año.**
+- **La década es la unidad de lectura de este indicador.**
+
+**Qué haría falta para vigilar año a año.** Más observaciones: componer con MODIS
+o VIIRS aceptando 1 km de resolución, o combinar ambos —Landsat para el detalle
+espacial, MODIS para la estabilidad temporal—. Es la vía que este trabajo deja
+abierta y no ha recorrido. Con la cadencia de Landsat, ninguna elección de
+escenas lo resuelve: se probó excluir mayo–junio, fijar la ventana en
+septiembre–octubre, excluir los meses de efecto negativo de cada ciudad y limitar
+a una escena por mes, y **las cuatro empeoraron la serie**, porque todas reducen
+el número de imágenes, que es justo lo que agrava el problema.
+
 ---
 
 ## 4. Atlas: todas las ciudades, todos los años

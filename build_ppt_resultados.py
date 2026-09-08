@@ -753,6 +753,33 @@ def construye(z):
         "añadida al modelo no mejora el ajuste.",
     ])
 
+    b.tabla("Cuántas imágenes harían falta para leer un año concreto",
+            ["", "Landsat 30 m", "MODIS 1 km"],
+            [["Observaciones por año", "11", "127"],
+             ["Ruido interanual", "1.121 °C", "0.414 °C"],
+             ["Ruido relativo al nivel medido", "0.186", "0.126"],
+             ["Años para detectar la tendencia", "42", "22"]],
+            anchos=[5.0, 3.0, 3.0], tam=14,
+            nota="MODIS pasa a diario y compone el año con más de cien "
+                 "observaciones en vez de once. Es menos ruidoso en las 15 "
+                 "ciudades, con un factor mediano de 2.55: la mayor parte de la "
+                 "variación interanual es muestreo, no señal.")
+    b.vinetas("Cómo se debe leer esta serie", [
+        "Quitar **una sola escena** Landsat mueve el SUHI de ese año **1.12 °C**, "
+        "cuando toda la variación de un año al siguiente es **1.41 °C**. El 71 % "
+        "de lo que se quiere explicar cabe en el margen de una imagen.",
+        "**No interpretar el valor de un año.** Que una ciudad suba en 2004 y "
+        "baje en 2005 refleja sobre todo qué imágenes se salvaron de las nubes.",
+        "**Sí interpretar la tendencia de décadas**: promedia ese ruido, y por "
+        "eso el SUHI sube significativamente en 11 de 15 ciudades. **El aumento "
+        "es real y se mide; lo que no se puede es fecharlo año a año.**",
+        "Ni siquiera con MODIS: el incremento anual de la tendencia cabe **19 "
+        "veces** dentro de su ruido (48 veces con Landsat). Lo que se gana con "
+        "revisita diaria es detectar la tendencia en **la mitad de tiempo**.",
+        "**Se necesitan más datos para el año a año**: componer con MODIS o "
+        "VIIRS a 1 km, o combinar ambos —Landsat para el detalle espacial, MODIS "
+        "para la estabilidad temporal—. Es la vía que queda abierta.",
+    ], tam=15)
     # ---- 4. ciudad por ciudad ------------------------------------------
     b.seccion("4. Ciudad por ciudad",
               "Serie apilada: SUHI, LST del bosque de referencia y efecto de "

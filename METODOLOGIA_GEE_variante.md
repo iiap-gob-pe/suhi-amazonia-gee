@@ -89,6 +89,7 @@ los componentes de inteligencia artificial.
   - 12.5. ¿Qué calienta estas zonas: el clima o el uso del suelo?
   - 12.6. Cuánto desplaza a cada año la composición mensual de sus escenas
   - 12.7. Cómo explicar que un año sea mayor o menor que el anterior
+  - 12.8. Cuántas observaciones harían falta para leer un año concreto
 - **13.** Descarga de productos (sin Google Drive)
 - **14.** Consideraciones amazónicas adicionales
 - **15.** Alcance: productos generados y exclusiones
@@ -3645,6 +3646,74 @@ por delante de la meteorología y de la superficie. Tenerlas separadas obligaba 
 leer dos veces lo mismo y sugería que eran dos causas distintas. Van unidas bajo
 «¿Qué mes de captura calienta esta ciudad y qué mes la enfría?», primero el efecto
 de cada mes por separado y después el reparto entre las tres familias.
+
+### 12.8. Cuántas observaciones harían falta para leer un año concreto
+
+§12.7 dejó una conclusión incómoda: la variación interanual del SUHI no es
+interpretable, y el 87 % de ella no lo explica ninguna variable del protocolo.
+Esta sección cierra esa pregunta identificando la causa y midiendo qué haría
+falta para removerla.
+
+**La causa es el tamaño del compuesto, no el fenómeno.** El análisis de
+influencia dejando una escena fuera lo cuantifica: quitar **una sola escena
+Landsat** mueve el SUHI de ese año **1.12 °C** de mediana, mientras que la
+variación completa de un año al siguiente es **1.41 °C**. Es decir, el **71 %**
+de lo que se intenta explicar cabe dentro del margen de una imagen. En Jaén y
+Pucallpa la razón supera 1: una escena mueve más que toda la variación anual. Y
+la influencia depende del número de escenas (ρ = −0.27, p = 1.6·10⁻⁸): con 5–7
+escenas una sola mueve 1.24 °C; con 12 o más, 0.81 °C.
+
+**El contraste que lo demuestra.** Si la variación fuera del fenómeno, un sensor
+con muchas más observaciones la vería igual de errática. MODIS pasa a diario y
+compone el mismo año con más de cien observaciones. Sobre las mismas ciudades y
+los mismos años (2000–2025):
+
+| | Landsat 30 m | MODIS 1 km |
+|---|---:|---:|
+| Observaciones por año (mediana) | 11 | **127** |
+| Ruido interanual, sd(Δ) | 1.121 °C | **0.414 °C** |
+| Ruido relativo al nivel medido | 0.186 | **0.126** |
+| Años de serie para detectar la tendencia | **42** | **22** |
+
+**MODIS es menos ruidoso en las 15 ciudades, con un factor mediano de 2.55.**
+Como el ruido de un promedio decae con la raíz del número de observaciones,
+pasar de 11 a 127 predice un factor de 3.4; el 2.55 observado indica que hay un
+suelo de ruido que no se reduce muestreando —variabilidad real, error de
+recuperación de la LST, mezcla de píxeles— pero confirma que **la mayor parte de
+la variación interanual es muestreo**.
+
+**Y aun así, un año concreto sigue sin ser interpretable.** El incremento anual
+de la tendencia es de ~0.022 °C, y el ruido de MODIS es de 0.414 °C: la tendencia
+de un año cabe **19 veces** dentro del ruido (con Landsat, 48 veces). Ninguna
+cifra realista de observaciones cierra esa brecha: haría falta reducir el ruido
+un orden de magnitud más, y el suelo de ruido lo impide.
+
+**Lo que sí cambia, y es mucho:** con revisita diaria la tendencia se detecta en
+**la mitad de tiempo** —22 años en vez de 42—. Esa es la aportación real de un
+sensor de alta cadencia a este problema.
+
+**Conclusión operativa, que es la que gobierna cómo se lee todo este trabajo:**
+
+- **El valor de un año concreto no se interpreta.** Ni con Landsat ni con MODIS.
+  Cuando una ciudad sube en 2004 y baja en 2005, lo esperable es que sea qué
+  imágenes se salvaron de las nubes, no un cambio del territorio.
+- **La tendencia multianual sí es real y sí se mide.** Promedia ese ruido, y por
+  eso el SUHI sube de forma significativa en 11 de 15 ciudades pese a todo.
+- **La década es la unidad de lectura de este indicador.** No el año.
+- **Para vigilancia año a año haría falta otro diseño**: componer con MODIS o
+  VIIRS aceptando 1 km, o combinar ambos —Landsat para el detalle espacial,
+  MODIS para la estabilidad temporal—, que es la vía que este protocolo deja
+  abierta y no ha recorrido.
+
+**Cuidado con el intercambio.** MODIS gana estabilidad y pierde resolución: a
+1 km el núcleo urbano de estas ciudades ocupa pocos píxeles y su SUHI mediano sale
+en 3.20 °C frente a los 5.80 °C de Landsat. No es un sustituto, es otro
+compromiso, y por eso las dos series se reportan por separado y no se mezclan.
+
+Implementado en `build_ruido_landsat_modis.py`. Salidas:
+`ruido_landsat_modis.csv` —una fila por ciudad con observaciones, nivel, ruido,
+ruido relativo, tendencia y años necesarios para detectarla en cada sensor— y
+`ruido_landsat_modis_FUENTES.json`.
 
 ## 13. Descarga de productos (sin Google Drive)
 

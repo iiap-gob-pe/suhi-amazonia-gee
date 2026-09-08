@@ -780,6 +780,82 @@ def construye(z):
         "VIIRS a 1 km, o combinar ambos —Landsat para el detalle espacial, MODIS "
         "para la estabilidad temporal—. Es la vía que queda abierta.",
     ], tam=15)
+    b.imagen("El SUHI por década en las quince ciudades",
+             os.path.join(FIGS, "f15_cambio_decadal.png"),
+             "Izquierda: el SUHI de cada ciudad en cuatro bloques de diez años. "
+             "Sube entre el primero y el último en 13 de 15 ciudades, +1.14 °C "
+             "de mediana. Derecha: de dónde sale ese aumento — cuánto se calienta "
+             "cada superficie por paso de década. La distancia entre los dos "
+             "puntos es el cambio del SUHI.")
+    b.vinetas("La hipótesis del crecimiento urbano no se sostuvo", [
+        "**Hipótesis:** si a escala anual el ruido tapaba a las causas, al "
+        "promediar diez años deberían aparecer —el crecimiento de la ciudad, la "
+        "deforestación, la pérdida de verde—.",
+        "**No aparecieron.** El modelo decenal explica el **10 %** del cambio, "
+        "menos aún que el 13 % de la escala anual, y **ninguna** de las seis "
+        "variables llega a ser significativa.",
+        "Se reporta como resultado negativo: la hipótesis era razonable, la "
+        "predicción era clara y la medición la rechazó.",
+        "La razón de fondo aparece en la lámina siguiente, y está en la propia "
+        "definición del indicador.",
+    ], tam=16)
+    b.tabla("El SUHI es una resta, y ahí está la explicación",
+            ["Por cada paso de década", "Mediana"],
+            [["Se calienta la superficie sellada", "1.167 °C"],
+             ["Se calienta el bosque de referencia", "0.952 °C"],
+             ["Cambia el SUHI (la diferencia)", "0.365 °C"],
+             ["Calentamiento COMÚN a las dos superficies", "+0.857 °C  (69 %)"],
+             ["Calentamiento DIFERENCIAL = el SUHI", "+0.286 °C  (31 %)"]],
+            anchos=[7.0, 4.0], tam=14,
+            nota="El SUHI es una resta, así que su cambio solo puede venir de "
+                 "que un término se mueva más que el otro. Los dos se mueven "
+                 "casi juntos: corr = +0.864, y por cada grado que sube el "
+                 "bosque el sellado sube 0.96 grados.")
+    b.vinetas("El calentamiento es común; el SUHI mide solo el exceso urbano", [
+        "Estas ciudades **no** se calientan porque el bosque se quede quieto: el "
+        "bosque también se calienta, y casi lo mismo.",
+        "El SUHI sube porque **la superficie sellada responde algo más que el "
+        "bosque al mismo forzamiento regional**. El bosque tiene agua y disipa "
+        "energía evaporando —eso amortigua su temperatura—; el asfalto no puede "
+        "y la convierte en calor de superficie.",
+        "**El exceso del sellado sobre el bosque es positivo en 12 de 15 "
+        "ciudades.**",
+        "Consecuencia incómoda: la mayor parte del calor que sufre un habitante "
+        "de estas ciudades **no se resuelve con intervención urbana**, porque no "
+        "es de origen urbano.",
+        "Lo que sí es urbano —y sí es accionable— es ese **31 %**, y es el que "
+        "está creciendo. El SUHI es justamente el indicador que lo aísla: no "
+        "mide cuánto se calienta la ciudad, mide cuánto se calienta **de más** "
+        "que su entorno.",
+    ], tam=15)
+    b.tabla("¿Hace falta la década, o bastaría un quinquenio?",
+            ["Tamaño del bloque", "Landsat 30 m", "MODIS 1 km"],
+            [["2 años", "0.50", "0.66"],
+             ["3 años", "0.57", "0.77"],
+             ["5 años", "0.58", "1.10"],
+             ["7 años", "0.58", "1.26"],
+             ["10 años", "0.69", "2.21"],
+             ["13 años", "0.92", "2.95"],
+             ["20 años", "1.65", "—"]],
+            anchos=[4.0, 3.5, 3.5], tam=13,
+            nota="Señal dividida entre ruido. Por debajo de 1, el cambio entre "
+                 "dos bloques consecutivos no se distingue del azar. Bloques más "
+                 "cortos dan más comparaciones, pero cada una es más ruidosa.")
+    b.vinetas("Con Landsat hace falta la década; con MODIS bastaría un "
+              "quinquenio", [
+        "**Con Landsat ningún bloque por debajo de 20 años llega a 1**: ni el "
+        "quinquenio (0.58) ni la década (0.69). Un salto suelto de una década a "
+        "la siguiente no se distingue del azar.",
+        "**Con MODIS bastaría un quinquenio** (1.10). Es el resultado del "
+        "muestreo visto desde otro ángulo: lo que compra la revisita diaria no "
+        "es leer un año, es **poder leer bloques más cortos**.",
+        "Por eso el aumento no se afirma comparando dos décadas sueltas, sino "
+        "con la serie completa: el recorrido de la primera década a la última da "
+        "señal/ruido **2.18**, y la tendencia de Mann-Kendall sobre los 41 años "
+        "es significativa en **11 de 15** ciudades.",
+        "**La década es la escala a la que este indicador se presenta; la "
+        "significación viene de la serie entera.**",
+    ], tam=15)
     # ---- 4. ciudad por ciudad ------------------------------------------
     b.seccion("4. Ciudad por ciudad",
               "Serie apilada: SUHI, LST del bosque de referencia y efecto de "

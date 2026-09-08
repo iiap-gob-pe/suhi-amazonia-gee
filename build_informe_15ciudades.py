@@ -253,7 +253,14 @@ Fecha: {hoy} · 15 ciudades · Landsat 5/7/8/9, MODIS, VIIRS, ECOSTRESS y ASTER
    **{100*z['r2_conjunto']:.0f} %** de la variación interanual (n={z['n_conjunto']}),
    y en **{100*dom.get('resto',0)/tot_dom:.0f} %** de los años el término dominante
    es «no explicado». Lo interpretable son las tendencias multianuales.
-5. **Dos análisis paralelos, nunca fundidos**: MapBiomas C4 (30 m, 1985–2025) y
+5. **A escala de década el aumento sí se ve, y sabemos de dónde sale.** El SUHI
+   sube entre la primera década (1985–1994) y la última (2015–2025) en **13 de 15**
+   ciudades, **+1.14 °C** de mediana. No lo explica el crecimiento urbano —el
+   modelo decenal solo alcanza un R² de 0.10— sino la propia definición del
+   indicador: por cada paso de década el sellado se calienta 1.17 °C y el bosque
+   0.95 °C, de modo que **el 69 % del calentamiento es común a las dos superficies
+   y solo el 31 % es el diferencial que el SUHI mide** (§3.14).
+6. **Dos análisis paralelos, nunca fundidos**: MapBiomas C4 (30 m, 1985–2025) y
    Dynamic World (10 m, 2016–2025). Se publican por separado porque no son la
    misma medida (§2.9).
 
@@ -820,6 +827,92 @@ escenas lo resuelve: se probó excluir mayo–junio, fijar la ventana en
 septiembre–octubre, excluir los meses de efecto negativo de cada ciudad y limitar
 a una escena por mes, y **las cuatro empeoraron la serie**, porque todas reducen
 el número de imágenes, que es justo lo que agrava el problema.
+
+### 3.14 El cambio que sí se ve, y por qué ocurre
+
+Si el año no es legible pero la década sí, lo honesto es **mostrar la década**. La
+serie de cada ciudad se agrega en cuatro bloques —1985–1994, 1995–2004, 2005–2014
+y 2015–2025— con la mediana de los años de cada bloque.
+
+**El SUHI sube entre la primera década y la última en 13 de 15 ciudades**, con un
+cambio mediano de **+1.14 °C**. Los mayores aumentos son Yurimaguas (+2.68 °C),
+Jaén (+2.34 °C) y Chachapoyas (+2.07 °C); las dos excepciones son Tingo María
+(−0.16 °C) y Tocache (−0.29 °C), ambas por debajo del ruido. Ese recorrido de
+treinta años equivale a una razón señal/ruido de **2.18**: es el cambio que sí se
+distingue del azar.
+
+""")
+    A(fig("f15_cambio_decadal.png",
+          "El SUHI por década en las quince ciudades (izquierda) y de dónde sale "
+          "ese aumento (derecha): cuánto sube la LST de la superficie sellada "
+          "frente a la del bosque de referencia por cada paso de década. La "
+          "distancia entre los dos puntos es el cambio del SUHI."))
+    A("""
+**¿Lo explica el crecimiento de la ciudad?** Se puso a prueba: si a escala anual
+los drivers de superficie quedaban tapados por el ruido, al promediar diez años
+deberían aparecer. **No aparecieron.** El modelo decenal explica el **10 %** del
+cambio —menos aún que el 13 % de la escala anual— y ninguna de las seis variables
+(superficie sellada, sellado urbano, razón verde/construido, índice térmico de la
+cobertura, bosque en el AOI, deforestación acumulada) alcanza significación ni
+llega a |ρ| = 0.2. Se reporta como resultado negativo.
+
+**La explicación que sí se sostiene está en la propia definición del indicador.**
+El SUHI es una resta: LST del sellado menos LST del bosque. Su cambio solo puede
+venir de que un término se mueva más que el otro, y los dos están medidos. Por
+cada paso de década:
+
+| | mediana del valor absoluto |
+|---|---:|
+| Δ LST de la superficie sellada | 1.167 °C |
+| Δ LST del bosque de referencia | 0.952 °C |
+| **Δ SUHI** | **0.365 °C** |
+
+Los dos términos **se mueven juntos**: corr = **+0.864**, y por cada grado que
+sube el bosque el sellado sube 0.96 grados. Separando el movimiento:
+
+- **Calentamiento común** a las dos superficies: **+0.857 °C** por década.
+- **Calentamiento diferencial**, el exceso del sellado, que *es* el cambio del
+  SUHI: **+0.286 °C**.
+
+**El 69 % del calentamiento lo comparten el asfalto y el bosque; solo el 31 % es
+el diferencial que el SUHI mide**, y ese exceso es positivo en 12 de 15 ciudades.
+
+**Qué significa.** Estas ciudades no se calientan porque el bosque se quede
+quieto: el bosque también se calienta, y casi lo mismo. El SUHI sube porque **la
+superficie sellada responde algo más que el bosque al mismo forzamiento
+regional** —el bosque tiene agua y disipa energía por evapotranspiración; el
+asfalto no puede y la convierte en temperatura—. La consecuencia práctica es
+incómoda: la mayor parte del calor que sufre un habitante de Yurimaguas o Pucallpa
+no se resuelve con intervención urbana, porque no es de origen urbano. Lo que sí
+es urbano, y sí es accionable, es ese 31 % —y es el que está creciendo—. El SUHI
+es justamente el indicador que lo aísla: no mide cuánto se calienta la ciudad,
+mide cuánto se calienta **de más** que su entorno.
+
+**¿Y no bastaría con quinquenios?** Se midió, en vez de suponerlo. Bloques más
+cortos dan más comparaciones pero cada una es más ruidosa; lo que decide es la
+razón señal/ruido:
+
+| Bloque | Landsat 30 m | MODIS 1 km |
+|---|---:|---:|
+| 2 años | 0.50 | 0.66 |
+| 3 años | 0.57 | 0.77 |
+| 5 años | 0.58 | **1.10** |
+| 7 años | 0.58 | 1.26 |
+| 10 años | **0.69** | 2.21 |
+| 13 años | 0.92 | 2.95 |
+| 20 años | **1.65** | — |
+
+**Con Landsat ningún bloque por debajo de 20 años llega a 1**: ni el quinquenio
+(0.58) ni la década (0.69). Un salto suelto de una década a la siguiente no se
+distingue del azar. **Con MODIS bastaría un quinquenio** (1.10) —el mismo
+resultado de la sección anterior visto desde otro ángulo: lo que compra la
+revisita diaria no es leer un año, es poder leer bloques más cortos—.
+
+Por eso el aumento no se afirma comparando dos décadas sueltas, sino con la serie
+completa: el recorrido de la primera década a la última da señal/ruido 2.18, y la
+tendencia de Mann-Kendall sobre los 41 años es significativa en 11 de 15 ciudades.
+**La década es la escala a la que este indicador se presenta; la significación
+viene de la serie entera.**
 
 ---
 

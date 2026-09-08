@@ -748,6 +748,85 @@ def f14_panel():
     return _guarda(fig, "f14_panel_vs_expansion.png")
 
 
+def f15_decadal():
+    """El cambio que SI se ve, y su explicacion en un mismo grafico.
+
+    Izquierda: el SUHI de cada ciudad por decada. Promediar diez anos divide el
+    ruido de muestreo por la raiz de diez, y solo entonces el aumento se separa
+    del azar. Derecha: de donde sale ese aumento — cuanto sube la LST del
+    impermeable frente a la del bosque en cada ciudad. La distancia entre los dos
+    puntos ES el cambio del SUHI.
+    """
+    filas = _csv("cambio_decadal.csv")
+    pares = _csv("cambio_decadal_pares.csv")
+    if not filas or not pares:
+        return None
+    dec = {}
+    for r in filas:
+        v = _num(r.get("SUHI_C"))
+        if v is not None:
+            dec.setdefault(r["ciudad"], {})[r["decada"]] = v
+    orden = sorted({d for v in dec.values() for d in v})
+
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(14.5, 6.4),
+                                 gridspec_kw={"width_ratios": [1.25, 1]})
+    cmap = plt.get_cmap("tab20")
+    x = np.arange(len(orden))
+    for i, c in enumerate(TODAS):
+        d = dec.get(c) or {}
+        ys = [d.get(k) for k in orden]
+        hay = [(j, q) for j, q in enumerate(ys) if q is not None]
+        if len(hay) < 2:
+            continue
+        a1.plot([q[0] for q in hay], [q[1] for q in hay], "o-", lw=1.6, ms=5,
+                color=cmap(i % 20), label=NOM[c])
+    med = [float(np.median([d[k] for d in dec.values() if k in d]))
+           for k in orden]
+    a1.plot(x, med, "-", color="black", lw=3, alpha=0.85,
+            label="mediana de las 15")
+    a1.set_xticks(x, [k.replace("-", "–") for k in orden], fontsize=9)
+    a1.set_ylabel("SUHI (°C)")
+    a1.set_title("SUHI por década: +1.14 °C de mediana entre la primera\n"
+                 "y la última, al alza en 13 de 15 ciudades", fontsize=11)
+    a1.legend(fontsize=7, frameon=False, ncol=3, loc="upper left")
+    _estilo(a1)
+
+    # Se toma, de cada ciudad, el paso de decada de EXCESO mediano: asi los dos
+    # extremos de la barra son valores de un mismo par -no dos medianas que
+    # podrian venir de pares distintos- y la distancia entre ellos es
+    # exactamente el estadistico pareado que se reporta en el texto.
+    du, db, nom = [], [], []
+    for c in TODAS:
+        v = [(_num(p.get("d_LST_impermeable_C")), _num(p.get("d_LST_bosque_C")))
+             for p in pares if p["ciudad"] == c]
+        v = [q for q in v if q[0] is not None and q[1] is not None]
+        if not v:
+            continue
+        v.sort(key=lambda q: q[0] - q[1])
+        u, b = v[len(v) // 2] if len(v) % 2 else (
+            (v[len(v) // 2 - 1][0] + v[len(v) // 2][0]) / 2,
+            (v[len(v) // 2 - 1][1] + v[len(v) // 2][1]) / 2)
+        du.append(float(u)); db.append(float(b))
+        nom.append(NOM[c])
+    o = np.argsort([a - b for a, b in zip(du, db)])
+    y = np.arange(len(o))
+    a2.hlines(y, [db[i] for i in o], [du[i] for i in o], color="#cccccc", lw=3,
+              zorder=1)
+    a2.scatter([db[i] for i in o], y, s=42, color="#17a589", zorder=3,
+               label="Δ LST del bosque de referencia")
+    a2.scatter([du[i] for i in o], y, s=42, color="#c0392b", zorder=3,
+               label="Δ LST de la superficie sellada")
+    a2.axvline(0, color="#555", lw=0.9)
+    a2.set_yticks(y, [nom[i] for i in o], fontsize=8.5)
+    a2.set_xlabel("Calentamiento por paso de década (°C)")
+    a2.set_title("Las dos superficies se calientan casi igual;\n"
+                 "el SUHI es la pequeña diferencia entre ambas", fontsize=11)
+    a2.legend(fontsize=8, frameon=False, loc="lower right")
+    _estilo(a2)
+    fig.tight_layout()
+    return _guarda(fig, "f15_cambio_decadal.png")
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     print(f"figuras -> {OUT}")
@@ -755,7 +834,7 @@ def main():
     for f in (f01_ranking, f02_series, f03_tendencias, f04_dia_noche,
               f05_terminos, f06_indices, f07_clases, f08_efecto_mes,
               f09_rsei, f10_lineas_todas, f11_crecimiento, f12_horarios,
-              f13_mascaras, f14_panel):
+              f13_mascaras, f14_panel, f15_decadal):
         try:
             fp = f()
             if fp:

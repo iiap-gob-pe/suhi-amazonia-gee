@@ -90,6 +90,7 @@ los componentes de inteligencia artificial.
   - 12.6. Cuánto desplaza a cada año la composición mensual de sus escenas
   - 12.7. Cómo explicar que un año sea mayor o menor que el anterior
   - 12.8. Cuántas observaciones harían falta para leer un año concreto
+  - 12.9. El cambio a escala decenal: verlo y explicarlo
 - **13.** Descarga de productos (sin Google Drive)
 - **14.** Consideraciones amazónicas adicionales
 - **15.** Alcance: productos generados y exclusiones
@@ -3714,6 +3715,186 @@ Implementado en `build_ruido_landsat_modis.py`. Salidas:
 `ruido_landsat_modis.csv` —una fila por ciudad con observaciones, nivel, ruido,
 ruido relativo, tendencia y años necesarios para detectarla en cada sensor— y
 `ruido_landsat_modis_FUENTES.json`.
+
+### 12.9. El cambio a escala decenal: verlo y explicarlo
+
+§12.8 cerró la pregunta del año con una conclusión operativa —la década es la
+unidad de lectura de este indicador— pero dejó dos deudas: **mostrar ese cambio**
+en vez de solo afirmarlo, y **explicar por qué ocurre**. Esta sección paga las
+dos, y añade un tercer resultado que no estaba previsto: la comprobación de que la
+década no es una elección cómoda, sino el bloque más corto que este dato admite.
+
+#### 12.9.1. Diseño
+
+La serie anual de cada ciudad se agrega en cuatro bloques —1985–1994, 1995–2004,
+2005–2014 y 2015–2025— tomando la **mediana** de los años del bloque, y se exige
+un mínimo de **4 años con dato** para que un bloque cuente (`MIN_ANIOS`). Quedan
+60 pares ciudad-década y **45 pares de décadas consecutivas**. Promediar diez años
+divide el ruido de muestreo por la raíz del número de años, que es exactamente el
+mecanismo que §12.8 identificó como necesario.
+
+#### 12.9.2. El cambio que se ve
+
+**El SUHI sube entre la primera década y la última en 13 de 15 ciudades**, con un
+cambio mediano de **+1.14 °C**. Las excepciones son Tingo María (−0.16 °C) y
+Tocache (−0.29 °C), ambas por debajo del ruido. Los mayores aumentos son
+Yurimaguas (+2.68 °C), Jaén (+2.34 °C) y Chachapoyas (+2.07 °C). Sobre los 45
+pares de décadas consecutivas el ΔSUHI mediano es **+0.358 °C**, positivo en
+**38 de 45**.
+
+Ese recorrido completo sí se separa del ruido: el error típico de la diferencia
+entre dos medianas decenales es de 0.524 °C, de modo que **+1.14 °C equivale a una
+razón señal/ruido de 2.18**. Un salto de una sola década a la siguiente, en
+cambio, no —y eso se cuantifica en §12.9.5—.
+
+#### 12.9.3. La hipótesis que se puso a prueba, y falló
+
+La conclusión de §12.8 tenía una consecuencia contrastable: **si a escala anual
+los drivers de superficie quedaban tapados por el ruido de muestreo, al agregar
+por década deberían aparecer.** Se repitió el ejercicio de §12.7 sobre los 45
+pares decenales —mismas familias de variables, misma regresión estandarizada— para
+poder comparar el R² directamente.
+
+**No aparecieron.**
+
+| | escala anual (§12.7) | escala decenal |
+|---|---:|---:|
+| R² del modelo de drivers | 0.127 | **0.0996** |
+| n | 411 | 45 |
+| Drivers con signo esperado y p < 0.05 | 0 de 8 | **0 de 6** |
+
+| Driver del cambio decenal | ρ de Spearman | p | ¿signo esperado? |
+|---|---:|---:|:--:|
+| Superficie sellada (ha) | −0.048 | 0.756 | no |
+| Sellado urbano ISU (%) | −0.081 | 0.598 | no |
+| Razón verde/construido RVC | −0.159 | 0.297 | sí |
+| Índice térmico de la cobertura ITC | +0.012 | 0.936 | sí |
+| Bosque en el AOI (ha) | −0.080 | 0.602 | sí |
+| Deforestación acumulada (ha) | +0.080 | 0.602 | sí |
+
+Ninguna correlación es significativa y ninguna alcanza |ρ| = 0.2. **La agregación
+decenal limpia el ruido lo suficiente para ver el aumento, pero no lo atribuye a
+esas variables.** Se documenta como resultado negativo y no se convierte en
+explicación: la hipótesis era razonable, la predicción era clara y la medición la
+rechazó.
+
+#### 12.9.4. La explicación que sí se sostiene
+
+Si los drivers de superficie no lo explican, queda una vía que no depende de
+ninguna covariable, porque **el SUHI es una resta**:
+
+> SUHI = LST(superficie sellada) − LST(bosque de referencia)
+
+Su cambio solo puede venir de que uno de los dos términos se mueva más que el
+otro, y los dos términos están medidos. Sobre los 45 pares de décadas:
+
+| | mediana del valor absoluto |
+|---|---:|
+| Δ LST de la superficie sellada | 1.167 °C |
+| Δ LST del bosque de referencia | 0.952 °C |
+| **Δ SUHI** | **0.365 °C** |
+
+El SUHI es el **32 %** de lo que se mueve el sellado: es el **resto de dos cifras
+grandes y casi iguales**. Y son casi iguales porque **se mueven juntas**:
+corr(Δ sellado, Δ bosque) = **+0.864** (p = 2.3·10⁻¹⁴), con pendiente 0.96 —por
+cada grado que sube el bosque, el sellado sube 0.96 grados—.
+
+Separando ese movimiento en sus dos partes:
+
+- **Calentamiento común**, el que comparten las dos superficies: **+0.857 °C** por
+  paso de década.
+- **Calentamiento diferencial**, el exceso del sellado sobre el bosque, que *es* el
+  cambio del SUHI: **+0.286 °C**.
+
+Es decir, **el 69 % del calentamiento que registran estas ciudades lo comparten el
+asfalto y el bosque, y solo el 31 % es el diferencial que el SUHI mide.** El
+exceso pareado del sellado sobre el bosque es positivo en **12 de 15 ciudades**;
+las excepciones son Tingo María (−0.23 °C), Tocache (−0.09 °C) y Satipo
+(−0.08 °C), las tres dentro del ruido.
+
+**Lectura física.** El SUHI sube no porque la ciudad se caliente y el bosque no
+—los dos se calientan, y casi lo mismo— sino porque **la superficie sellada
+responde algo más que el bosque al mismo forzamiento regional**. Es consistente
+con el mecanismo conocido: el bosque dispone de agua y disipa energía por
+evapotranspiración, lo que amortigua su respuesta; el sellado no puede hacerlo y
+traduce el exceso de energía en temperatura de superficie.
+
+La implicación práctica es incómoda y conviene decirla: **la mayor parte del
+calentamiento que sufre una de estas ciudades no se resuelve con intervención
+urbana**, porque no es de origen urbano. Lo que sí es urbano —y sí es accionable—
+es ese 31 %, que además es el que crece. Y el SUHI es precisamente el indicador
+que aísla esa parte accionable: no mide cuánto se calienta la ciudad, mide cuánto
+se calienta **de más** que su entorno natural.
+
+Esto explica también por qué fracasaron §12.7 y §12.9.3: se pedía a variables de
+superficie que explicaran una diferencia de 0.36 °C obtenida restando dos señales
+de más de 1 °C fuertemente correlacionadas entre sí. La parte grande del
+movimiento es común y se cancela en la resta por construcción; lo que queda es
+pequeño, y su relación con el sellado o la deforestación no se distingue del ruido
+con 45 observaciones.
+
+#### 12.9.5. ¿Hace falta la década, o basta un quinquenio?
+
+La década fue una elección de diseño, y una elección de diseño hay que medirla.
+Bloques más cortos dan **más pares** —más potencia estadística— pero cada bloque
+promedia menos años y por tanto **arrastra más ruido**. El equilibrio se decide con
+el cociente señal/ruido, donde:
+
+- **señal** = |Δ SUHI| típico entre bloques consecutivos;
+- **ruido** = error típico de esa diferencia = `sd_anual / raíz(años del bloque) *
+  raíz(2)`, con `sd_anual` estimado como la desviación de las diferencias entre
+  años consecutivos —así no incluye la tendencia, que es justo la señal que se
+  quiere medir aparte—.
+
+| Bloque | Landsat: pares | Landsat: señal | **Landsat: S/R** | MODIS: pares | MODIS: señal | **MODIS: S/R** |
+|---|---:|---:|---:|---:|---:|---:|
+| 2 años | 185 | 0.554 | 0.50 | 180 | 0.245 | 0.66 |
+| 3 años | 157 | 0.514 | 0.57 | 120 | 0.235 | 0.77 |
+| 4 años | 124 | 0.417 | 0.53 | 90 | 0.212 | 0.81 |
+| **5 años** | 102 | 0.454 | 0.58 | 60 | 0.260 | **1.10** |
+| 7 años | 75 | 0.373 | 0.58 | 45 | 0.250 | 1.26 |
+| **10 años** | 40 | 0.363 | **0.69** | 30 | 0.367 | 2.21 |
+| 13 años | 28 | 0.436 | 0.92 | 15 | 0.430 | 2.95 |
+| 20 años | 14 | 0.628 | **1.65** | — | — | — |
+
+El ruido anual del SUHI es de 1.112 °C con Landsat y de 0.372 °C con MODIS
+(medianas de las 15 ciudades). La respuesta es clara, y no es la cómoda:
+
+- **Con Landsat, ningún bloque por debajo de 20 años alcanza señal/ruido = 1.** Ni
+  el quinquenio (0.58) ni la década (0.69). Un salto suelto de una década a la
+  siguiente **no se distingue del azar**.
+- **Con MODIS bastaría un quinquenio** (1.10), y la década daría 2.21. Es el
+  resultado de §12.8 visto desde otro ángulo: lo que compra la revisita diaria no
+  es leer un año, es poder leer bloques más cortos.
+
+**Por qué, entonces, la década sigue siendo la unidad de lectura.** Porque el
+aumento no se afirma comparando *dos* décadas, sino con el recorrido completo de
+la serie: el cambio de la primera década a la última —tres saltos, treinta años—
+da señal/ruido 2.18, y la tendencia de Mann-Kendall sobre los 41 años es
+significativa en 11 de 15 ciudades. La década es la escala a la que el indicador
+**se presenta**; la significación viene de la serie entera, no de un par de
+bloques. Con bloques de 20 años solo caben dos por ciudad: una única comparación,
+sin trayectoria y sin posibilidad de contrastar tendencia.
+
+#### 12.9.6. Implementación
+
+`build_cambio_decadal.py`. Salidas en el directorio de datos:
+
+- `cambio_decadal.csv` — una fila por ciudad y década, con el SUHI, sus dos
+  términos y los seis drivers.
+- `cambio_decadal_pares.csv` — una fila por par de décadas consecutivas, con los
+  incrementos.
+- `barrido_bloques.csv` — señal, ruido y cociente por tamaño de bloque y sensor.
+- `cambio_decadal.json` y `cambio_decadal_FUENTES.json` — el ajuste decenal y su
+  contraste con la escala anual, la descomposición común/diferencial, el cambio
+  primera-última década por ciudad, el barrido y el sello de procedencia.
+
+Figura de síntesis `f15_cambio_decadal.png`: a la izquierda el SUHI por década de
+las 15 ciudades; a la derecha, cuánto sube cada una de las dos superficies por
+paso de década —la distancia entre los dos puntos es el cambio del SUHI—. Para que
+esa distancia sea exactamente el estadístico pareado que se reporta, los dos
+extremos de cada barra proceden del mismo par de décadas: el de exceso mediano de
+esa ciudad.
 
 ## 13. Descarga de productos (sin Google Drive)
 

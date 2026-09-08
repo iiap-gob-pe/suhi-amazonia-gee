@@ -648,6 +648,14 @@ def construye(z):
             anchos=[2.0, 1.0, 1.0, 1.2, 4.2],
             nota="La resolución importa: a 1 km el núcleo urbano se diluye "
                  "entre píxeles mixtos y el SUHI se subestima.")
+    b.imagen("Hora de paso de cada satélite",
+             os.path.join(FIGS, "f12_horarios_captura.png"),
+             "La hora del paso decide en qué punto de la curva diurna se mide la "
+             "superficie: dos sensores con horas distintas NO son directamente "
+             "comparables. Landsat es heliosincrónico y cruza siempre a la misma "
+             "hora (~09:30–10:30); ECOSTRESS, desde la ISS y con órbita "
+             "precesante, barre el día entero (06:00–18:00), que es su ventaja "
+             "para el ciclo diario y su problema para una serie anual.")
 
     b.vinetas("Cómo se define el área de estudio", [
         "El AOI es **fijo para todo el periodo**, y esa es la decisión de "
@@ -878,40 +886,62 @@ def construye(z):
              f"Mediana nocturna {noc:.2f} °C en MODIS 1 km, confirmada de forma "
              f"independiente por ECOSTRESS (70 m) y ASTER (90 m). Es inercia "
              f"térmica, no el mismo fenómeno que la diurna.")
-    b.imagen("Hora de paso de cada satélite",
-             os.path.join(FIGS, "f12_horarios_captura.png"),
-             "La hora del paso decide en qué punto de la curva diurna se mide la "
-             "superficie: dos sensores con horas distintas NO son directamente "
-             "comparables. Landsat es heliosincrónico y cruza siempre a la misma "
-             "hora (~09:30–10:30); ECOSTRESS, desde la ISS y con órbita "
-             "precesante, barre el día entero (06:00–18:00), que es su ventaja "
-             "para el ciclo diario y su problema para una serie anual.")
     b.imagen("Temperatura de cada tipo de cobertura",
              os.path.join(FIGS, "f07_clases_mapbiomas.png"),
              "La infraestructura urbana es de las clases más calientes, lo que "
              "confirma que el numerador captura lo que debe. El agua es la única "
              "que cambia de signo entre día y noche.")
+    b.vinetas("Qué mide cada uno de estos índices", [
+        "**Los tres se calculan sobre TODO el AOI** —el área de estudio "
+        "completa, ciudad más su entorno de 10 km— y con la superficie "
+        "impermeable **del año que se mide**, no con la huella máxima del "
+        "periodo. No son índices del núcleo urbano: son del territorio.",
+        "**ISU · superficie urbana impermeable**: qué porcentaje del AOI es "
+        "impermeable, es decir 100 × hectáreas impermeables ÷ hectáreas del AOI. "
+        "En estas ciudades va del 1.7 % al 6.4 %: la ciudad ocupa una fracción "
+        "pequeña de su propio AOI.",
+        "**RVC · razón verde/construido**: cuántas hectáreas de cobertura que "
+        "enfría quedan por cada hectárea impermeable, es decir (bosque + "
+        "vegetación no boscosa) ÷ impermeable, también en todo el AOI. Cae "
+        "rápido cuando la ciudad crece, porque el numerador baja y el "
+        "denominador sube a la vez.",
+        "**ITC · índice térmico de la cobertura**: cuántos grados más caliente "
+        "es el AOI **de lo que sería si fuera todo bosque**. Se suma, clase por "
+        "clase, cuánto más caliente está esa clase que el bosque, pesando cada "
+        "una por la superficie que ocupa. No es el SUHI: el SUHI compara solo el "
+        "impermeable contra el bosque; el ITC pesa **el mosaico entero**, "
+        "incluido el pasto y el cultivo.",
+    ])
     b.imagen("Índices derivados por ciudad",
              os.path.join(FIGS, "f06_indices.png"),
-             f"Superficie urbana impermeable: qué % del área está construida. Razón "
-             f"verde/construido: cuánta vegetación queda por cada unidad "
-             f"impermeable. Índice térmico: cuánto calienta la mezcla de "
-             f"coberturas. "
-             f"El verde que queda dentro de la ciudad enfría {cev:+.2f} °C de "
-             f"mediana, con un alcance de {div:.0f} m desde el borde del parche. "
-             f"Es el resultado con aplicación más directa a planificación.")
+             "ISU, razón verde/construido e índice térmico de la cobertura, los "
+             "tres sobre el AOI completo, más la capacidad de enfriamiento del "
+             "verde urbano.")
+    b.vinetas("El verde de dentro de la ciudad: cuánto enfría y hasta dónde", [
+        f"**Enfría {cev:+.2f} °C de mediana.** Es exactamente eso: el suelo "
+        f"impermeable de la ciudad está {cev:.2f} °C **más caliente** que el "
+        f"verde que sobrevive dentro de la misma ciudad, medido el mismo año y "
+        f"en el mismo compuesto.",
+        "**No es el SUHI.** El SUHI compara la ciudad con el bosque de "
+        "referencia, que está fuera y no tiene ciudad alrededor. Esto compara el "
+        "asfalto con el parque de al lado, cuyo enfriamiento está amortiguado "
+        "por lo construido que lo rodea. Por eso sale sistemáticamente **menor** "
+        "que el SUHI, y esa diferencia es información, no un error.",
+        f"**Su alcance es de {div:.0f} m.** A partir del borde de un parche "
+        f"verde, la temperatura del suelo sube conforme uno se aleja… hasta que "
+        f"deja de subir. Ese punto de giro está a {div:.0f} m de mediana: más "
+        f"allá, el parche ya no se nota. Se mide parche por parche, no desde "
+        f"«el verde» en conjunto.",
+        "**Para qué sirve**: dice cuánto se gana conservando o plantando verde "
+        "dentro de la ciudad y a qué distancia hay que repartirlo para que la "
+        "cobertura sea continua. Es el resultado con aplicación más directa a "
+        "planificación urbana.",
+    ])
     b.imagen("Crecimiento de la superficie impermeable",
              os.path.join(FIGS, "f11_crecimiento_urbano.png"),
              "Escala logarítmica a la izquierda: en lineal, Pucallpa e Iquitos "
              "aplastan al resto. El factor de multiplicación hace comparables "
              "ciudades de tamaños muy distintos.")
-    b.imagen("Calidad ecológica (RSEI) por era de sensor",
-             os.path.join(FIGS, "f09_rsei_eras.png"),
-             "El RSEI resume en un número el verdor, la humedad, el calor y "
-             "la sequedad del territorio; más alto es mejor. "
-             "Sin corregir, el RSEI aparentaba mejorar en 8 ciudades: era el "
-             "cambio de sensor. Calculado dentro de cada era, el resultado se "
-             "invierte y la calidad ecológica se degrada.")
     b.imagen("Efecto del mes de captura",
              os.path.join(FIGS, "f08_efecto_mes.png"),
              "Cuánto sube o baja la temperatura medida de una ciudad si ese "
@@ -972,8 +1002,10 @@ def construye(z):
              os.path.join(FIGS, "f16_enso.png"),
              "489 registros ciudad-año, en anomalías respecto a la mediana de "
              "cada ciudad. El índice ONI de la NOAA CPC clasifica cada año en El "
-             "Niño, Neutral o La Niña. En gris, a la derecha, las diferencias "
-             "que no superan el control de falsos positivos.")
+             "Niño, Neutral o La Niña. A la derecha, cuánto separa esa fase a "
+             "los años de cada ciudad: SUHI medio en El Niño menos SUHI medio en "
+             "La Niña. Salen todas en gris porque NINGUNA de las 15 diferencias "
+             "resiste la comprobación estadística: son del tamaño del ruido.")
     b.vinetas("La fase ENSO no modula la isla de calor de forma utilizable", [
         "**ONI**: índice de la NOAA que mide la temperatura del Pacífico "
         "ecuatorial y define si un año es de El Niño, Neutral o La Niña.",
@@ -993,33 +1025,6 @@ def construye(z):
         "superficies a la vez y la resta lo cancela**. Otro argumento a favor de "
         "publicar una diferencia y no una LST suelta.",
     ])
-    b.tabla("Cuántas imágenes harían falta para leer un año concreto",
-            ["", "Landsat 30 m", "MODIS 1 km"],
-            [["Observaciones por año", "11", "127"],
-             ["Ruido interanual", "1.121 °C", "0.414 °C"],
-             ["Ruido relativo al nivel medido", "0.186", "0.126"],
-             ["Años para detectar la tendencia", "42", "22"]],
-            anchos=[5.0, 3.0, 3.0],
-            nota="MODIS pasa a diario y compone el año con más de cien "
-                 "observaciones en vez de once. Es menos ruidoso en las 15 "
-                 "ciudades, con un factor mediano de 2.55: la mayor parte de la "
-                 "variación interanual es muestreo, no señal.")
-    b.vinetas("Cómo se debe leer esta serie", [
-        "Quitar **una sola escena** Landsat mueve el SUHI de ese año **1.12 °C**, "
-        "cuando toda la variación de un año al siguiente es **1.41 °C**. El 71 % "
-        "de lo que se quiere explicar cabe en el margen de una imagen.",
-        "**No interpretar el valor de un año.** Que una ciudad suba en 2004 y "
-        "baje en 2005 refleja sobre todo qué imágenes se salvaron de las nubes.",
-        "**Sí interpretar la tendencia de décadas**: promedia ese ruido, y por "
-        "eso el SUHI sube significativamente en 11 de 15 ciudades. **El aumento "
-        "es real y se mide; lo que no se puede es fecharlo año a año.**",
-        "Ni siquiera con MODIS: el incremento anual de la tendencia cabe **19 "
-        "veces** dentro de su ruido (48 veces con Landsat). Lo que se gana con "
-        "revisita diaria es detectar la tendencia en **la mitad de tiempo**.",
-        "**Se necesitan más datos para el año a año**: componer con MODIS o "
-        "VIIRS a 1 km, o combinar ambos —Landsat para el detalle espacial, MODIS "
-        "para la estabilidad temporal—. Es la vía que queda abierta.",
-    ])
     b.imagen("El SUHI por década en las quince ciudades",
              os.path.join(FIGS, "f15_cambio_decadal.png"),
              "Izquierda: el SUHI de cada ciudad en cuatro bloques de diez años. "
@@ -1034,7 +1039,7 @@ def construye(z):
              "hipótesis fuera cierta la nube tendría pendiente, y su R² es 0.007. "
              "Derecha: las seis variables de superficie caen dentro de la banda "
              "gris, donde una correlación no se distingue del azar con n = 45.")
-    b.vinetas("La hipótesis del crecimiento urbano no se sostuvo", [
+    b.vinetas("Qué se puso a prueba y qué salió", [
         "**Hipótesis:** si a escala anual el ruido tapaba a las causas, al "
         "promediar diez años deberían aparecer —el crecimiento de la ciudad, la "
         "deforestación, la pérdida de verde—.",
@@ -1075,34 +1080,6 @@ def construye(z):
         "mide cuánto se calienta la ciudad, mide cuánto se calienta **de más** "
         "que su entorno.",
     ])
-    b.tabla("¿Hace falta la década, o bastaría un quinquenio?",
-            ["Tamaño del bloque", "Landsat 30 m", "MODIS 1 km"],
-            [["2 años", "0.50", "0.66"],
-             ["3 años", "0.57", "0.77"],
-             ["5 años", "0.58", "1.10"],
-             ["7 años", "0.58", "1.26"],
-             ["10 años", "0.69", "2.21"],
-             ["13 años", "0.92", "2.95"],
-             ["20 años", "1.65", "—"]],
-            anchos=[4.0, 3.5, 3.5],
-            nota="Señal dividida entre ruido. Por debajo de 1, el cambio entre "
-                 "dos bloques consecutivos no se distingue del azar. Bloques más "
-                 "cortos dan más comparaciones, pero cada una es más ruidosa.")
-    b.vinetas("Con Landsat hace falta la década; con MODIS bastaría un "
-              "quinquenio", [
-        "**Con Landsat ningún bloque por debajo de 20 años llega a 1**: ni el "
-        "quinquenio (0.58) ni la década (0.69). Un salto suelto de una década a "
-        "la siguiente no se distingue del azar.",
-        "**Con MODIS bastaría un quinquenio** (1.10). Es el resultado del "
-        "muestreo visto desde otro ángulo: lo que compra la revisita diaria no "
-        "es leer un año, es **poder leer bloques más cortos**.",
-        "Por eso el aumento no se afirma comparando dos décadas sueltas, sino "
-        "con la serie completa: el recorrido de la primera década a la última da "
-        "señal/ruido **2.18**, y la tendencia de Mann-Kendall sobre los 41 años "
-        "es significativa en **11 de 15** ciudades.",
-        "**La década es la escala a la que este indicador se presenta; la "
-        "significación viene de la serie entera.**",
-    ])
     # ---- 4. ciudad por ciudad ------------------------------------------
     b.seccion("4. Ciudad por ciudad",
               "Serie apilada: SUHI, LST del bosque de referencia y efecto de "
@@ -1123,10 +1100,10 @@ def construye(z):
         "**El par de tendencias es la lectura**: si la del panel supera a la de "
         "la expansión, la ciudad consolidada se calienta más deprisa de lo que "
         "dice la serie principal, y esta última se queda corta.",
-        "**SUHI en El Niño menos SUHI en La Niña**: cuánto separa la fase del "
-        "Pacífico a los años de esta ciudad. En ninguna de las 15 la diferencia "
-        "supera el control de falsos positivos: se muestra para que se vea que "
-        "el resultado no depende del ciclo climático.",
+        "**Respuesta a la fase ENSO**: el SUHI y la LST del bosque medios en "
+        "años de El Niño, Neutral y La Niña. En ninguna de las 15 ciudades la "
+        "diferencia resiste la comprobación estadística; se muestra para que se "
+        "vea que el resultado no depende del ciclo climático del Pacífico.",
     ])
     for c in TODAS:
         fp = os.path.join(config.city_output_dir(c),
@@ -1160,8 +1137,8 @@ def construye(z):
                                "fig_enso_composite.png")
         b.imagen_texto(NOM[c], fp, lineas, fp2=enso_fp,
                        pie2="Respuesta a la fase ENSO. En ninguna de las 15 "
-                            "ciudades la diferencia El Niño–La Niña supera el "
-                            "control de falsos positivos.")
+                            "ciudades la diferencia El Niño–La Niña resiste la "
+                            "comprobación estadística.")
 
     # ---- 5. atlas -------------------------------------------------------
     b.seccion("5. Atlas de imágenes",
@@ -1189,32 +1166,72 @@ def construye(z):
         b.imagen(tit, os.path.join(FIGS, f"mh_{k}.png"), pie, ancho_rel=0.98)
 
     # ---- 6. cierre ------------------------------------------------------
-    b.seccion("6. Limitaciones y reproducibilidad")
-    b.vinetas("Limitaciones", [
-        "**Dos ciudades de valle seco** (Jaén, Bagua Grande) tienen bosque seco "
-        "como referencia natural: sus valores **no son homologables** con los de "
-        "llanura amazónica.",
-        "**El RSEI no admite tendencia de periodo completo** por el cambio de "
-        "sensor de 2013.",
-        "**No se puede fijar una ventana de captura estrecha** con Landsat: "
-        "exigiendo la mitad de escenas en septiembre–octubre quedan 4 pares de "
-        "400. Haría falta revisita diaria.",
-        "**Índices no calculables** y declarados como tales: HVI por manzana "
-        "(exige censo INEI de manzana), regla 3-30-300 y ODS 11.7.1 (exigen "
-        "inventario de espacio público).",
+    b.seccion("6. Límites del trabajo y qué se consigue con él")
+    b.vinetas("Lo que estos datos NO permiten saber", [
+        "**No se puede leer un año concreto.** La Amazonía está nublada 60–85 % "
+        "del tiempo y de un año salen unas **once imágenes útiles**, a veces "
+        "cinco. Quitar una sola mueve el SUHI de ese año más de un grado. Que "
+        "una ciudad suba en 2004 y baje en 2005 dice sobre todo qué imágenes se "
+        "salvaron de las nubes.",
+        "**No se puede decir qué causa que el SUHI suba o baje** de un año al "
+        "siguiente. Se probaron las tres familias que el satélite permite medir "
+        "—fechas de captura, meteorología del día del paso y cambio de la "
+        "superficie— y juntas explican el **13 %**. A escala de década tampoco: "
+        "ninguna de las seis variables de superficie resiste la comprobación.",
+        "**Faltan las variables que probablemente sí explicarían**: materiales y "
+        "albedo de los techos, altura y densidad de la manzana, tráfico y calor "
+        "antropogénico, riego y humedad del suelo urbano. Nada de eso existe "
+        "para estas ciudades, ni por satélite ni en registro oficial.",
+        "**Faltan datos en tierra.** No hay estaciones meteorológicas urbanas ni "
+        "medidas de temperatura de superficie in situ con las que validar, así "
+        "que todo el trabajo se sostiene sobre la coherencia entre sensores.",
+        "**Dos ciudades de valle seco** (Jaén, Bagua Grande) y **una andina** "
+        "(Chachapoyas) tienen otra referencia natural: sus valores **no son "
+        "homologables** con los de llanura y no se promedian con ellos.",
         "**La LST no es la temperatura del aire** ni un índice de estrés "
-        "térmico.",
+        "térmico: es la piel de la superficie a la hora del paso del satélite.",
     ])
-    b.vinetas("Reproducibilidad", [
-        "Cada producto lleva un `*_FUENTES.json` con fórmulas, umbrales, "
-        "insumos y **sello de procedencia** (commit, rama, árbol limpio, "
-        "comando, Python, plataforma).",
-        "Los datos intermedios se guardan en **CSV/JSON versionado**: cualquier "
-        "cifra se rastrea hasta el fichero que la produjo.",
-        "Ni el informe ni esta presentación tienen **números escritos a mano**: "
-        "se regeneran de los consolidados.",
-        "Metodología completa en `METODOLOGIA_GEE_variante.md`; resultados en "
-        "`INFORME_SUHI_15ciudades.pdf`.",
+    b.vinetas("Qué haría falta para responder lo que hoy no se puede", [
+        "**Más observaciones por año.** Componer con MODIS o VIIRS aceptando "
+        "1 km, o combinar ambos —Landsat para el detalle espacial, un sensor de "
+        "revisita diaria para la estabilidad temporal—. Es la vía que este "
+        "trabajo deja abierta y no ha recorrido.",
+        "**Datos de la ciudad, no del satélite**: catastro con materiales de "
+        "techo, altura de edificación, arbolado por manzana, consumo energético. "
+        "Sin eso, «por qué esta ciudad y no la de al lado» no tiene respuesta.",
+        "**Una red mínima en tierra** para validar y para pasar de temperatura "
+        "de superficie a exposición real de las personas.",
+        "**Índices que hoy se declaran no calculables** y por qué: HVI por "
+        "manzana (exige censo INEI a ese nivel), regla 3-30-300 y ODS 11.7.1 "
+        "(exigen inventario de espacio público).",
+    ])
+    b.vinetas("Qué se consigue con estos resultados", [
+        "**Una metodología de SUHI adaptada a la Amazonía, que no existía.** El "
+        "protocolo estándar compara ciudad con campo agrícola; aquí la "
+        "referencia es **bosque húmedo estable**, con máscaras fijas del "
+        "periodo, control de calidad por píxel y dos estimadores en paralelo. "
+        "Es reproducible en cualquier ciudad amazónica sin trabajo de campo.",
+        "**Se establece que el calentamiento existe y cuánto mide.** El SUHI "
+        "sube entre la primera década y la última en **13 de 15 ciudades**, "
+        "+1.14 °C de mediana, y la tendencia es significativa en 11 de 15 sobre "
+        "los 41 años.",
+        "**Se identifica de dónde sale ese aumento, y no es del crecimiento "
+        "urbano.** Las dos superficies se calientan casi a la par: el 69 % del "
+        "calentamiento lo comparten el asfalto y el bosque —es forzamiento "
+        "regional— y solo el 31 % es el exceso del impermeable, que es lo que el "
+        "SUHI mide.",
+        "**El calentamiento urbano ocurre desde que la ciudad ya está ahí, no "
+        "por expandirse.** El estimador de panel, sobre los mismos píxeles "
+        "siempre, sube MÁS que el de expansión en 13 de 15 ciudades: es la "
+        "ciudad **ya construida** la que se calienta, y la serie que crece con "
+        "la mancha urbana lo subestima.",
+        "**Se descarta lo que no explica**, que también es resultado: ni el "
+        "sellado, ni la deforestación, ni la fase del Pacífico modulan el SUHI "
+        "de forma utilizable. Publicar un resultado negativo evita que otros "
+        "repitan el intento.",
+        "**Queda una línea base de 41 años y 15 ciudades**, con todos los "
+        "productos intermedios versionados, contra la que medir cualquier "
+        "intervención futura.",
     ])
     aplica_fuente(prs)
     return prs

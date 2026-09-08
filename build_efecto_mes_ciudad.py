@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""EFECTO DEL MES DE CAPTURA, ciudad por ciudad (§12.6).
+"""EFECTO DEL MES DE CAPTURA, ciudad por ciudad (§12.5).
 
 build_sesgo_muestreo.py ajusta los coeficientes mensuales AGRUPANDO las 15
 ciudades, porque con ~30 anos por ciudad y 12 meses un ajuste local de 12
@@ -217,7 +217,7 @@ def main():
         w = csv.DictWriter(fh, fieldnames=list(todas[0]))
         w.writeheader(); w.writerows(todas)
 
-    doc = {"producto": "efecto del mes de captura por ciudad (§12.6)",
+    doc = {"producto": "efecto del mes de captura por ciudad (§12.5)",
            "diseno": ("diferencias entre anos consecutivos publicables; un mes "
                       "a la vez, sin ajuste multivariante"),
            "unidad_efecto": "°C por cada +10 puntos porcentuales de escenas",

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""SESGO DE MUESTREO por composicion mensual: cuanto desplaza a cada ano (§12.6).
+"""SESGO DE MUESTREO por composicion mensual: cuanto desplaza a cada ano (§12.5).
 
 El contraste mes a mes sobre los pares de anos consecutivos muestra que el efecto
 del muestreo se concentra en dos meses: julio enfria y octubre calienta. Aqui se
@@ -177,7 +177,7 @@ def main():
         w = csv.DictWriter(fh, fieldnames=list(todas[0]))
         w.writeheader(); w.writerows(todas)
 
-    doc = {"producto": "sesgo de muestreo por composicion mensual (§12.6)",
+    doc = {"producto": "sesgo de muestreo por composicion mensual (§12.5)",
            "modelo": modelo,
            "interpretacion": ("positivo = las fechas de captura de ese ano lo "
                               "hacen salir mas caliente de lo que saldria con el "

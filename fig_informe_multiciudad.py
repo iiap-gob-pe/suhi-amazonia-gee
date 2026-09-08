@@ -715,6 +715,24 @@ def f14_panel():
     filas.sort(key=lambda t: -(t[1] or 0))
     y = np.arange(len(filas))
 
+    # El informe y la presentacion citan estas cifras ciudad a ciudad: se dejan
+    # en un CSV en vez de recalcularlas en cada consumidor.
+    with io.open(os.path.join(D, "panel_vs_expansion.csv"), "w", newline="",
+                 encoding="utf-8") as fh:
+        w = csv.writer(fh)
+        w.writerow(["ciudad", "n_anios_comunes", "SUHI_expansion_C",
+                    "SUHI_panel_C", "dif_panel_menos_expansion_C",
+                    "sen_expansion_C_ano", "sen_panel_C_ano",
+                    "dif_sen_panel_menos_expansion_C_ano"])
+        for c, ex, pa, se, sp in filas:
+            n = len(set(serie_ciudad(c, "mapbiomas")) &
+                    set(panel_ciudad(c, "mapbiomas")))
+            w.writerow([c, n, round(ex, 3), round(pa, 3), round(pa - ex, 3),
+                        None if se is None else round(se, 4),
+                        None if sp is None else round(sp, 4),
+                        None if (se is None or sp is None)
+                        else round(sp - se, 4)])
+
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(14, 6.2),
                                  gridspec_kw={"width_ratios": [1, 1]})
     h = 0.38

@@ -97,7 +97,7 @@ def por_ciudad(recs):
     Con ~30 anos por ciudad repartidos en tres fases, cada prueba individual tiene
     poca potencia: se reporta el contraste El Nino - La Nina y su p, y se controla
     la tasa de falsos positivos sobre las 15 pruebas con Benjamini-Hochberg al
-    10 %, igual que en el efecto del mes (12.6).
+    10 %, igual que en el efecto del mes (§12.5).
     """
     filas = []
     for c in sorted({r["city"] for r in recs}):
@@ -188,7 +188,7 @@ def main():
            "control_falsos_positivos": "Benjamini-Hochberg 10 % sobre 15 pruebas",
            "lectura": ("la fase ENSO no modula el SUHI de forma utilizable: mueve "
                        "las dos superficies en el mismo sentido y la resta lo "
-                       "cancela, igual que el mes de captura (§12.6)")}
+                       "cancela, igual que el mes de captura (§12.5)")}
     try:
         from procedencia import sello
         import sys as _sys

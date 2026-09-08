@@ -130,16 +130,6 @@ def cifras():
     noc = [v for v in noc if v is not None]
     z["noche_mediana"] = float(np.median(noc)) if noc else None
 
-    # atribucion contrastada
-    at = {r["ciudad"]: r for r in _csv("atribucion_calentamiento_multiciudad.csv")}
-    z["at"] = at
-    z["at_urb_sig"] = [c for c, r in at.items()
-                       if (_num(r.get("p_exceso_impermeable")) or 1) < 0.05]
-    z["at_bos_sig"] = [c for c, r in at.items()
-                       if (_num(r.get("p_exceso_bosque")) or 1) < 0.05]
-    ai = [_num(r.get("tend_T_aire_C_ano")) for r in at.values()]
-    z["aire_mediana"] = float(np.median([v for v in ai if v is not None]))
-
     # explicacion interanual
     fe = _json("explicacion_interanual_FUENTES.json")
     z["r2_conjunto"] = (fe.get("modelo_conjunto") or {}).get("r2")
@@ -189,7 +179,31 @@ def cifras():
             z["rsei"][c] = d
     z["geo"] = _json("geometria_solar_FUENTES.json")
     z["leyenda"] = _csv("leyenda_mapbiomas_c4_uso.csv")
+    z["panel"] = {r["ciudad"]: r for r in _csv("panel_vs_expansion.csv")}
     return z
+
+
+def tabla_panel(z):
+    """Los dos estimadores ciudad a ciudad, ordenados por el salto de tendencia."""
+    filas = []
+    for c, r in z["panel"].items():
+        ex, pa = _num(r.get("SUHI_expansion_C")), _num(r.get("SUHI_panel_C"))
+        se, sp = _num(r.get("sen_expansion_C_ano")), _num(r.get("sen_panel_C_ano"))
+        if ex is None or pa is None:
+            continue
+        filas.append((c, ex, pa, se, sp,
+                      None if (se is None or sp is None) else sp - se))
+    filas.sort(key=lambda f: -(f[5] if f[5] is not None else -9))
+    out = ["| Ciudad | SUHI expansión | SUHI panel | Tendencia expansión | "
+           "Tendencia panel | Diferencia |",
+           "|---|---:|---:|---:|---:|---:|"]
+    for c, ex, pa, se, sp, d in filas:
+        neg = " ⚠" if (se is not None and se < 0 <= (sp or 0)) else ""
+        out.append(f"| {NOM.get(c, c)} | {ex:.2f} °C | {pa:.2f} °C | "
+                   f"{'—' if se is None else f'{se:+.3f}'} | "
+                   f"{'—' if sp is None else f'{sp:+.3f}'} | "
+                   f"{'—' if d is None else f'**{d:+.3f}**'}{neg} |")
+    return "\n".join(out)
 
 
 # ------------------------------------------------------------------- informe
@@ -244,10 +258,11 @@ Fecha: {hoy} · 15 ciudades · Landsat 5/7/8/9, MODIS, VIIRS, ECOSTRESS y ASTER
 2. **La isla nocturna existe pero es un orden de magnitud menor** (mediana
    {z['noche_mediana']:.2f} °C en MODIS 1 km), confirmada de forma independiente
    por tres sensores. Es inercia térmica, no el mismo fenómeno que la diurna.
-3. **Las dos superficies se están calentando**, y el aire con ellas
-   ({z['aire_mediana']:+.3f} °C/año de mediana en ERA5 a la hora del paso). La LST
-   del impermeable sube de forma significativa en **{len(z['imp_sig'])} de 15**
-   ciudades y la del bosque de referencia en **{len(z['bos_sig'])} de 15**.
+3. **Las dos superficies se están calentando.** La LST del impermeable sube
+   de forma significativa en **{len(z['imp_sig'])} de 15** ciudades y la del
+   bosque de referencia en **{len(z['bos_sig'])} de 15**. El SUHI, al ser una
+   diferencia, solo crece cuando la ciudad se calienta **más rápido** que su
+   bosque.
 4. **El valor de un año concreto no es interpretable.** Un modelo conjunto con
    fechas de captura, meteorología del paso y cambio de superficie explica solo el
    **{100*z['r2_conjunto']:.0f} %** de la variación interanual (n={z['n_conjunto']}),
@@ -274,15 +289,69 @@ matriz de bosque húmedo tropical. El contraste ciudad–bosque es, en principio
 mayor que el contraste ciudad–campo de las latitudes medias, y la población vive
 con alta humedad y sin infraestructura de climatización.
 
-Este informe responde a cinco preguntas:
+Este informe responde a cuatro preguntas:
 
 1. ¿Cuánto más caliente es la superficie impermeable que el bosque, de día y de noche?
 2. ¿Se está intensificando con el tiempo?
-3. ¿Ese calentamiento es del clima o de la superficie?
-4. ¿Qué cambios del territorio lo acompañan?
-5. ¿Se puede explicar por qué un año sale por encima o por debajo del anterior?
+3. ¿Qué cambios del territorio lo acompañan?
+4. ¿Se puede explicar por qué un año sale por encima o por debajo del anterior?
 
-La respuesta a la quinta es **no**, y es uno de los resultados del trabajo.
+La respuesta a la cuarta es **no**, y es uno de los resultados del trabajo.
+
+### 1.1 Qué ciudades, y por qué esas
+
+El universo se define con **criterios técnicos explícitos**, no por conveniencia
+ni por disponibilidad de datos (§2 de la metodología):
+
+- **C1 — Dominio amazónico** (obligatorio): Selva Baja (<400 m) o Selva Alta
+  (400–1000 m) que drena a la cuenca amazónica, con bosque amazónico como
+  cobertura dominante en el buffer de 10 km.
+- **C2 — Umbral poblacional** (obligatorio): población urbana ≥ 20 000
+  habitantes. Niveles N1 metrópolis regionales (≥ 250 000), N2 intermedias
+  (50 000–250 000), N3 menores (20 000–50 000).
+- **C3 — Consolidación urbana** (obligatorio): mancha contigua de superficie
+  impermeable ≥ ~1 km², para que dentro del AOI quepan tanto el dominio urbano
+  como una referencia natural de bosque.
+- **C4 — Viabilidad del registro satelital** (clasificatorio): ≥ 5 escenas
+  Landsat útiles al año reciben tratamiento temporal completo.
+- **C5 — Datos térmicos mínimos** (exclusión técnica): si tras el control de
+  calidad una ciudad no alcanza muestra para un diagnóstico defendible, se
+  registra como **no procesable** y no se calcula su SUHI. Es la regla que evita
+  publicar resultados espurios.
+- **C6 — Prioridad por vulnerabilidad** (ordenamiento): ordena el cronograma de
+  ejecución, no altera el cálculo.
+
+| Ciudad | Departamento | Región natural | Pob. urbana | Nivel |
+|---|---|---|---:|:--:|
+| Iquitos | Loreto | Selva Baja | ~470 000 | N1 |
+| Pucallpa | Ucayali | Selva Baja | ~330 000 | N1 |
+| Tarapoto | San Martín | Selva Alta (transición) | ~180 000 | N2 |
+| Puerto Maldonado | Madre de Dios | Selva Baja | ~85 000 | N2 |
+| Jaén * | Cajamarca | Valle seco del Marañón | ~77 000 | N2 |
+| Yurimaguas | Loreto | Selva Baja | ~70 000 | N2 |
+| Tingo María | Huánuco | Selva Alta | ~60 000 | N2 |
+| Moyobamba | San Martín | Selva Alta | ~52 000 | N2 |
+| Bagua Grande * | Amazonas | Valle seco del Marañón | ~36 000 | N3 |
+| Nueva Cajamarca | San Martín | Selva Alta | ~35 000 | N3 |
+| Chachapoyas ** | Amazonas | Andina (2 444 m) | ~33 000 | N3 |
+| Satipo | Junín | Selva Alta (central) | ~28 000 | N3 |
+| Rioja | San Martín | Selva Alta | ~28 000 | N3 |
+| La Merced | Junín | Selva Alta | ~25 000 | N3 |
+| Tocache | San Martín | Selva Alta | ~25 000 | N3 |
+
+**Las 15 no son un conjunto homogéneo, y por eso se declaran por separado:** 12
+ciudades amazónicas que cumplen estrictamente C1; \* 2 de **bosque tropical
+estacionalmente seco** del valle del Marañón (Jaén y Bagua Grande); y \*\* 1
+**andina de referencia** (Chachapoyas, a 2 444 m, fuera de C1). Las tres últimas
+se calculan exactamente igual, pero **no se promedian con el conjunto
+amazónico**: su bioma de referencia es otro y mezclarlas daría una media sin
+significado físico. Es también la razón de que Jaén y Bagua Grande aparezcan como
+casos extremos en varias figuras.
+
+Las cifras de población son de la aglomeración urbana contigua del **Censo 2017**
+del INEI y deben reemplazarse por las del **Censo Nacional 2025** en cuanto se
+publiquen a nivel de ciudad; un cambio de nivel N1–N3 reordenaría la prioridad de
+ejecución, no el cálculo del SUHI.
 
 ---
 
@@ -641,6 +710,24 @@ juntas en la Figura 1 de cada reporte de ciudad.
 Las dos ciudades de valle seco vuelven a comportarse aparte: en Jaén y Bagua
 Grande el panel es **negativo** (−2.8 y −0.5 °C), porque el bosque seco que hace
 de referencia es más caliente que la propia ciudad.
+
+**Los dos estimadores, ciudad a ciudad.** Ordenadas por cuánto supera la
+tendencia del panel a la de la expansión, que es la columna que decide la
+lectura:
+
+""")
+    A(tabla_panel(z))
+    A("""
+
+Se lee así: **el nivel del panel es siempre menor** —incluye periferia que en los
+primeros años todavía no era ciudad, y por eso arrastra hacia abajo la mediana—,
+mientras que **la tendencia del panel es mayor en 13 de 15 ciudades**. El símbolo
+⚠ marca el caso más incómodo, Tingo María, donde la serie de expansión da una
+tendencia **negativa** y el panel una **positiva**: leyendo solo la primera se
+concluiría que la ciudad se está enfriando, y lo que ocurre es que crece sobre
+terreno relativamente más fresco. Las excepciones —Chachapoyas y La Merced— son
+las ciudades donde el crecimiento sí ocurrió sobre suelo más caliente que el
+núcleo antiguo.
 
 ### 3.5 ¿Se está intensificando?
 """)
@@ -1051,7 +1138,6 @@ puede rastrear hasta el fichero que la produjo.
 |---|---|
 | Serie anual por ciudad | `<ciudad>/resumen_anual_{{mapbiomas,dw}}.csv` |
 | Descomposición en los dos términos | `descomposicion_suhi_multiciudad.csv` |
-| Atribución clima/superficie | `atribucion_calentamiento_multiciudad.csv` |
 | Índices derivados | `indices_suhi_multiciudad.csv` |
 | Enfriamiento del verde urbano | `cev_multiciudad.csv` |
 | Sostenibilidad y ODS 11.3.1 | `indices_sostenibilidad_multiciudad.csv` |

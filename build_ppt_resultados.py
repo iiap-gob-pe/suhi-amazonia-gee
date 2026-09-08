@@ -120,8 +120,6 @@ def datos():
                         for k in ("SUHI", "LST_impermeable", "LST_bosque")}
         cv = _json("cev.json", config.city_output_dir(c))
         z["cev"][c] = (cv.get("CEV_mediana_C"), cv.get("DIV_mediana_m"))
-    z["at"] = {r["ciudad"]: r for r in
-               _csv("atribucion_calentamiento_multiciudad.csv")}
     z["dn"] = {r["ciudad"]: r for r in
                _csv("resumen_daynight_multiciudad.csv")}
     z["ley"] = _csv("leyenda_mapbiomas_c4_uso.csv")
@@ -131,6 +129,8 @@ def datos():
         dom[r.get("factor_dominante")] = dom.get(r.get("factor_dominante"), 0) + 1
     z["dom"] = dom
     z["geo"] = _json("geometria_solar_FUENTES.json")
+    z["pan"] = {r["ciudad"]: r for r in _csv("panel_vs_expansion.csv")}
+    z["enso"] = {r["ciudad"]: r for r in _csv("enso_por_ciudad.csv")}
     return z
 
 
@@ -310,7 +310,8 @@ class Baraja:
         tf = tb.text_frame
         tf.word_wrap = True
         # con cinco cifras el bloque llena la columna; con menos se puede crecer
-        et, va = (14, 22) if len(lineas) <= 4 else (13, 20)
+        n = len(lineas)
+        et, va = (14, 22) if n <= 4 else (13.5, 21) if n == 5 else (12.5, 18.5)
         for i, (etq, val) in enumerate(lineas):
             par = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
             r = par.add_run(); r.text = etq
@@ -432,8 +433,6 @@ def construye(z):
                and (z["tend"][c]["LST_bosque"][0] or 0) > 0]
     suhi_sig = [c for c in TODAS if (z["tend"][c]["SUHI"][1] or 1) < 0.05
                 and (z["tend"][c]["SUHI"][0] or 0) > 0]
-    at_sig = [c for c, r in z["at"].items()
-              if (_num(r.get("p_exceso_impermeable")) or 1) < 0.05]
     r2 = (z["exp"].get("modelo_conjunto") or {}).get("r2") or 0
     dom = z["dom"]; tot = sum(dom.values()) or 1
     noc = _mediana([_num(r.get("noche_modis1km")) for r in z["dn"].values()])
@@ -461,6 +460,52 @@ def construye(z):
         "humano depende de aire, humedad, viento y radiación; la LST es solo "
         "uno de los ingredientes.",
     ])
+    b.vinetas("Cómo se eligieron las 15 ciudades", [
+        "El universo se define con **criterios técnicos explícitos**, no por "
+        "conveniencia ni por disponibilidad de datos.",
+        "**C1 · Dominio amazónico** (obligatorio): Selva Baja (<400 m) o Selva "
+        "Alta (400–1000 m) que drena a la cuenca amazónica, con bosque "
+        "amazónico dominante en el buffer de 10 km.",
+        "**C2 · Umbral poblacional** (obligatorio): población urbana ≥ 20 000 "
+        "habitantes. Niveles N1 metrópolis (≥250 000), N2 intermedias "
+        "(50 000–250 000), N3 menores (20 000–50 000).",
+        "**C3 · Consolidación urbana** (obligatorio): mancha contigua "
+        "impermeable ≥ ~1 km², para que quepan dentro del AOI tanto el dominio "
+        "urbano como una referencia de bosque.",
+        "**C4 · Viabilidad satelital**: ≥ 5 escenas Landsat útiles al año para "
+        "tratamiento temporal completo.",
+        "**C5 · Datos térmicos mínimos** (exclusión): si tras el control de "
+        "calidad no hay muestra para un diagnóstico defendible, la ciudad se "
+        "declara **no procesable** y no se calcula su SUHI. Es lo que evita "
+        "resultados espurios.",
+        "**C6 · Prioridad por vulnerabilidad**: ordena el cronograma, no altera "
+        "el cálculo.",
+    ])
+    b.tabla("Las 15 ciudades del estudio",
+            ["Ciudad", "Departamento", "Región natural", "Pob. urbana", "Nivel"],
+            [["Iquitos", "Loreto", "Selva Baja", "~470 000", "N1"],
+             ["Pucallpa", "Ucayali", "Selva Baja", "~330 000", "N1"],
+             ["Tarapoto", "San Martín", "Selva Alta (transición)", "~180 000", "N2"],
+             ["Puerto Maldonado", "Madre de Dios", "Selva Baja", "~85 000", "N2"],
+             ["Jaén *", "Cajamarca", "Valle seco del Marañón", "~77 000", "N2"],
+             ["Yurimaguas", "Loreto", "Selva Baja", "~70 000", "N2"],
+             ["Tingo María", "Huánuco", "Selva Alta", "~60 000", "N2"],
+             ["Moyobamba", "San Martín", "Selva Alta", "~52 000", "N2"],
+             ["Bagua Grande *", "Amazonas", "Valle seco del Marañón", "~36 000", "N3"],
+             ["Nueva Cajamarca", "San Martín", "Selva Alta", "~35 000", "N3"],
+             ["Chachapoyas **", "Amazonas", "Andina (2 444 m)", "~33 000", "N3"],
+             ["Satipo", "Junín", "Selva Alta (central)", "~28 000", "N3"],
+             ["Rioja", "San Martín", "Selva Alta", "~28 000", "N3"],
+             ["La Merced", "Junín", "Selva Alta", "~25 000", "N3"],
+             ["Tocache", "San Martín", "Selva Alta", "~25 000", "N3"]],
+            anchos=[2.3, 1.9, 2.8, 1.5, 0.9],
+            nota="No son un conjunto homogéneo, y por eso se declaran por "
+                 "separado: 12 ciudades amazónicas que cumplen C1, * 2 de bosque "
+                 "tropical estacionalmente seco del valle del Marañón y ** 1 "
+                 "andina de referencia. Las tres últimas se calculan igual pero "
+                 "NO se promedian con el conjunto amazónico: su bioma de "
+                 "referencia es otro. Población: aglomeración urbana contigua "
+                 "del Censo 2017 (INEI), a reemplazar por el Censo 2025.")
     b.vinetas("La isla de calor amazónica", [
         "Casi toda la literatura de islas de calor es de **metrópolis "
         "templadas**, donde la ciudad se compara con campo agrícola.",
@@ -991,28 +1036,52 @@ def construye(z):
     b.seccion("4. Ciudad por ciudad",
               "Serie apilada: SUHI, LST del bosque de referencia y efecto de "
               "las fechas de captura")
+    b.vinetas("Cómo se lee cada lámina de ciudad", [
+        "**La figura** apila tres paneles: arriba el SUHI anual con sus dos "
+        "estimadores, en medio la LST del bosque de referencia, y abajo cuánto "
+        "desplaza a cada año la composición de fechas de sus escenas. Las bandas "
+        "verticales de color son los eventos El Niño (rojo) y La Niña (azul).",
+        "**SUHI de expansión**: medido sobre la huella impermeable DE CADA AÑO. "
+        "Es la serie principal, pero su dominio crece con la ciudad, así que "
+        "mezcla dos cosas: que la ciudad se caliente y que la ciudad crezca.",
+        "**SUHI de panel**: medido siempre sobre los MISMOS píxeles, los que "
+        "llegaron a ser impermeables alguna vez (`urbano_max`). No puede subir "
+        "porque la ciudad crezca, así que su tendencia es la de la **ciudad "
+        "consolidada**. Sale más bajo en nivel —incluye periferia que en los "
+        "primeros años todavía era campo— y en cambio sube MÁS rápido.",
+        "**El par de tendencias es la lectura**: si la del panel supera a la de "
+        "la expansión, la ciudad consolidada se calienta más deprisa de lo que "
+        "dice la serie principal, y esta última se queda corta.",
+        "**SUHI en El Niño menos SUHI en La Niña**: cuánto separa la fase del "
+        "Pacífico a los años de esta ciudad. En ninguna de las 15 la diferencia "
+        "supera el control de falsos positivos: se muestra para que se vea que "
+        "el resultado no depende del ciclo climático.",
+    ])
     for c in TODAS:
         fp = os.path.join(config.city_output_dir(c),
                           "reporte_historico_mapbiomas", "fig_suhi_series.png")
         t = z["tend"][c]["SUHI"]
-        at = z["at"].get(c, {})
-        ex = _num(at.get("exceso_impermeable_dif_C_ano"))
-        pe = _num(at.get("p_exceso_impermeable"))
-        lineas = [("SUHI mediano (MapBiomas)",
+        pa = z["pan"].get(c, {})
+        pan_niv, pan_sen = _num(pa.get("SUHI_panel_C")), _num(pa.get("sen_panel_C_ano"))
+        en = z["enso"].get(c, {})
+        en_c, en_p = _num(en.get("contraste_SUHI")), _num(en.get("p_SUHI"))
+        lineas = [("SUHI de expansión — huella de cada año",
                    f"{z['mb'][c]:.1f} °C" if z['mb'][c] is not None else "—"),
-                  ("SUHI mediano (Dynamic World)",
-                   f"{z['dw'][c]:.1f} °C" if z['dw'][c] is not None else "—"),
-                  ("Tendencia del SUHI",
+                  ("SUHI de panel — los mismos píxeles siempre",
+                   f"{pan_niv:.1f} °C" if pan_niv is not None else "—"),
+                  ("Tendencia de la expansión",
                    (f"{t[0]:+.3f} °C/año" + ("" if (t[1] or 1) < 0.05
                                              else "  (n.s.)"))
                    if t[0] is not None else "—"),
+                  ("Tendencia del panel",
+                   f"{pan_sen:+.3f} °C/año" if pan_sen is not None else "—"),
                   ("Enfriamiento del verde urbano",
                    f"{z['cev'][c][0]:+.2f} °C · {z['cev'][c][1]:.0f} m"
                    if z['cev'][c][0] is not None else "—"),
-                  ("Exceso urbano sobre el aire",
-                   (f"{ex:+.3f} °C/año" + ("" if (pe or 1) < 0.05
-                                           else "  (no significativo)"))
-                   if ex is not None else "—")]
+                  ("SUHI en El Niño menos SUHI en La Niña",
+                   (f"{en_c:+.2f} °C" + ("" if (en_p or 1) < 0.05
+                                         else "  (no significativo)"))
+                   if en_c is not None else "—")]
         b.imagen_texto(NOM[c], fp, lineas)
 
     # ---- 5. atlas -------------------------------------------------------

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""¿La ESTACION en que se tomaron las imagenes mueve la LST y la SUHI? (§12.6).
+"""¿La ESTACION en que se tomaron las imagenes mueve la LST y la SUHI? (§12.5).
 
 §7.7 comprobo que la composicion estacional del muestreo NO deriva a lo largo de
 la serie, asi que no explica una TENDENCIA. Queda otra pregunta, distinta y
@@ -259,7 +259,7 @@ def main():
         w = csv.DictWriter(fh, fieldnames=cols, extrasaction="ignore")
         w.writeheader(); w.writerows(todas)
 
-    doc = {"producto": "drivers de estacionalidad del muestreo (§12.6)",
+    doc = {"producto": "drivers de estacionalidad del muestreo (§12.5)",
            "diseno": ("diferencias interanuales entre anos CONSECUTIVOS y "
                       "publicables de la misma ciudad: cancela la tendencia y el "
                       "nivel de cada ciudad, y aisla el efecto del muestreo"),

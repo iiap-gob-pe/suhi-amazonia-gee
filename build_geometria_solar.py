@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""GEOMETRIA SOLAR del muestreo: lo que hay DETRAS del efecto del mes (§12.7).
+"""GEOMETRIA SOLAR del muestreo: lo que hay DETRAS del efecto del mes (§12.6).
 
-§12.6 establecio que la composicion mensual del muestreo desplaza el valor anual,
+§12.5 establecio que la composicion mensual del muestreo desplaza el valor anual,
 y que el efecto se concentra en julio (enfria) y octubre (calienta). Este producto
 pone el mecanismo fisico debajo de ese hallazgo.
 
@@ -177,7 +177,7 @@ def main():
                         "octubre_Wm2": round(io_, 1),
                         "octubre_sobre_julio_pct": round(100 * (io_ - ij) / ij, 1)}
 
-    doc = {"producto": "geometria solar del muestreo (§12.7)",
+    doc = {"producto": "geometria solar del muestreo (§12.6)",
            "formulas": {
                "declinacion_y_distancia": ("series de Fourier de Spencer, J.W. "
                                            "(1971), Search 2(5), 172"),

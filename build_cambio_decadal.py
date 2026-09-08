@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""EL CAMBIO A ESCALA DECENAL: verlo, y explicarlo (§12.9).
+"""EL CAMBIO A ESCALA DECENAL: verlo, y explicarlo (§12.8).
 
-§12.8 concluyo que el ano no es la unidad de lectura de este indicador: el 71 % de
+§12.7 concluyo que el ano no es la unidad de lectura de este indicador: el 71 % de
 la variacion interanual cabe en el margen de una sola escena, y por eso el modelo
-de drivers de §12.7 solo alcanzaba un R2 de 0.127. Pero esa conclusion tiene una
+de drivers de §12.6 solo alcanzaba un R2 de 0.127. Pero esa conclusion tiene una
 consecuencia contrastable que no se habia probado: **si el problema era ruido de
 muestreo, agregando por DECADA el ruido baja y los drivers deberian aparecer.**
 
@@ -14,7 +14,7 @@ Este producto hace dos cosas:
    divide el ruido por la raiz de diez, de modo que lo que queda es senal.
 
 2. EXPLICARLO. Sobre los pares de decadas consecutivas de cada ciudad se repite
-   el ejercicio de §12.7 -mismas familias de variables, mismo metodo- y se compara
+   el ejercicio de §12.6 -mismas familias de variables, mismo metodo- y se compara
    el R2 con el que daba a escala anual. Ademas se descompone el cambio en sus dos
    terminos, que es la explicacion mas directa: el SUHI sube porque el impermeable se
    calienta mas rapido que el bosque, y esa comparacion se puede hacer.
@@ -203,7 +203,7 @@ def barrido(series, y0, y1, sensor):
 
 
 def _ajusta(filas, campos, resp="d_SUHI_C"):
-    """Regresion estandarizada, igual que §12.7, para poder comparar R2."""
+    """Regresion estandarizada, igual que §12.6, para poder comparar R2."""
     X, Y = [], []
     for f in filas:
         v = [f.get("d_" + c) for c in campos]
@@ -400,7 +400,7 @@ def main():
             w = csv.DictWriter(fh, fieldnames=cols)
             w.writeheader(); w.writerows(datos)
 
-    doc = {"producto": "cambio del SUHI a escala decenal y sus drivers (§12.9)",
+    doc = {"producto": "cambio del SUHI a escala decenal y sus drivers (§12.8)",
            "decadas": [f"{a}-{b}" for a, b in DECADAS],
            "min_anios_por_decada": MIN_ANIOS,
            "n_pares": len(pares),

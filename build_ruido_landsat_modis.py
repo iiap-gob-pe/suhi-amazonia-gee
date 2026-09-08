@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""¿Cuantas observaciones hacen falta para leer un ANO concreto? (§12.8)
+"""¿Cuantas observaciones hacen falta para leer un ANO concreto? (§12.7)
 
-El resultado de §12.7 fue que la variacion interanual del SUHI no es
+El resultado de §12.6 fue que la variacion interanual del SUHI no es
 interpretable: un modelo con fechas, meteorologia y superficie explica el 13 %, y
 el analisis de influencia mostro que quitar UNA sola escena Landsat mueve el ano
 1.12 C, cuando toda la variacion interanual es 1.41 C. La causa no es el
@@ -181,7 +181,7 @@ def main():
           f"{resumen['landsat_anios_para_detectar']:.0f}"
           f"   MODIS {resumen['modis_anios_para_detectar']:.0f}")
 
-    doc = {"producto": "ruido interanual de Landsat frente a MODIS (§12.8)",
+    doc = {"producto": "ruido interanual de Landsat frente a MODIS (§12.7)",
            "pregunta": ("si la variacion interanual del SUHI es ruido de "
                         "muestreo, componer con un sensor de revisita diaria "
                         "debe reducirla; si fuese el fenomeno, no"),

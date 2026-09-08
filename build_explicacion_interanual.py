@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""¿Por que el SUHI de este ano es mayor o menor que el del anterior? (§12.7).
+"""¿Por que el SUHI de este ano es mayor o menor que el del anterior? (§12.6).
 
 El proyecto ha ido acumulando piezas que explican trozos del valor anual: el
 contexto meteorologico de las escenas (§11.2-11.4), la composicion mensual del
-muestreo (§12.6), la cobertura del suelo (§12.2-12.3) y la descomposicion en
+muestreo (§12.5), la cobertura del suelo (§12.2-12.3) y la descomposicion en
 los dos terminos de la resta (§12.4). Faltaba juntarlas para responder la pregunta
 practica que se hace cualquiera al mirar la serie: **este ano subio o bajo, ¿por
 que?**
@@ -13,7 +13,7 @@ consecutivos y publicables- porque cancela la tendencia y el nivel de la ciudad.
 Sobre esa diferencia se descompone la variacion observada en tres contribuciones
 estimadas y un resto:
 
-  MUESTREO     lo que aportan las fechas de captura. Se toma del modelo de §12.6,
+  MUESTREO     lo que aportan las fechas de captura. Se toma del modelo de §12.5,
                que ya esta ajustado: contribucion = sesgo(t) - sesgo(t-1).
   METEOROLOGIA lo que aportan las condiciones del dia del paso. Se ajusta un
                modelo lineal agrupado sobre las diferencias de los indicadores
@@ -341,9 +341,9 @@ def main():
     glob = {}
     for f in todos:
         glob[f["factor_dominante"]] = glob.get(f["factor_dominante"], 0) + 1
-    doc = {"producto": "explicacion de la variacion interanual del SUHI (§12.7)",
+    doc = {"producto": "explicacion de la variacion interanual del SUHI (§12.6)",
            "modelo_conjunto": {
-               "familias": {"muestreo": ["sesgo de §12.6"], "meteo": METEO,
+               "familias": {"muestreo": ["sesgo de §12.5"], "meteo": METEO,
                             "superficie": SUPERFICIE},
                "r2": r2, "n": n,
                "nota": ("un solo ajuste con las tres familias; la contribucion de "

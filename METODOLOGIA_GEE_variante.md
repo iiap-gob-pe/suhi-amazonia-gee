@@ -86,11 +86,10 @@ los componentes de inteligencia artificial.
   - 12.2. Drivers de cobertura: qué cambios del territorio acompañan al SUHI
   - 12.3. Índices derivados: causa, estado y explicación
   - 12.4. Por qué sube o baja el SUHI: descomposición en sus dos términos
-  - 12.5. ¿Qué calienta estas zonas: el clima o el uso del suelo?
-  - 12.6. Cuánto desplaza a cada año la composición mensual de sus escenas
-  - 12.7. Cómo explicar que un año sea mayor o menor que el anterior
-  - 12.8. Cuántas observaciones harían falta para leer un año concreto
-  - 12.9. El cambio a escala decenal: verlo y explicarlo
+  - 12.5. Cuánto desplaza a cada año la composición mensual de sus escenas
+  - 12.6. Cómo explicar que un año sea mayor o menor que el anterior
+  - 12.7. Cuántas observaciones harían falta para leer un año concreto
+  - 12.8. El cambio a escala decenal: verlo y explicarlo
 - **13.** Descarga de productos (sin Google Drive)
 - **14.** Consideraciones amazónicas adicionales
 - **15.** Alcance: productos generados y exclusiones
@@ -2516,7 +2515,7 @@ robustas a *n* pequeño y a la heterogeneidad entre ciudades:
    diferencia.
 5. **Ciudad a ciudad, con control de falsos positivos:** el mismo contraste El
    Niño vs La Niña se repite en cada ciudad y las 15 pruebas se corrigen con
-   **Benjamini-Hochberg al 10 %**, igual que en §12.6. Con quince contrastes
+   **Benjamini-Hochberg al 10 %**, igual que en §12.5. Con quince contrastes
    simultáneos, uno «significativo» a p < 0.05 es lo esperable por azar.
 6. **Tendencia:** independiente del ENSO, **Mann-Kendall + pendiente de Sen**
    sobre años publicables (`analisis_historico.py`).
@@ -2551,12 +2550,12 @@ significación (p = 0.041) mientras la correlación con la intensidad del ONI es
 nula.
 
 **El tamaño del efecto lo cierra.** Una décima de grado, frente a los **1.12 °C**
-que mueve quitar una sola escena del compuesto (§12.8): es la décima parte del
+que mueve quitar una sola escena del compuesto (§12.7): es la décima parte del
 ruido de muestreo. Y **ciudad a ciudad no se sostiene ninguna diferencia**: de las
 15 pruebas de El Niño contra La Niña, solo Puerto Maldonado baja de p = 0.05
 (p = 0.024) y no sobrevive a Benjamini-Hochberg al 10 %. **0 de 15.**
 
-**Lectura.** El ENSO opera como el mes de captura (§12.6): **desplaza a las dos
+**Lectura.** El ENSO opera como el mes de captura (§12.5): **desplaza a las dos
 superficies a la vez y la resta lo cancela**. Es otro argumento a favor de
 publicar una diferencia contra una referencia local en lugar de una LST urbana
 suelta —una serie de LST sí llevaría dentro la señal ENSO y habría que
@@ -2915,7 +2914,7 @@ Este capítulo reúne el análisis de atribución. Va de lo más directo a lo m�
 estructural: qué variable acompaña al SUHI año a año (§12.1), cómo cambia la
 cobertura del suelo que lo produce (§12.2), qué índices resumen esa
 transformación (§12.3), cuál de los dos términos de la resta se mueve (§12.4) y,
-finalmente, si lo que calienta es el clima o el uso del suelo (§12.5). En todo el
+y qué cambios del territorio lo acompañan. En todo el
 capítulo se habla de **asociación, no de causalidad**.
 
 ### 12.1. Drivers del SUHI (`build_drivers.py`)
@@ -3221,145 +3220,7 @@ Salidas por ciudad: `descomposicion_suhi.csv`, `descomposicion_suhi.json` y
 `descomposicion_suhi_multiciudad.csv` y `descomposicion_suhi_FUENTES.json` con
 sello de procedencia (§12.3).
 
-### 12.5. ¿Qué calienta estas zonas: el clima o el uso del suelo?
-
-§12.4 dejó la pregunta abierta: si **tanto el bosque de referencia como la
-superficie impermeable se calientan** en las 15 ciudades, ¿qué los calienta? Esta
-sección la responde con los datos del propio proyecto en vez de suponerlo.
-
-**La prueba.** Si el calentamiento fuera solo forzamiento atmosférico de gran
-escala, la LST del bosque debería subir al mismo ritmo que la **temperatura del
-aire** en el instante del paso. Ese dato existe: ERA5-Land a la hora exacta de
-cada escena (§11.2), agregado por año. El **exceso**
-
-`exceso = tendencia(LST) − tendencia(T_aire)`
-
-es la parte del calentamiento superficial que la atmósfera **no** explica. Cerca
-de cero apunta a causa climática; grande y positivo, a que la superficie misma ha
-cambiado.
-
-**Resultado sobre las 15 ciudades** (`atribucion_calentamiento_multiciudad.csv`):
-
-| Serie | Tendencia mediana | Exceso sobre el aire |
-|---|---:|---:|
-| Temperatura del aire a 2 m (hora del paso) | **+0.084 °C/año** | — |
-| LST del **bosque de referencia** | +0.079 °C/año | **+0.0003 °C/año** |
-| LST de la **superficie impermeable** | +0.132 °C/año | **+0.049 °C/año** |
-
-**El bosque no se está degradando: está siguiendo a su atmósfera.** El
-**99.6 %** de su calentamiento superficial lo explica el calentamiento del aire en
-esos mismos instantes, y el aire sube en **15 de 15** ciudades. El bosque de
-referencia se comporta como lo que el protocolo asume que es: un indicador pasivo
-del forzamiento regional. Esto **cierra en buena medida la hipótesis 1 de §12.4**
-—degradación de la referencia— como explicación general, aunque no la elimina en
-casos concretos (ver abajo).
-
-**Lo que sí es local es el exceso urbano.** La superficie impermeable se calienta
-**+0.049 °C/año por encima del aire**: unos **+2 °C en cuatro décadas** que no
-explica la atmósfera y que son, por tanto, atribuibles a la propia superficie
-urbana. Ese exceso es la señal que la SUHI captura.
-
-**Pero ese exceso hay que contrastarlo, y al hacerlo se sostiene en pocas
-ciudades.** Restar dos pendientes de Sen da un número sin error asociado: no
-permite decir si difiere de cero, que es justo lo que aquí hay que decidir. La
-prueba correcta es Mann-Kendall y Sen sobre la **serie de diferencias**
-(LST − T_aire) año a año, que es la misma cantidad y sí es contrastable. Con ella:
-
-| | |
-|---|---:|
-| Ciudades con exceso **urbano** significativo (p < 0.05) | **5 de 15** |
-| Ciudades con exceso del **bosque** significativo | 5 de 15 |
-
-Las cinco del exceso urbano —Moyobamba (+0.104 °C/año), Rioja (+0.110), Nueva
-Cajamarca (+0.098), Tarapoto (+0.072) y Pucallpa (+0.053)— van todas en la
-dirección esperada, y son además las que más han transformado su territorio, lo
-que es coherente con el contraste entre ciudades de más abajo. En las diez
-restantes **el exceso no se distingue de cero**: con estos datos no se puede
-separar la superficie del clima ciudad por ciudad. La mediana de +0.049 °C/año
-sigue siendo el mejor resumen del conjunto, pero **no autoriza a afirmar la
-atribución en una ciudad concreta** cuyo contraste no la respalde, y el reporte de
-cada ciudad lo dice explícitamente.
-
-Con el bosque el resultado es mixto: el exceso es significativo en cinco ciudades
-y con signos distintos —negativo en Iquitos (−0.069) y La Merced (−0.047),
-positivo en Moyobamba, Nueva Cajamarca y Rioja—, de modo que la conclusión de que
-la referencia sigue a su atmósfera vale **en promedio y en la mayoría**, no en
-todas.
-
-**Y esto es una tendencia de cuatro décadas, no una explicación de años
-concretos.** Que el impermeable se caliente por encima del aire a lo largo de
-cuarenta años no dice nada sobre por qué el SUHI de un año dado cayó respecto al
-anterior: eso lo gobierna sobre todo la composición de fechas del muestreo
-(§12.6–12.7).
-
-**Retirado del reporte por ciudad.** Con el exceso significativo en solo 5 de 15
-ciudades, la sección de atribución no sostenía una conclusión a nivel de ciudad:
-en dos tercios de los reportes decía «no se distingue de cero», que es
-información pero no contenido para una sección propia. El análisis **agrupado**
-sigue aquí, que es donde tiene sentido —es un resultado de conjunto, no de cada
-ciudad—, y el producto `atribucion_calentamiento_multiciudad.csv` se sigue
-generando con todas sus columnas y su sello de procedencia.
-
-#### ¿Qué puede hacer que el impermeable se caliente más que el bosque?
-
-Los mecanismos que la literatura documenta y que este protocolo puede o no
-observar, ordenados por lo que aporta cada uno:
-
-| Mecanismo | Qué hace | ¿Se observa aquí? |
-|---|---|---|
-| **Pérdida de evapotranspiración** | El dosel disipa buena parte de la radiación como calor latente; el asfalto y el techo no tienen esa vía y la convierten en calor sensible. Es el mecanismo dominante | Sí, indirectamente: RVC e ITC (§12.3) |
-| **Inercia térmica y almacenamiento** | Hormigón, asfalto y metal almacenan más calor y lo liberan de noche; sostiene la SUHI nocturna (§10) | Sí, vía el contraste día/noche |
-| **Albedo y materiales** | Un techo metálico o asfalto nuevo absorbe más que teja o superficie envejecida. En ciudades amazónicas el techo de calamina es dominante | Parcialmente: el albedo está en §6.2, pero no hay inventario de materiales |
-| **Densificación de la superficie impermeable** | Más fracción impermeable por píxel: menos vegetación intersticial que enfríe | Sí: ISU y fracción impermeable (§12.2) |
-| **Geometría urbana** | Cañones urbanos atrapan radiación por reflexión múltiple y reducen la ventilación | **No**: exigiría altura de edificación, que no se mide aquí |
-| **Calor antropogénico** | Tráfico, aire acondicionado, industria | **No**: no observable desde satélite térmico |
-| **Sequedad del suelo urbano** | Suelo compactado y drenado retiene menos agua tras la lluvia | Parcialmente, vía la humedad de suelo de §11.2 |
-
-**Contraste entre ciudades** (n = 15, Spearman):
-
-| Contraste | ρ | p | Lectura |
-|---|---:|---:|---|
-| Exceso del **bosque** vs tasa de deforestación | **+0.514** | **0.050** | donde el bosque **sí** se calienta más de lo que explica el aire, la deforestación lo acompaña |
-| Exceso del **impermeable** vs ISU (fracción impermeable del AOI) | +0.339 | 0.216 | dirección esperada, sin significación con n = 15 |
-| Tendencia del SUHI vs tasa de consumo de suelo | +0.136 | 0.630 | sin relación detectable |
-
-La primera fila es importante y matiza lo anterior: aunque **en mediana** el
-bosque no muestra exceso, las ciudades que **más deforestan sí lo muestran**. Es
-decir, la degradación de la referencia existe como mecanismo, pero está
-concentrada donde hay transformación intensa y no es un fenómeno general. Es
-coherente con el forzamiento no-GHG por expansión agrícola que documenta la
-literatura amazónica (§17).
-
-Las dos últimas filas conviene leerlas con cuidado: **no detectar relación con
-n = 15 ciudades no es evidencia de ausencia**. El poder estadístico de una
-correlación entre 15 puntos es bajo, y además todas estas ciudades comparten
-región y periodo, lo que reduce la variabilidad disponible para detectar señal.
-
-#### Advertencia sobre la magnitud absoluta
-
-La tendencia del aire, +0.084 °C/año, equivale a **~+3.4 °C en cuatro décadas**,
-bastante por encima del calentamiento medio global del periodo. **No debe leerse
-como la tendencia climática de la región.** Es la temperatura del aire **en el
-instante del paso del satélite y en días despejados**, es decir, una muestra
-sesgada del clima por construcción: los días con nube quedan fuera del compuesto
-y también de esta agregación. §7.7 verificó que esa muestra no deriva
-estacionalmente, pero sigue siendo una muestra de cielo despejado a media mañana,
-no una climatología.
-
-Lo que sí es sólido —y es lo que sostiene la conclusión de esta sección— es la
-**comparación interna**: la LST del bosque y la T del aire se muestrean en los
-**mismos instantes**, así que su cociente es válido aunque ninguna de las dos
-represente la climatología. La afirmación defendible es *«el bosque no se desvía
-de su contexto atmosférico, la ciudad sí»*, no *«el clima regional se ha calentado
-3.4 °C»*.
-
-Implementado en `build_atribucion_calentamiento.py`. Salidas:
-`atribucion_calentamiento_multiciudad.csv` (una fila por ciudad),
-`atribucion_calentamiento.json` (contrastes entre ciudades) y
-`fig_atribucion_calentamiento.png`, que se incrusta en los dos reportes de cada
-ciudad; procedencia en `atribucion_calentamiento_FUENTES.json` (§12.3).
-
-### 12.6. Cuánto desplaza a cada año la composición mensual de sus escenas
+### 12.5. Cuánto desplaza a cada año la composición mensual de sus escenas
 
 §7.7 comprobó que la composición estacional del muestreo **no deriva** a lo largo
 de la serie, y por tanto no explica una *tendencia*. Queda la pregunta distinta:
@@ -3386,7 +3247,7 @@ hemisferio sur: julio es el **mínimo anual de radiación** y octubre va hacia e
 máximo.
 
 **Pero eso describe el conjunto, no a cada ciudad, y la diferencia importa.**
-Verificando ciudad por ciudad con los coeficientes locales de §12.6, sobre las 13
+Verificando ciudad por ciudad con los coeficientes locales de §12.5, sobre las 13
 que tienen datos suficientes —Bagua Grande y Chachapoyas no alcanzan el mínimo de
 pares con variación en ningún mes—:
 
@@ -3549,7 +3410,7 @@ efecto es **mas debil en el SUHI que en las LST**, porque el SUHI es una resta y
 cancela lo que afecta por igual a las dos superficies. Es una validacion interna
 del diseno.
 
-**Pero NO entra en el modelo conjunto de §12.7, y conviene decir por que.**
+**Pero NO entra en el modelo conjunto de §12.6, y conviene decir por que.**
 Anadirla como decimoquinta variable no mejora el ajuste:
 
 | Familia de muestreo | k | R² | R² ajustado |
@@ -3594,7 +3455,7 @@ Implementado en `build_geometria_solar.py`. Salidas: `<ciudad>/geometria_solar.c
 `geometria_solar_multiciudad.csv` y `geometria_solar_FUENTES.json` con las
 formulas, las latitudes de los AOI y el contraste julio-octubre de cada ciudad.
 
-### 12.7. Cómo explicar que un año sea mayor o menor que el anterior
+### 12.6. Cómo explicar que un año sea mayor o menor que el anterior
 
 Las secciones anteriores explican trozos del valor anual por separado. Esta las
 junta para responder la pregunta práctica que se hace cualquiera al mirar la
@@ -3607,7 +3468,7 @@ variable concreta que lo mide y de dónde sale:
 
 | Familia | Qué postula | Indicadores | Origen |
 |---|---|---|---|
-| **Muestreo** | El año se midió en fechas distintas, y julio enfría mientras octubre calienta | sesgo estimado por composición mensual | §12.6 |
+| **Muestreo** | El año se midió en fechas distintas, y julio enfría mientras octubre calienta | sesgo estimado por composición mensual | §12.5 |
 | **Meteorología del paso** | Las escenas se tomaron con aire más cálido y seco, más radiación o menos nube | T2m, VPD, radiación, CMF, nubosidad ERA5 total y baja, humedad de suelo, lluvia 24 h, capa límite | §11.2–11.4, solo los **validados** |
 | **Superficie** | El territorio cambió: más superficie impermeable, menos verde por unidad impermeable, mosaico más caliente | superficie impermeable, ISU, RVC, ITC | §12.2–12.3 |
 | **Medida** | El error de recuperación de la LST cambió | agua precipitable (control, sin signo esperado) | §12.4 |
@@ -3683,7 +3544,7 @@ factor dominante—, `explicacion_interanual.json` y
 consolidado `explicacion_interanual_multiciudad.csv` y procedencia en
 `explicacion_interanual_FUENTES.json`.
 
-**En el reporte va junto a §12.6, no en sección aparte.** Las dos secciones
+**En el reporte va junto a §12.5, no en sección aparte.** Las dos secciones
 respondían a la misma pregunta —por qué un año sale por encima o por debajo del
 anterior— y la respuesta apunta al mismo sitio: de lo poco que el modelo conjunto
 llega a explicar, la familia que más años domina es la de **fechas de captura**,
@@ -3692,9 +3553,9 @@ leer dos veces lo mismo y sugería que eran dos causas distintas. Van unidas baj
 «¿Qué mes de captura calienta esta ciudad y qué mes la enfría?», primero el efecto
 de cada mes por separado y después el reparto entre las tres familias.
 
-### 12.8. Cuántas observaciones harían falta para leer un año concreto
+### 12.7. Cuántas observaciones harían falta para leer un año concreto
 
-§12.7 dejó una conclusión incómoda: la variación interanual del SUHI no es
+§12.6 dejó una conclusión incómoda: la variación interanual del SUHI no es
 interpretable, y el 87 % de ella no lo explica ninguna variable del protocolo.
 Esta sección cierra esa pregunta identificando la causa y midiendo qué haría
 falta para removerla.
@@ -3760,24 +3621,24 @@ Implementado en `build_ruido_landsat_modis.py`. Salidas:
 ruido relativo, tendencia y años necesarios para detectarla en cada sensor— y
 `ruido_landsat_modis_FUENTES.json`.
 
-### 12.9. El cambio a escala decenal: verlo y explicarlo
+### 12.8. El cambio a escala decenal: verlo y explicarlo
 
-§12.8 cerró la pregunta del año con una conclusión operativa —la década es la
+§12.7 cerró la pregunta del año con una conclusión operativa —la década es la
 unidad de lectura de este indicador— pero dejó dos deudas: **mostrar ese cambio**
 en vez de solo afirmarlo, y **explicar por qué ocurre**. Esta sección paga las
 dos, y añade un tercer resultado que no estaba previsto: la comprobación de que la
 década no es una elección cómoda, sino el bloque más corto que este dato admite.
 
-#### 12.9.1. Diseño
+#### 12.8.1. Diseño
 
 La serie anual de cada ciudad se agrega en cuatro bloques —1985–1994, 1995–2004,
 2005–2014 y 2015–2025— tomando la **mediana** de los años del bloque, y se exige
 un mínimo de **4 años con dato** para que un bloque cuente (`MIN_ANIOS`). Quedan
 60 pares ciudad-década y **45 pares de décadas consecutivas**. Promediar diez años
 divide el ruido de muestreo por la raíz del número de años, que es exactamente el
-mecanismo que §12.8 identificó como necesario.
+mecanismo que §12.7 identificó como necesario.
 
-#### 12.9.2. El cambio que se ve
+#### 12.8.2. El cambio que se ve
 
 **El SUHI sube entre la primera década y la última en 13 de 15 ciudades**, con un
 cambio mediano de **+1.14 °C**. Las excepciones son Tingo María (−0.16 °C) y
@@ -3789,19 +3650,19 @@ pares de décadas consecutivas el ΔSUHI mediano es **+0.358 °C**, positivo en
 Ese recorrido completo sí se separa del ruido: el error típico de la diferencia
 entre dos medianas decenales es de 0.524 °C, de modo que **+1.14 °C equivale a una
 razón señal/ruido de 2.18**. Un salto de una sola década a la siguiente, en
-cambio, no —y eso se cuantifica en §12.9.5—.
+cambio, no —y eso se cuantifica en §12.8.5—.
 
-#### 12.9.3. La hipótesis que se puso a prueba, y falló
+#### 12.8.3. La hipótesis que se puso a prueba, y falló
 
-La conclusión de §12.8 tenía una consecuencia contrastable: **si a escala anual
+La conclusión de §12.7 tenía una consecuencia contrastable: **si a escala anual
 los drivers de superficie quedaban tapados por el ruido de muestreo, al agregar
-por década deberían aparecer.** Se repitió el ejercicio de §12.7 sobre los 45
+por década deberían aparecer.** Se repitió el ejercicio de §12.6 sobre los 45
 pares decenales —mismas familias de variables, misma regresión estandarizada— para
 poder comparar el R² directamente.
 
 **No aparecieron.**
 
-| | escala anual (§12.7) | escala decenal |
+| | escala anual (§12.6) | escala decenal |
 |---|---:|---:|
 | R² del modelo de drivers | 0.127 | **0.0996** |
 | n | 411 | 45 |
@@ -3822,7 +3683,7 @@ esas variables.** Se documenta como resultado negativo y no se convierte en
 explicación: la hipótesis era razonable, la predicción era clara y la medición la
 rechazó.
 
-#### 12.9.4. La explicación que sí se sostiene
+#### 12.8.4. La explicación que sí se sostiene
 
 Si los drivers de superficie no lo explican, queda una vía que no depende de
 ninguna covariable, porque **el SUHI es una resta**:
@@ -3870,14 +3731,14 @@ es ese 31 %, que además es el que crece. Y el SUHI es precisamente el indicador
 que aísla esa parte accionable: no mide cuánto se calienta la ciudad, mide cuánto
 se calienta **de más** que su entorno natural.
 
-Esto explica también por qué fracasaron §12.7 y §12.9.3: se pedía a variables de
+Esto explica también por qué fracasaron §12.6 y §12.8.3: se pedía a variables de
 superficie que explicaran una diferencia de 0.36 °C obtenida restando dos señales
 de más de 1 °C fuertemente correlacionadas entre sí. La parte grande del
 movimiento es común y se cancela en la resta por construcción; lo que queda es
 pequeño, y su relación con la superficie impermeable o la deforestación no se distingue del ruido
 con 45 observaciones.
 
-#### 12.9.5. ¿Hace falta la década, o basta un quinquenio?
+#### 12.8.5. ¿Hace falta la década, o basta un quinquenio?
 
 La década fue una elección de diseño, y una elección de diseño hay que medirla.
 Bloques más cortos dan **más pares** —más potencia estadística— pero cada bloque
@@ -3908,7 +3769,7 @@ El ruido anual del SUHI es de 1.112 °C con Landsat y de 0.372 °C con MODIS
   el quinquenio (0.58) ni la década (0.69). Un salto suelto de una década a la
   siguiente **no se distingue del azar**.
 - **Con MODIS bastaría un quinquenio** (1.10), y la década daría 2.21. Es el
-  resultado de §12.8 visto desde otro ángulo: lo que compra la revisita diaria no
+  resultado de §12.7 visto desde otro ángulo: lo que compra la revisita diaria no
   es leer un año, es poder leer bloques más cortos.
 
 **Por qué, entonces, la década sigue siendo la unidad de lectura.** Porque el
@@ -3920,7 +3781,7 @@ significativa en 11 de 15 ciudades. La década es la escala a la que el indicado
 bloques. Con bloques de 20 años solo caben dos por ciudad: una única comparación,
 sin trayectoria y sin posibilidad de contrastar tendencia.
 
-#### 12.9.6. Implementación
+#### 12.8.6. Implementación
 
 `build_cambio_decadal.py`. Salidas en el directorio de datos:
 

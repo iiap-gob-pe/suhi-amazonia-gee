@@ -386,97 +386,6 @@ def tabla_adquisiciones_sensores(out_root):
             f"<tbody>{''.join(filas)}</tbody></table>")
 
 
-def load_atribucion(out_root, ciudad):
-    """Fila de esta ciudad en atribucion_calentamiento_multiciudad.csv (§12.5)."""
-    fp = os.path.join(os.path.dirname(out_root),
-                      "atribucion_calentamiento_multiciudad.csv")
-    if not os.path.exists(fp):
-        return {}
-    # Comparacion insensible a mayusculas: el CSV guarda 'iquitos' y el reporte
-    # puede invocarse con --ciudad Iquitos. Sin esto la tabla desaparecia del
-    # reporte EN SILENCIO, que es el peor modo de fallo posible aqui.
-    clave = (ciudad or "").strip().lower()
-    with open(fp, encoding="utf-8") as fh:
-        for r in csv.DictReader(fh):
-            if (r.get("ciudad") or "").strip().lower() == clave:
-                return r
-    return {}
-
-
-def bloque_atribucion(a):
-    """Tabla aire vs superficies y su lectura."""
-    if not a:
-        return ""
-
-    def f(k):
-        try:
-            return float(a[k])
-        except (TypeError, ValueError, KeyError):
-            return None
-
-    aire, bos, urb = (f("tend_T_aire_C_ano"), f("tend_LST_bosque_C_ano"),
-                      f("tend_LST_impermeable_C_ano"))
-    if None in (aire, bos, urb):
-        return ""
-    # El exceso se mide y se CONTRASTA sobre la serie de diferencias
-    # (LST - T_aire) ano a ano. Restar dos pendientes de Sen da un numero sin
-    # error asociado y no permite decir si difiere de cero, que es justo lo que
-    # aqui hay que decidir.
-    ex_b, ex_u = f("exceso_bosque_dif_C_ano"), f("exceso_impermeable_dif_C_ano")
-    p_b, p_u = f("p_exceso_bosque"), f("p_exceso_impermeable")
-    if ex_b is None:
-        ex_b, p_b = f("exceso_bosque_C_ano"), None
-    if ex_u is None:
-        ex_u, p_u = f("exceso_impermeable_C_ano"), None
-
-    def _ex(v, p):
-        if v is None:
-            return "<td>—</td>"
-        if p is None:
-            return f"<td>{v:+.4f}</td>"
-        return (f"<td><b>{v:+.4f}</b> <small>p={p:.3f}</small></td>"
-                if p < 0.05 else
-                f"<td><span style='color:#888'>{v:+.4f}</span> "
-                f"<small>p={p:.3f}, no significativo</small></td>")
-
-    tabla = (f"<table><tr><th>Serie</th><th>Tendencia (°C/año)</th>"
-             f"<th>Exceso sobre el aire</th></tr>"
-             f"<tr><td>Temperatura del aire a 2 m (ERA5, hora del paso)</td>"
-             f"<td>{aire:+.4f}</td><td>—</td></tr>"
-             f"<tr><td>LST del bosque de referencia</td><td>{bos:+.4f}</td>"
-             f"{_ex(ex_b, p_b)}</tr>"
-             f"<tr><td>LST de la superficie impermeable</td><td>{urb:+.4f}</td>"
-             f"{_ex(ex_u, p_u)}</tr></table>")
-
-    sig_u = p_u is not None and p_u < 0.05
-    sig_b = p_b is not None and p_b < 0.05
-    if sig_u and ex_u > 0:
-        lec_u = (f"En esta ciudad <b>sí</b> hay señal de superficie: el "
-                 f"impermeable se calienta {ex_u:+.4f} °C/año <b>por encima</b> "
-                 f"de lo que explica el aire, y el exceso es significativo "
-                 f"(p={p_u:.3f}).")
-    elif sig_u:
-        lec_u = (f"El impermeable se calienta <b>menos</b> que el aire "
-                 f"({ex_u:+.4f} °C/año, p={p_u:.3f}), lo contrario de lo que "
-                 f"predice un efecto urbano; conviene mirar la composición del "
-                 f"muestreo antes de darle lectura física.")
-    else:
-        lec_u = ("En esta ciudad el exceso urbano <b>no se distingue de cero</b>: "
-                 "con estos datos no se puede atribuir el calentamiento del "
-                 "impermeable a la superficie más que a la atmósfera.")
-    if sig_b:
-        lec_b = (f"El bosque de referencia se desvía de su atmósfera "
-                 f"({ex_b:+.4f} °C/año, p={p_b:.3f}), lo que "
-                 + ("sugiere degradación de la propia referencia"
-                    if ex_b > 0 else
-                    "va en sentido contrario a una degradación") + ".")
-    else:
-        lec_b = ("El bosque de referencia <b>sigue a su atmósfera</b>: su exceso "
-                 "no se distingue de cero, así que no hay señal de degradación "
-                 "de la referencia.")
-    return (tabla + f"<p><b>Lectura.</b> {lec_b} {lec_u}</p>")
-
-
 def load_descomposicion(out_root, clave):
     """Bloque de descomposicion (§12.4) de la serie indicada."""
     fp = os.path.join(out_root, "descomposicion_suhi.json")
@@ -881,7 +790,7 @@ def fig_modis_daynight(out_root, fig_dir):
 
 
 def load_explicacion(out_root):
-    """Filas de explicacion_interanual.csv (§12.7) de esta ciudad."""
+    """Filas de explicacion_interanual.csv (§12.6) de esta ciudad."""
     fp = os.path.join(out_root, "explicacion_interanual.csv")
     if not os.path.exists(fp):
         return []
@@ -1122,7 +1031,7 @@ def tabla_rsei(out_root):
 
 
 def bloque_geometria(out_root, ciudad):
-    """Por que octubre calienta y julio enfria EN ESTA CIUDAD (§12.6)."""
+    """Por que octubre calienta y julio enfria EN ESTA CIUDAD (§12.5)."""
     fp = os.path.join(os.path.dirname(out_root), "geometria_solar_FUENTES.json")
     if not os.path.exists(fp):
         return ""
@@ -1144,13 +1053,13 @@ def bloque_geometria(out_root, ciudad):
             "tope de la atmósfera). Por eso la estación seca amazónica, de junio "
             "a septiembre, <b>enfría</b> el resultado en vez de calentarlo: "
             "coincide con el mínimo anual de irradiancia, no con el máximo "
-            "(§12.6).</p>")
+            "(§12.5).</p>")
 
 
 def bloque_decadal(out_root, ciudad):
-    """El cambio de ESTA ciudad a escala decenal, y de donde sale (§12.9).
+    """El cambio de ESTA ciudad a escala decenal, y de donde sale (§12.8).
 
-    El ano no es interpretable (§12.7-12.8). La decada si se presenta, y aqui se
+    El ano no es interpretable (§12.6-12.8). La decada si se presenta, y aqui se
     muestra la de esta ciudad junto con la descomposicion que explica el cambio:
     cuanto se calienta el impermeable frente al bosque de referencia.
     """
@@ -1162,7 +1071,7 @@ def bloque_decadal(out_root, ciudad):
            "escala el cambio sí se sostiene.</p>")
 
     # La serie de Dynamic World empieza en 2016: no hay dos decadas que comparar,
-    # y el analisis decenal es de la serie homogenea MapBiomas (§9.1, §12.9).
+    # y el analisis decenal es de la serie homogenea MapBiomas (§9.1, §12.8).
     if SERIE.get("suffix") == "_dw":
         return (cab + "<p class=\"cav\">Este análisis necesita la serie completa "
                 "1985–2025 y por tanto <b>solo existe en el reporte MapBiomas</b> "
@@ -1232,7 +1141,7 @@ def bloque_decadal(out_root, ciudad):
                    f"es común a ambas y solo el <b>31 %</b> es el diferencial que "
                    f"el SUHI mide—, así que el SUHI no dice cuánto se calienta "
                    f"esta ciudad, dice cuánto se calienta <b>de más</b> que su "
-                   f"entorno (§12.9).</p>")
+                   f"entorno (§12.8).</p>")
 
     ctx = ""
     if glob:
@@ -1269,6 +1178,87 @@ def bloque_decadal(out_root, ciudad):
             "<code>cambio_decadal_pares.csv</code>.</small></p>")
 
 
+def bloque_panel(rows, panel, mk_a, mk_ap, ciudad):
+    """Los dos estimadores de ESTA ciudad, con su lectura (§5.4).
+
+    Expansion mide sobre la huella impermeable de cada ano; panel siempre sobre
+    los mismos pixeles (`urbano_max`). Comparar sus tendencias separa dos cosas
+    que de otro modo van juntas: que la ciudad se caliente, y que la ciudad
+    crezca sobre terreno que ya era mas caliente.
+    """
+    exp = {int(r["anio"]): r["suhi_a"] for r in rows
+           if r.get("suhi_a") is not None}
+    com = sorted(set(exp) & set(panel or {}))
+    if len(com) < 8:
+        return ""
+    n_ex = float(np.median([exp[y] for y in com]))
+    n_pa = float(np.median([panel[y] for y in com]))
+    s_ex = mk_a.get("sen") if mk_a else None
+    s_pa = mk_ap.get("sen") if mk_ap else None
+
+    if s_ex is None or s_pa is None:
+        lectura = ("<p>No hay tendencia calculable para los dos estimadores en "
+                   "esta ciudad, así que solo se comparan los niveles.</p>")
+    elif s_pa > s_ex:
+        extra = ""
+        if s_ex < 0 <= s_pa:
+            extra = (" <b>Y aquí importa mucho:</b> la serie de expansión da una "
+                     "tendencia <b>negativa</b> y el panel una <b>positiva</b>. "
+                     "Leyendo solo la primera se concluiría que esta ciudad se "
+                     "está enfriando, y lo que ocurre es que crece sobre terreno "
+                     "relativamente más fresco.")
+        lectura = (f"<p><b>La tendencia del panel supera a la de la expansión</b> "
+                   f"({s_pa:+.3f} frente a {s_ex:+.3f} °C/año, "
+                   f"{s_pa - s_ex:+.3f} de diferencia): la ciudad <b>ya "
+                   f"construida</b> se calienta más deprisa de lo que dice la "
+                   f"serie principal, porque el crecimiento incorpora periferia "
+                   f"menos consolidada que tira del promedio hacia abajo.{extra}"
+                   f"</p>")
+    else:
+        lectura = (f"<p><b>Aquí la expansión sube más que el panel</b> "
+                   f"({s_ex:+.3f} frente a {s_pa:+.3f} °C/año): el crecimiento de "
+                   f"esta ciudad ocurrió sobre terreno <b>más caliente</b> que su "
+                   f"núcleo antiguo, de modo que parte del aumento de la serie "
+                   f"principal es dónde creció y no cuánto se calentó lo que ya "
+                   f"había.</p>")
+
+    return (
+        "<h2>Los dos estimadores: ¿se calienta la ciudad, o es que hay más "
+        "ciudad?</h2>"
+        "<p>Cuando una ciudad crece, el SUHI puede subir por dos razones que se "
+        "confunden: porque la superficie construida se calienta, o simplemente "
+        "porque hay más superficie construida. Se separan midiendo el mismo año "
+        "de dos maneras.</p>"
+        "<ul>"
+        "<li><b>SUHI de expansión</b> — sobre la huella impermeable <b>de cada "
+        "año</b>. Es la serie principal, la que aparece en rojo en la Figura 1. "
+        "Su dominio crece con la ciudad, así que mezcla las dos causas.</li>"
+        "<li><b>SUHI de panel</b> — siempre sobre los <b>mismos píxeles</b>, los "
+        "que llegaron a ser impermeables alguna vez (<code>urbano_max</code>). "
+        "Es la línea morada. No puede subir porque la ciudad crezca: su "
+        "tendencia es la de la <b>ciudad consolidada</b>.</li>"
+        "</ul>"
+        "<table><thead><tr><th>Estimador</th><th>Nivel (mediana)</th>"
+        "<th>Tendencia de Sen</th></tr></thead><tbody>"
+        f"<tr><td>Expansión — huella de cada año</td><td>{n_ex:.2f} °C</td>"
+        f"<td>{trend_label(mk_a, '°C/año') if mk_a else '—'}</td></tr>"
+        f"<tr><td>Panel — píxeles fijos del periodo</td><td>{n_pa:.2f} °C</td>"
+        f"<td>{trend_label(mk_ap, '°C/año') if mk_ap else '—'}</td></tr>"
+        f"</tbody></table>"
+        f"<p>Sobre los {len(com)} años en que existen los dos, el panel queda "
+        f"<b>{n_pa - n_ex:+.2f} °C</b> respecto de la expansión. Que el nivel del "
+        f"panel sea menor es lo esperado y no es un defecto: el panel incluye, en "
+        f"los años iniciales, píxeles de periferia que entonces todavía no eran "
+        f"ciudad.</p>"
+        + lectura +
+        "<p class=\"cav\"><b>Los dos se publican juntos porque responden a "
+        "preguntas distintas</b> —«¿cuánto más caliente está hoy la ciudad que su "
+        "bosque?» y «¿se está calentando la ciudad que ya existía?»— y usar solo "
+        "la primera lleva a conclusiones equivocadas sobre la segunda. El panel "
+        "es además <b>inmune al cambio de fuente de la máscara</b>, porque el "
+        "conjunto de píxeles no cambia en toda la serie (§5.4).</p>")
+
+
 MESES_ES = [("ene", "Enero"), ("feb", "Febrero"), ("mar", "Marzo"),
             ("abr", "Abril"), ("may", "Mayo"), ("jun", "Junio"),
             ("jul", "Julio"), ("ago", "Agosto"), ("sep", "Septiembre"),
@@ -1276,7 +1266,7 @@ MESES_ES = [("ene", "Enero"), ("feb", "Febrero"), ("mar", "Marzo"),
 
 
 def tabla_meses_agrupada(out_root):
-    """Coeficientes mensuales AGRUPANDO las 15 ciudades (§12.6).
+    """Coeficientes mensuales AGRUPANDO las 15 ciudades (§12.5).
 
     Es de aqui de donde sale la frase «julio enfria, octubre calienta»: son los
     coeficientes del modelo agrupado de build_sesgo_muestreo.py, y sin mostrarlos
@@ -1335,11 +1325,11 @@ def tabla_meses_agrupada(out_root):
             "enfría y octubre calienta en 10 de 13—, no que sean los extremos: "
             "en la mayoría de ciudades los meses extremos son otros (marzo, "
             "mayo, noviembre o enero según el caso). Use la tabla de abajo, que "
-            "es la de esta ciudad, y no esta (§12.6).</p>")
+            "es la de esta ciudad, y no esta (§12.5).</p>")
 
 
 def load_efecto_mes(out_root):
-    """efecto_mes.json de esta ciudad (§12.6), o {} si no se generó."""
+    """efecto_mes.json de esta ciudad (§12.5), o {} si no se generó."""
     fp = os.path.join(out_root, "efecto_mes.json")
     if not os.path.exists(fp):
         return {}
@@ -1391,7 +1381,7 @@ def tabla_efecto_mes(d):
 
 
 def load_sesgo_muestreo(out_root, termino="SUHI"):
-    """{anio: sesgo en C} estimado por la composicion mensual (§12.6).
+    """{anio: sesgo en C} estimado por la composicion mensual (§12.5).
 
     Lo calcula build_sesgo_muestreo.py. Positivo = las fechas de captura de ese
     ano lo empujan al alza respecto del muestreo tipico de la ciudad.
@@ -1418,7 +1408,7 @@ def fig_suhi_series(rows, fig_dir, mk_a, mk_c, mk_ref, panel=None, sesgo=None):
     ref = np.array([r["ref"] for r in rows])
     pub = np.array([r["flag"] == "publicable" for r in rows])
     # Paneles APILADOS y con el eje X compartido: SUHI arriba, LST de referencia
-    # debajo y, si la hay, la franja de sesgo de muestreo (§12.6) al pie. Uno
+    # debajo y, si la hay, la franja de sesgo de muestreo (§12.5) al pie. Uno
     # encima de otro y no lado a lado, para poder bajar la vista sobre un mismo
     # ano y ver a la vez si el SUHI flojea, si el bosque de referencia esta
     # anormalmente caliente y si las fechas de captura desplazan ese ano. Cada
@@ -1515,7 +1505,7 @@ def fig_suhi_series(rows, fig_dir, mk_a, mk_c, mk_ref, panel=None, sesgo=None):
             ax_ses.text(0.003, 0.985,
                         "Cuánto desplaza a cada año la composición mensual de sus "
                         "escenas (julio enfría, octubre calienta) · estimación, "
-                        "NO corregida en la serie (§12.6)",
+                        "NO corregida en la serie (§12.5)",
                         transform=ax_ses.transAxes, fontsize=6.2, va="top",
                         color="#666")
             # Se anota el ano mas desplazado en cada sentido -lo que el lector
@@ -2017,6 +2007,7 @@ def build_html(out_root, ciudad, rows, areas, mk_a, mk_c, mk_ref, mk_u,
     efecto_mes_txt = _efm.get("resumen", "")
     geometria_bloque = bloque_geometria(out_root, ciudad)
     decadal_bloque = bloque_decadal(out_root, ciudad)
+    panel_bloque = bloque_panel(rows, panel, mk_a, mk_ap, ciudad)
     meses_agrupada_tab = tabla_meses_agrupada(out_root)
     cev_tab = tabla_cev(out_root)
     sostenibilidad_tab = tabla_sostenibilidad(out_root)
@@ -2133,7 +2124,7 @@ tendencia {trend_label(mk_u, "ha/año")}.</li>
 {horas_sensores_tab}
 {adquisiciones_tab}
 {modis_viirs_tab}
-{img(figs.get('suhi'), "Figura 1. Tres paneles alineados en el mismo eje de años. Arriba, intensidad SUHI anual (métodos A y C, y panel de píxeles fijos). En medio, la LST de referencia de bosque, en panel propio y con su propia escala. Abajo, el efecto de las fechas de captura. Se leen bajando la vista sobre un mismo año: si el SUHI flojea, si el bosque de referencia está anormalmente cálido y si ese año está desplazado por sus fechas. Eventos climáticos superpuestos: bandas El Niño (rojo) / La Niña (azul) por índice ONI de NOAA, sequías amazónicas (▼), inundaciones récord (▲) y la erupción del Pinatubo (★). La franja inferior estima cuánto desplaza a cada año la composición mensual de sus escenas: en rojo, las fechas de captura empujan el valor al alza; en azul, a la baja. Es una estimación para leer la serie con criterio, no una corrección aplicada (§12.6).")}
+{img(figs.get('suhi'), "Figura 1. Tres paneles alineados en el mismo eje de años. Arriba, intensidad SUHI anual (métodos A y C, y panel de píxeles fijos). En medio, la LST de referencia de bosque, en panel propio y con su propia escala. Abajo, el efecto de las fechas de captura. Se leen bajando la vista sobre un mismo año: si el SUHI flojea, si el bosque de referencia está anormalmente cálido y si ese año está desplazado por sus fechas. Eventos climáticos superpuestos: bandas El Niño (rojo) / La Niña (azul) por índice ONI de NOAA, sequías amazónicas (▼), inundaciones récord (▲) y la erupción del Pinatubo (★). La franja inferior estima cuánto desplaza a cada año la composición mensual de sus escenas: en rojo, las fechas de captura empujan el valor al alza; en azul, a la baja. Es una estimación para leer la serie con criterio, no una corrección aplicada (§12.5).")}
 {img(figs.get('enso'), f"Figura 2. Composición de la respuesta térmica de {ciudad.replace('_',' ').title()} por fase ENSO (años publicables): SUHI A y LST de bosque medias en El Niño, Neutral y La Niña.")}
 {img(figs.get('compare'), "Figura 2b. Los dos análisis paralelos (§9.1): SUHI A de la serie homogénea MapBiomas (clase 24, 30 m, 1985–2025) frente a la de Dynamic World (BUILT&gt;0.3, 10 m), que solo existe desde 2016. La diferencia en la ventana común mide cuánto separan las dos definiciones de «urbano»: es un artefacto de definición, no una señal física, y por eso las dos series se reportan por separado en vez de unirse.") if SERIE["suffix"] == "_mapbiomas" else ""}
 {img(figs.get('urban'), "Figura 3. Expansión de la superficie impermeable/construida.")}
@@ -2253,6 +2244,8 @@ deforestación, políticas públicas distintas. Como en la sección anterior, to
 <b>asociación y no causalidad</b> (§12.1), la negrita marca las asociaciones
 significativas con el signo físicamente esperado, y el <i>n</i> pesa tanto como ρ.</p>
 
+{panel_bloque}
+
 <h2>Por qué sube o baja el SUHI: sus dos términos</h2>
 <p>El SUHI es una <b>resta</b>: LST de la superficie impermeable menos LST del
 bosque de referencia. Puede subir porque la ciudad se caliente <i>o</i> porque el
@@ -2320,7 +2313,7 @@ efectos separados. Nada de esto se resta de la serie publicada: sirve para juzga
 qué años merecen desconfianza, no para corregirlos. Que el muestreo mueva un año
 concreto y que la pendiente de cuatro décadas esté limpia son compatibles: §7.7
 comprobó que la composición del muestreo <b>no deriva</b> a lo largo de la serie
-(§12.6, §12.7).</p>
+(§12.5, §12.6).</p>
 
 {decadal_bloque}
 
@@ -2536,12 +2529,6 @@ def main():
     dsc_fig = os.path.join(fig_dir, "fig_descomposicion_suhi.png")
     if os.path.exists(dsc_fig):
         figs["descomp"] = dsc_fig
-    # La seccion de atribucion se retiro del reporte: el exceso solo es
-    # significativo en 5 de las 15 ciudades, asi que por ciudad no sostiene una
-    # conclusion. El analisis agrupado sigue en la metodologia (§12.5).
-    atr_fig = os.path.join(fig_dir, "fig_atribucion_calentamiento.png")
-    if os.path.exists(atr_fig):
-        figs["atrib"] = atr_fig
     exp_fig = os.path.join(fig_dir, "fig_explicacion_interanual.png")
     if os.path.exists(exp_fig):
         figs["explic"] = exp_fig

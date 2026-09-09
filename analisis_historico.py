@@ -678,13 +678,25 @@ def load_noche_fina(out_root, sensor):
     return sorted(rows, key=lambda r: r["anio"])
 
 
+def _modis_ajustables(ms):
+    """Máscara de años que SÍ entran en un ajuste de tendencia MODIS.
+
+    Dos condiciones, no una: muestreo suficiente (>=100 observaciones) y hora de
+    paso estable (§10.1). Terra y Aqua derivan desde 2022 en sentidos opuestos, y
+    una hora de diferencia sobre la curva diurna mueve el contraste urbano-bosque:
+    ajustar sobre 2000-2025 mezcla señal urbana con desplazamiento del muestreo.
+    """
+    yr = np.array([r["anio"] for r in ms])
+    y1 = config.MODIS_ANIOS_HORA_ESTABLE[1]
+    return yr, np.array([r["nobs"] >= 100 for r in ms]) & (yr <= y1)
+
+
 def modis_trends(ms):
-    """Devuelve (mk_dia, mk_noche) sobre años fiables (>=100 obs diurnas)."""
+    """Devuelve (mk_dia, mk_noche) sobre años fiables y de hora estable."""
     if not ms:
         return None, None
-    yr = np.array([r["anio"] for r in ms])
+    yr, conf = _modis_ajustables(ms)
     sd = np.array([r["sd"] for r in ms]); sn = np.array([r["sn"] for r in ms])
-    conf = np.array([r["nobs"] >= 100 for r in ms])
     return mann_kendall(yr[conf], sd[conf]), mann_kendall(yr[conf], sn[conf])
 
 
@@ -694,17 +706,22 @@ def fig_modis_daynight(out_root, fig_dir):
     ms = load_modis_series(out_root)
     if not ms:
         return None
-    yr = np.array([r["anio"] for r in ms])
+    yr, conf = _modis_ajustables(ms)
     sd = np.array([r["sd"] for r in ms]); sn = np.array([r["sn"] for r in ms])
-    conf = np.array([r["nobs"] >= 100 for r in ms])
     fig, ax = plt.subplots(figsize=(9.6, 4.4))
     ax.plot(yr, sd, "o-", color="#D55E00", lw=2, ms=4,
             label="SUHI DÍA (Terra/Aqua ~10:30–13:30)")
     ax.plot(yr, sn, "s-", color="#0072B2", lw=2, ms=4,
             label="SUHI NOCHE (~22:30–01:30)")
-    if (~conf).any():   # años de muestreo escaso (2000-2002 Terra-solo)
+    if (~conf).any():   # muestreo escaso (2000-2002 Terra-solo) u hora derivada
         ax.plot(yr[~conf], sd[~conf], "o", mfc="white", mec="#D55E00", ms=6, lw=0)
         ax.plot(yr[~conf], sn[~conf], "s", mfc="white", mec="#0072B2", ms=6, lw=0)
+    y1 = config.MODIS_ANIOS_HORA_ESTABLE[1]
+    if yr.max() > y1:   # tramo de hora de paso derivada: se dibuja, no se ajusta
+        ax.axvspan(y1 + 0.5, yr.max() + 0.5, color="#999999", alpha=0.13, zorder=0)
+        ax.annotate("hora de paso\nderivada (§10.1)", xy=((y1 + 1 + yr.max()) / 2,
+                    ax.get_ylim()[1]), ha="center", va="top", fontsize=6.5,
+                    color="#555555")
     mk_d = mann_kendall(yr[conf], sd[conf])
     if mk_d["sen"] is not None:
         ax.plot(yr, np.median(sd[conf]) + mk_d["sen"] * (yr - np.median(yr[conf])),

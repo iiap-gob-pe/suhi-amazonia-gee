@@ -233,8 +233,10 @@ def _write_markdown(ciudad: str, out_dir: str, per_year: List[Dict]) -> None:
         f"# Reporte SUHI (variante GEE) — {ciudad.title()}",
         "",
         "Procesamiento **server-side en Google Earth Engine**; solo se descargan "
-        "los productos recortados al AOI. Sin componentes de IA. Unidad temporal: "
-        "año calendario (enmienda v4.6).",
+        "los productos recortados al AOI. Sin componentes de IA. Unidad de "
+        "COMPOSICION: año calendario (enmienda v4.6). Unidad de REPORTE: el bloque "
+        "plurianual; los valores anuales de este reporte son replicas internas "
+        "para auditoria, no resultados interpretables uno a uno (8.3).",
         "",
         "## Resumen por año",
         "",

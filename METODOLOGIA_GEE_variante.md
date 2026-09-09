@@ -57,9 +57,10 @@ los componentes de inteligencia artificial.
   - 7.7. Composición temporal del compuesto anual: qué días y meses lo forman
   - 7.8. Hora de adquisición: los cinco sensores, en hora de Perú
   - 7.9. Corrección por altitud de los umbrales físicos (día y noche)
-- **8.** Unidad temporal y fases
-  - 8.1. El año calendario como unidad primaria
-  - 8.2. Fases día y noche
+- **8.** La unidad de análisis
+  - 8.1. Los tres ejes de la unidad, y a cuál es sensible el estimador
+  - 8.2. Las cuatro ventanas horarias (no «día» y «noche»)
+  - 8.3. El año, réplica interna y no unidad de reporte
 - **9.** Máscaras del periodo histórico (1985–2015) — MapBiomas Perú
   - 9.1. REQUISITO — DOS análisis separados por fuente de máscara
   - 9.2. Categorización MapBiomas: clases usadas, valor en el ráster y papel
@@ -131,7 +132,9 @@ bosque maximiza el contraste urbano-natural, condición central en la Amazonía.
 Drivers diurnos y nocturnos difieren: de día dominan el albedo reducido y el
 déficit de evapotranspiración; de noche, la liberación lenta del calor
 almacenado en los materiales urbanos. Por ello el análisis separa siempre las
-fases día y noche (§8).
+fases, que este protocolo define como **cuatro ventanas horarias** y no como un
+binario día/noche, porque los cinco sensores observan a horas muy distintas
+(§8.2).
 
 La literatura documenta además que la intensidad SUHI estimada **depende
 fuertemente del método de cálculo** (Schwarz et al. 2011; Yao et al. 2018; Zhou
@@ -644,7 +647,9 @@ misma ciudad invalida cualquier comparación interna.
 
 ## 5. Cálculo de SUHI (Producto 6)
 
-Unidad temporal: **año calendario** (§8.1). Todo contra `bosque_ref_fijo`. El
+Unidad de **composición**: el año calendario; unidad de **reporte**: el bloque
+plurianual, porque un año suelto no es interpretable (§8.3). Todo contra
+`bosque_ref_fijo`. El
 numerador **principal** es la superficie impermeable del año, `impermeable_t`
 (§4.2), **no** el polígono urbano relleno.
 
@@ -1575,12 +1580,91 @@ de la ciudad, que la altitud explica en la montaña húmeda pero no en el valle
 seco. Contraste de control: en las ciudades montanas húmedas la corrección centra
 bien la ventana (Moyobamba 28 escenas aceptadas, Tarapoto 27, Chachapoyas 12).
 
-## 8. Unidad temporal y fases
+## 8. La unidad de análisis
 
-### 8.1. El año calendario como unidad primaria
+### 8.1. Los tres ejes de la unidad, y a cuál es sensible el estimador
 
-La unidad de reporte de la SUHI es el **año calendario**, desagregado por fase
-día/noche. En el régimen amazónico perhúmedo la nubosidad de la estación
+El SUHI de este protocolo es una **diferencia de dos medianas sobre máscaras
+fijas**, calculada sobre un compuesto (§5). Definir la unidad de análisis es
+decidir qué se agrega dentro de ese compuesto, y hay **tres ejes** que se fijan
+por separado: la **hora** a la que se mide, la **resolución** del sensor y el
+**tramo temporal** que se agrega. El estimador no responde igual a los tres, y
+medirlo es lo que ordena el resto de la sección:
+
+| Eje | Efecto sobre el SUHI | Evidencia |
+|---|---|---|
+| **Qué escenas y qué píxeles** entran en el compuesto | por debajo del ~10 % detectable con este diseño | pruebas de reducción de ruido (§12.7, §12.8) |
+| **Qué año** | **ruido, no señal**: el 71 % de la variación anual cabe en el margen de una sola escena | §12.7 |
+| **A qué hora** se mide | **mueve el nivel**: +0.8 °C entre las 10:00 y las 13:00 | curva diurna, 789 adquisiciones ECOSTRESS |
+| **A qué resolución** | **mueve el nivel**: de día +4.83 °C a 30 m frente a +3.22 °C a 1 km | 15 ciudades, §10.6 |
+
+De ahí sale la consecuencia que gobierna esta sección: **el estimador es
+deliberadamente ciego a lo que varía dentro del compuesto** —por eso cancela el
+84 % de la varianza y sobrevivió al cambio de sensor de 2013 donde el RSEI se
+rompió (§6.5)— y es **sensible a hora y resolución**, que son justamente los dos
+ejes que estaban fijados por convención y no por medida. La unidad se fija en esos
+dos y se amplía en el tercero.
+
+### 8.2. Las cuatro ventanas horarias (no «día» y «noche»)
+
+Llamar «día» y «noche» a las fases oculta que los cinco sensores observan a horas
+muy distintas: de día entre las 09:29 y las 13:39, de noche entre las 21:00 y las
+02:00. Dos observaciones separadas tres horas no miden el mismo punto de la curva
+térmica. La fase se define por tanto en **cuatro ventanas horarias**, cada una con
+los sensores que realmente la muestrean (horas medianas medidas sobre las 386 735
+adquisiciones del inventario, §7.8):
+
+| Ventana | Hora local | Sensores | Resolución |
+|---|---|---|---|
+| **V1 · mañana** | 09:30–10:40 | **Landsat (09:59)**, ASTER día (10:28, hasta 2021), MODIS Terra (hasta 2021) | 30 m / 90 m / 1 km |
+| **V2 · máximo diurno** | 12:20–13:40 | MODIS Aqua (13:11), VIIRS (13:30), ECOSTRESS día | 1 km / 1 km / 70 m |
+| **V3 · noche temprana** | 21:00–23:30 | ASTER noche (22:36, hasta 2021), MODIS noche (23:10) | 90 m / 1 km |
+| **V4 · noche profunda** | 00:00–02:00 | ECOSTRESS noche (01:00), VIIRS noche (01:21) | 70 m / 1 km |
+
+**ECOSTRESS no pertenece a una ventana: las barre todas.** Su órbita precesante
+sobre la ISS lo lleva a muestrear casi once horas distintas del día (§7.8), lo que
+lo inutiliza como serie temporal y lo convierte en el **único instrumento capaz de
+medir la curva**. Sobre sus 789 adquisiciones usables en las 15 ciudades,
+centrando cada ciudad en su propia mediana, el perfil medido es:
+
+| Hora local | 07 | 08 | 09 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 00–02 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Anomalía del SUHI (°C) | −0.46 | 0.00 | +0.23 | **+0.74** | **+1.74** | +1.07 | **+1.58** | +0.57 | −0.04 | +0.12 | −1.26 | −1.3 a −1.9 |
+
+Hay una **meseta entre las 10:00 y las 13:00** —donde caen V1 y V2— con unos
+0.8 °C entre sus extremos, y una caída pronunciada a partir de las 14:00.
+
+**Reglas de homologación**, que es para lo que sirve la partición:
+
+1. **Dentro de una ventana**, sensores de la misma clase de resolución son
+   homologables y se corroboran entre sí.
+2. **Entre V1 y V2** se declara el desfase medido (~0.8 °C) y **no se promedia**.
+3. **V3 y V4 son homologables**, y esto es un resultado, no un supuesto: los
+   cuatro sensores nocturnos coinciden dentro de **0.15 °C** (ASTER +0.39, MODIS
+   +0.30, ECOSTRESS +0.25, VIIRS +0.40, medianas de las 15 ciudades) pese a cubrir
+   tres horas de curva y un factor 14 de resolución. De noche el contraste
+   ciudad–bosque es suave y espacialmente extenso, así que ni la hora ni el
+   promediado a 1 km lo alteran apreciablemente.
+4. **De día, 30 m y 1 km NO son homologables.** El valor de 1 km es un tercio
+   menor (+3.22 frente a +4.83 °C) porque el contraste diurno se concentra en el
+   núcleo impermeable y la celda de 1 km lo mezcla con su entorno. El valor grueso
+   **no es corroboración** del fino: es otra magnitud, y por eso las dos series se
+   reportan por separado y nunca se mezclan (§10.1).
+5. **La deriva de la plataforma mueve la ventana.** ASTER y MODIS Terra salen de
+   V1 y V3 a partir de 2022 (§10.1, §10.4): sus productos se componen solo hasta
+   2021 y los años posteriores se declaran aparte.
+
+**Qué mide cada ventana, y qué se pierde.** V1 es la única con serie multidecadal
+y detalle de 30 m, y por eso es el **estimador diurno principal**. V2 está más
+cerca del máximo térmico pero solo existe a 1 km, salvo ECOSTRESS, que no es
+serie. V3 y V4, homologadas, dan la fase nocturna. Con el fin de misión de Terra,
+V1 pierde a ASTER y a MODIS Terra —Landsat la sostiene en solitario— y V3 se queda
+sin sensor fino, a la espera de un sustituto por identificar (§10.1).
+
+### 8.3. El año, réplica interna y no unidad de reporte
+
+El año calendario sigue siendo la unidad de **composición**: en el régimen
+amazónico perhúmedo la nubosidad de la estación
 lluviosa deja muy pocas escenas despejadas: un compuesto estacional lluvioso
 resulta escaso, con huecos extensos. Al reunir todas las escenas del año, el
 número de observaciones por compuesto aumenta sustancialmente (en Iquitos, de
@@ -1590,6 +1674,38 @@ regímenes seco y lluvioso— se asume deliberadamente: la disponibilidad de dat
 prima sobre una separación estacional que el propio dato no sostiene. El
 análisis estacional sigue siendo reproducible bajo demanda, pero no es el modo
 por defecto.
+
+**Pero deja de ser la unidad de reporte.** Un año concreto no es interpretable, y
+está medido: quitar **una sola escena** Landsat mueve el SUHI de ese año 1.12 °C,
+mientras la variación completa de un año al siguiente es 1.41 °C — el **71 %** de
+lo que se intentaría explicar cabe en el margen de una imagen (§12.7). El ruido
+interanual es de **1.112 °C** con Landsat y **0.372 °C** con MODIS, que compone el
+mismo año con 127 observaciones en vez de 11: la mayor parte de la variación
+interanual es **muestreo**, no fenómeno.
+
+El año pasa por tanto a **réplica interna**: se calcula, se almacena y se audita
+—con su número de escenas, sus fechas, sus horas y su estado de control de calidad
+(§7.6, §7.7)— pero **no se interpreta como resultado**. Lo que se reporta es el
+bloque plurianual, y el barrido de tamaños de bloque (§12.8.5) fija la escala:
+
+| Bloque | Señal/ruido Landsat | Señal/ruido MODIS |
+|---|---:|---:|
+| 5 años | 0.58 | 1.10 |
+| **10 años** | 0.69 | **2.21** |
+| 20 años | **1.65** | — |
+
+Con Landsat ningún bloque por debajo de **20 años** alcanza señal/ruido = 1, así
+que un salto suelto de una década a la siguiente no se distingue del azar. La
+década se mantiene como **escala de presentación**, y la significación se toma del
+recorrido completo de la serie y no de un par de bloques: el cambio de la primera
+a la última década da señal/ruido 2.18, y Mann-Kendall sobre los 41 años es
+significativo en 11 de 15 ciudades. Con MODIS bastaría un quinquenio, que es la
+aportación real de la revisita diaria (§12.7).
+
+**Regla operativa.** Todo valor anual que aparezca en una tabla o figura de este
+protocolo es una **réplica, no un resultado**, y así debe leerse; los enunciados
+sobre aumento o descenso del SUHI se hacen sobre bloques o sobre la tendencia de
+la serie completa.
 
 El calendario estacional subregional conserva dos funciones acotadas: definir la
 ventana de estación seca de la máscara `bosque_ref_fijo` (§3.5) y habilitar
@@ -1602,14 +1718,6 @@ desagregaciones opcionales:
 | Selva alta norte-central | Tarapoto, Moyobamba, Rioja, N. Cajamarca, Tocache, Jaén, Bagua Grande, Chachapoyas | jun–oct |
 | Selva central | Satipo, La Merced, Tingo María | jun–oct |
 | Selva sur (Madre de Dios) | Puerto Maldonado | may–oct |
-
-### 8.2. Fases día y noche
-
-La desagregación día/noche es obligatoria: obedecen a mecanismos físicos
-distintos y pueden diferir en magnitud y signo (de noche el dosel amazónico
-retiene calor y la SUHI puede ser negativa). La fase diurna se cubre con Landsat
-(30 m) y MODIS/VIIRS día (1 km); la fase nocturna, con MODIS/VIIRS noche (1 km),
-ECOSTRESS (70 m) y ASTER (90 m). El detalle multisensor está en §10.
 
 ## 9. Máscaras del periodo histórico (1985–2015) — MapBiomas Perú
 
@@ -1910,7 +2018,7 @@ sensor, una hipótesis):
 | MODIS Terra/Aqua | día y noche (22:30 / 01:30) | 1 km | 2000+ | serie interanual día/noche + amplitud |
 | VIIRS VNP21A1D/N | día y noche (~13:30 / 01:30) | 1 km | 2012+ | corroboración independiente de MODIS |
 | ECOSTRESS L2T_LSTE | noche (hora variable) | 70 m | 2018+ | estructura nocturna fina moderna (LP DAAC) |
-| ASTER AST_08 | noche (~22:30 fija) | 90 m | 2000+ | único térmico fino nocturno histórico (LP DAAC) |
+| ASTER AST_08 | noche (~22:30 hasta 2021; **deriva desde 2022**) | 90 m | 2011+ usable | único térmico fino nocturno histórico (LP DAAC) |
 
 ### 10.1. MODIS día/noche (serie interanual)
 
@@ -2055,13 +2163,52 @@ ciudades, MODIS y VIIRS son de 1 km y 750 m, y ECOSTRESS empieza en 2018. La
 afirmación se limita a ese conjunto y a la cobertura efectiva sobre estos AOI; no
 es una revisión exhaustiva de todo archivo térmico existente. **Periodo real
 disponible:** aunque AST_08 existe desde 2000, la búsqueda en LP DAAC para estos
-15 AOI devuelve adquisiciones nocturnas desde **2005**, y ese es el inicio del
-registro utilizable del proyecto (1 237 adquisiciones nocturnas en total). De 223
-noches descargadas
-sobre Iquitos solo ~16 son usables (nubosidad), pero su **órbita fija** hace que
-todas las noches muestreen la misma fase de enfriamiento → el compuesto es
-coherente y el contraste ciudad–bosque se ve **más nítido que en ECOSTRESS**
-pese a la menor resolución. **Máscara de nube obligatoria** (`--cloud-mode
+15 AOI devuelve adquisiciones nocturnas desde **2005**, pero ninguna de las de
+2005–2010 supera los controles de calidad: el registro nocturno **efectivamente
+utilizable empieza en 2011** (1 237 adquisiciones nocturnas descargadas en
+total). De 223 noches descargadas sobre Iquitos solo ~16 son usables (nubosidad).
+Dentro de la ventana de hora estable todas las noches muestrean la misma fase de
+enfriamiento → el compuesto es coherente y el contraste ciudad–bosque se ve
+**más nítido que en ECOSTRESS** pese a la menor resolución.
+
+**Deriva horaria de Terra: el producto se compone solo hasta 2021.** ASTER va a
+bordo de **Terra**, el mismo satélite cuya deriva declara §10.1 para MODIS, y le
+ocurre exactamente lo mismo: al agotarse el combustible dejó de mantenerse la
+órbita heliosíncrona y la hora de paso se mueve de forma monótona desde 2022.
+Medido sobre las adquisiciones del propio proyecto:
+
+| Año | ASTER día | ASTER noche | Landsat día (control) |
+|---|---:|---:|---:|
+| 2000–2021 (mediana) | 10.55 | 22.62 | 9.9–10.2 |
+| 2022 | 10.32 | 22.43 | 10.18 |
+| 2023 | 10.02 | 22.25 | 10.17 |
+| 2024 | 9.80 | 21.91 | 10.23 |
+| **2025** | **9.18** | **21.17** | 10.18 |
+
+Son **−82 min de día y −87 min de noche**, mientras Landsat permanece plano a lo
+largo de los 41 años. Componer 2022–2025 junto a los años anteriores promedia la
+noche de las 22:38 con la de las 21:17 — dos fases distintas del enfriamiento —,
+que es justo lo que prohíbe la primera regla de §10.5. Y no era un residuo: **el
+36 % de las adquisiciones nocturnas usables (45 de 124) procedía de esos cuatro
+años**, y en Iquitos el 56 % (9 de 16).
+
+Por eso el producto climatológico se compone **solo con los años de hora estable**
+(`config.TERRA_ANIOS_HORA_ESTABLE = (2000, 2021)`). Las 417 adquisiciones
+posteriores **no se borran**: entran al inventario con
+`motivo = deriva_horaria_terra`, de modo que la exclusión sea auditable, y el JSON
+del producto declara `anios_compuestos`, `n_excluidas_deriva_terra` y la hora
+local mediana de las noches usadas. Con `--years` se abre la ventana a mano.
+
+**Efecto de la corrección.** El nivel cambia poco en la mayoría de ciudades
+(±0.3 °C), pero **Nueva Cajamarca invierte el signo** (−0.22 → **+0.37 °C**):
+pasaba por ciudad sin isla nocturna y no lo era, el valor negativo lo producían
+noches medidas más de una hora antes. Pucallpa sube de +0.70 a +1.03 y Tarapoto
+de +0.67 a +0.84. En sentido contrario, la corrección deja sin base a tres
+ciudades cuyo producto se sostenía en parte sobre los años derivados:
+**Chachapoyas** se queda sin producto nocturno ASTER (su única noche usable era
+de un año derivado), **La Merced** conserva ráster pero sin SUHI por escena, y
+**Tingo María** queda con una sola noche. Es el resultado honesto: el registro
+fino nocturno de estas tres ciudades era más débil de lo que aparentaba. **Máscara de nube obligatoria** (`--cloud-mode
 fisico`, recomendado): AST_08 no viene libre de nubes y las nubes finas frías
 (~11 °C sobre bosque nocturno) contaminan la referencia e **inflan** el SUHI; el
 modo físico combina un piso de LST nocturna por bioma (≥18 °C en selva baja:
@@ -2072,7 +2219,7 @@ de noches positivas), consistente con ECOSTRESS y MODIS.
 
 ### 10.5. Reglas transversales de la fase nocturna
 
-- **Componer por hora coherente** (nunca mezclar atardecer con madrugada).
+- **Componer por hora coherente** (nunca mezclar atardecer con madrugada). Incluye la **deriva de la plataforma**, no solo la hora nominal: el producto de ASTER incumplía esta regla sin que se notara, porque su hora de paso se movió 87 min entre 2021 y 2025 (§10.4).
 - **Máscara de nube con criterio físico por bioma + QA**: en el térmico nocturno
   de paso esporádico las nubes frías inflan el SUHI vía la referencia de bosque.
 - **Cobertura urbana completa y normalización por noche** en sensores de paso
@@ -2251,7 +2398,7 @@ aunque se impriman con los mismos decimales. Recuento del proyecto
 | VIIRS | noche | 2012–2025 | 37 618 | corroboración independiente |
 | ECOSTRESS | noche | 2018–2025 | 1 247 (142 usables) | **compuesto climatológico**, no serie |
 | ECOSTRESS | día | 2018–2025 | 3 363 (650 usables) | inventario (§10.9) |
-| ASTER | noche | 2005–2025 | 1 237 (124 usables) | **compuesto climatológico**, no serie |
+| ASTER | noche | 2011–2021 compuesto (descargado 2005–2025) | 1 237 (124 usables, de ellas **45 excluidas por deriva**) | **compuesto climatológico**, no serie |
 | ASTER | día | 2000–2025 | 1 729 (310 usables) | inventario (§10.9) |
 
 Reglas que se derivan:
@@ -2482,7 +2629,7 @@ análisis no los vuelve a pedir.
 - **MODIS, VIIRS, ECOSTRESS y ASTER:** el proyecto no guarda inventario de escenas
   por fecha para estos sensores, solo los productos anuales ya compuestos, y sin
   las fechas individuales no se puede reconstruir su contexto meteorológico.
-  Además **la serie SUHI anual es exclusivamente Landsat** (§8.1), así que el
+  Además **la serie SUHI anual es exclusivamente Landsat** (§8.3), así que el
   diagnóstico se hace sobre el sensor que realmente produce el valor.
 
 ### 11.3. Extracción, agregación y contraste estadístico
@@ -2541,7 +2688,7 @@ igual que en el análisis ENSO de §11.1. Después:
 2. **CHIRPS a ~5.5 km** puede no capturar una tormenta convectiva local, muy
    frecuente en la Amazonía. Una escena puede figurar como seca y haber tenido
    lluvia a pocos km.
-3. **El compuesto es anual** (§8.1), una mediana de varias escenas y no una foto
+3. **El compuesto es anual** (§8.3), una mediana de varias escenas y no una foto
    única. La mediana amortigua el efecto de una escena mojada; el diagnóstico
    solo tiene sentido cuando *varias* escenas del año comparten condición.
 4. **Correlación no es causa.** El análisis identifica coincidencias compatibles
@@ -3333,31 +3480,42 @@ escenas una sola mueve 1.24 °C; con 12 o más, 0.81 °C.
 **El contraste que lo demuestra.** Si la variación fuera del fenómeno, un sensor
 con muchas más observaciones la vería igual de errática. MODIS pasa a diario y
 compone el mismo año con más de cien observaciones. Sobre las mismas ciudades y
-los mismos años (2000–2025):
+los mismos años, restringidos a la **ventana de hora de paso estable de MODIS**
+(2000–2021, §10.1: desde 2022 Terra se adelanta y Aqua se retrasa, y esa deriva
+entra en el ruido que aquí se mide):
 
 | | Landsat 30 m | MODIS 1 km |
 |---|---:|---:|
-| Observaciones por año (mediana) | 11 | **127** |
-| Ruido interanual, sd(Δ) | 1.121 °C | **0.414 °C** |
-| Ruido relativo al nivel medido | 0.186 | **0.126** |
-| Años de serie para detectar la tendencia | **42** | **22** |
+| Observaciones por año (mediana) | 10 | **126** |
+| Ruido interanual, sd(Δ) | 1.158 °C | **0.352 °C** |
+| Ruido relativo al nivel medido | 0.175 | **0.112** |
+| Años de serie para detectar la tendencia | **47** | **15** |
 
-**MODIS es menos ruidoso en las 15 ciudades, con un factor mediano de 2.55.**
-Como el ruido de un promedio decae con la raíz del número de observaciones,
-pasar de 11 a 127 predice un factor de 3.4; el 2.55 observado indica que hay un
-suelo de ruido que no se reduce muestreando —variabilidad real, error de
-recuperación de la LST, mezcla de píxeles— pero confirma que **la mayor parte de
-la variación interanual es muestreo**.
+**MODIS es menos ruidoso en las 15 ciudades, con un factor mediano de 3.29.**
+Como el ruido de un promedio decae con la raíz del número de observaciones, pasar
+de 10 a 126 predice un factor de **3.46**: el observado queda a un 5 % de la
+predicción teórica. La variación interanual es, casi en su totalidad, **muestreo**.
+
+**Corrección respecto de una versión anterior de esta sección.** Con la serie sin
+restringir, el factor observado era 2.55 frente a un 3.4 predicho, y esa distancia
+se atribuyó a un «suelo de ruido» irreducible —variabilidad real, error de
+recuperación de la LST, mezcla de píxeles—. Al excluir los años de hora derivada,
+el factor sube a 3.29 y la brecha casi desaparece: **ese suelo de ruido era, en
+buena parte, la propia deriva de la hora de paso**, no una propiedad física del
+fenómeno ni del sensor. Es un ejemplo de lo que §8.1 formula en general: el
+estimador es sensible a la hora, y no declararla convierte un artefacto de
+muestreo en una conclusión sobre la naturaleza del ruido.
 
 **Y aun así, un año concreto sigue sin ser interpretable.** El incremento anual
-de la tendencia es de ~0.022 °C, y el ruido de MODIS es de 0.414 °C: la tendencia
-de un año cabe **19 veces** dentro del ruido (con Landsat, 48 veces). Ninguna
-cifra realista de observaciones cierra esa brecha: haría falta reducir el ruido
-un orden de magnitud más, y el suelo de ruido lo impide.
+de la tendencia es de ~0.022 °C, y el ruido de MODIS es de 0.352 °C: la tendencia
+de un año cabe **16 veces** dentro del ruido (con Landsat, 53 veces). Ninguna
+cifra realista de observaciones cierra esa brecha: cerrarla exigiría un orden de
+magnitud más de observaciones por año, que ningún sensor térmico proporciona.
 
 **Lo que sí cambia, y es mucho:** con revisita diaria la tendencia se detecta en
-**la mitad de tiempo** —22 años en vez de 42—. Esa es la aportación real de un
-sensor de alta cadencia a este problema.
+**un tercio del tiempo** —15 años en vez de 47—. Esa es la aportación real de un
+sensor de alta cadencia a este problema, y la razón por la que el fin de misión de
+Terra y Aqua (§10.1) no es un detalle de archivo.
 
 **Conclusión operativa, que es la que gobierna cómo se lee todo este trabajo:**
 
@@ -3374,7 +3532,7 @@ sensor de alta cadencia a este problema.
 
 **Cuidado con el intercambio.** MODIS gana estabilidad y pierde resolución: a
 1 km el núcleo urbano de estas ciudades ocupa pocos píxeles y su SUHI mediano sale
-en 3.20 °C frente a los 5.80 °C de Landsat. No es un sustituto, es otro
+en 3.16 °C frente a los 5.68 °C de Landsat (§8.2, regla 4). No es un sustituto, es otro
 compromiso, y por eso las dos series se reportan por separado y no se mezclan.
 
 Implementado en `build_ruido_landsat_modis.py`. Salidas:
@@ -3574,7 +3732,7 @@ Google Drive ni `Export.image.toDrive`.
 ## 14. Consideraciones amazónicas adicionales
 
 - **Nubosidad:** cobertura nubosa típica de 60–85 % del tiempo; es común obtener
-  solo 5–10 escenas Landsat útiles por año y ciudad. El compuesto anual (§8.1) y
+  solo 5–10 escenas Landsat útiles por año y ciudad. El compuesto anual (§8.3) y
   el control por cobertura válida (§7) son la respuesta metodológica.
 - **Paisajes ribereños:** los grandes ríos y cochas actúan como sumideros
   térmicos; antes del cálculo SUHI se excluyen cauces, cochas y una franja

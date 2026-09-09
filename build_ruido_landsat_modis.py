@@ -129,12 +129,18 @@ def main():
     filas = []
     for c in TODAS:
         L, M = serie_landsat(c), serie_modis(c)
-        comunes = sorted(set(L) & set(M))
+        # Solo el tramo de HORA DE PASO ESTABLE de MODIS (§10.1): desde 2022 Terra
+        # se adelanta y Aqua se retrasa, y esa deriva entra tanto en la pendiente
+        # como en el ruido interanual que aqui se compara. Landsat se restringe a
+        # los mismos años para que la comparacion siga siendo pareada.
+        y1 = config.MODIS_ANIOS_HORA_ESTABLE[1]
+        comunes = sorted(y for y in (set(L) & set(M)) if y <= y1)
         if len(comunes) < 10:
             print(f"  [{c}] solo {len(comunes)} años comunes -> omitido")
             continue
         f = {"ciudad": c, "n_anios_comunes": len(comunes),
-             "periodo": f"{comunes[0]}-{comunes[-1]}"}
+             "periodo": f"{comunes[0]}-{comunes[-1]}",
+             "anios_hora_estable_modis": f"{config.MODIS_ANIOS_HORA_ESTABLE[0]}-{y1}"}
         for etq, d in (("landsat", L), ("modis", M)):
             sd, npares = ruido(d, comunes)
             vals = [d[y][0] for y in comunes]

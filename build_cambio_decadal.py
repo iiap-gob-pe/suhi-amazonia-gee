@@ -63,6 +63,11 @@ MIN_ANIOS = 4          # anos con dato para que una decada cuente
 
 ANIO_0, ANIO_1 = 1985, 2025      # cobertura Landsat
 ANIO_0_MODIS = 2000              # MODIS empieza en 2000
+# ...y su barrido termina donde acaba la HORA DE PASO ESTABLE (§10.1): desde 2022
+# Terra se adelanta y Aqua se retrasa, y esa deriva entra en el ruido interanual
+# que aqui se compara con el de Landsat. Sin esto, el mismo estadistico saldria
+# distinto aqui y en build_ruido_landsat_modis.py, que si la aplica.
+ANIO_1_MODIS = config.MODIS_ANIOS_HORA_ESTABLE[1]
 BLOQUES = (2, 3, 4, 5, 7, 10, 13, 20)
 
 # variable -> etiqueta y signo que predice la fisica sobre el SUHI
@@ -341,7 +346,7 @@ def main():
     bar = barrido({c: serie_landsat(c, crudo[c]) for c in TODAS},
                   ANIO_0, ANIO_1, "Landsat 30 m")
     bar += barrido({c: serie_modis(c) for c in TODAS},
-                   ANIO_0_MODIS, ANIO_1, "MODIS 1 km")
+                   ANIO_0_MODIS, ANIO_1_MODIS, "MODIS 1 km")
     print("\n=== Tamaño de bloque: ¿se distingue el cambio del ruido? ===")
     print(f"  {'sensor':14}{'bloque':>8}{'pares':>7}{'señal':>8}{'ruido':>8}"
           f"{'señal/ruido':>13}")

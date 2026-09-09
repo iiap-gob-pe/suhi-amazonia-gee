@@ -1,10 +1,18 @@
-"""PRODUCTO NOCTURNO FINO HISTÓRICO (2000–2025) desde ASTER AST_08 (90 m).
+"""PRODUCTO NOCTURNO FINO HISTÓRICO desde ASTER AST_08 (90 m).
 
-Compone las noches ASTER (paso ~22:30 local, Terra) en una LST nocturna fina
-climatológica y mide el SUHI nocturno histórico. Mismo esquema robusto que el
-producto ECOSTRESS (anomalía por escena + cobertura urbana completa + filtro de
-mediana), adaptado al formato SKT (DN×0.1 K). Es el único registro térmico fino
-nocturno que llega a 2000 (ECOSTRESS solo 2018+).
+Compone las noches ASTER en una LST nocturna fina climatológica y mide el SUHI
+nocturno histórico. Mismo esquema robusto que el producto ECOSTRESS (anomalía por
+escena + cobertura urbana completa + filtro de mediana), adaptado al formato SKT
+(DN×0.1 K). Es el único registro térmico fino nocturno anterior a 2018 (ECOSTRESS
+solo 2018+).
+
+VENTANA DE COMPOSICIÓN: solo los años de HORA DE PASO ESTABLE
+(`config.TERRA_ANIOS_HORA_ESTABLE`, 2000–2021). Terra agotó su combustible y su
+hora de paso deriva desde 2022: la noche ASTER pasa de las 22:38 a las 21:17 en
+2025. Componer esos años junto a los anteriores mezcla dos fases distintas del
+enfriamiento nocturno, que es lo que prohíbe la primera regla de §10.5. Las
+adquisiciones derivadas SÍ se inventarían, con `motivo = deriva_horaria_terra`,
+para que la exclusión sea auditable; con `--years` se abre la ventana a mano.
 
 Genera en <ciudad>/lst_fina/:
   ASTER_night_product_90m.tif, ASTER_night_coverage.tif, ASTER_night_product.json
@@ -65,7 +73,13 @@ def main():
                     help="rango de mediana de escena (C). Por defecto se ajusta por "
                          "la altitud de la ciudad (tierra baja: 18-28)")
     ap.add_argument("--min-scenes", type=int, default=2)
+    ap.add_argument("--min-noches", type=int, default=None,
+                    help="noches usables minimas para publicar el compuesto "
+                         "(defecto: config.MIN_NOCHES_CLIMATOLOGIA)")
     ap.add_argument("--min-urban-cov", type=float, default=0.60)
+    ap.add_argument("--years", type=int, nargs=2, default=None,
+                    help="ventana de años a componer (defecto: los de hora de "
+                         "paso estable de Terra, config.TERRA_ANIOS_HORA_ESTABLE)")
     ap.add_argument("--year", type=int, default=None,
                     help="restringe a un año (p.ej. 2020) para comparar con los demás productos")
     ap.add_argument("--cloud-mode", choices=["fisico", "qa0"], default="fisico",
@@ -95,6 +109,14 @@ def main():
           f"{args.scene_med_range[0]:.1f}-{args.scene_med_range[1]:.1f} C, "
           f"filtro lectura >{lo_fisico:.1f} C", flush=True)
 
+    y0, y1 = args.years or config.TERRA_ANIOS_HORA_ESTABLE
+    if args.year:      # un año concreto, pedido a proposito: manda el usuario
+        y0 = y1 = args.year
+    derivada = (y1 > config.TERRA_ANIOS_HORA_ESTABLE[1])
+    print(f"[{args.city}] años compuestos {y0}-{y1}"
+          + ("  OJO: incluye años de hora derivada de Terra" if derivada else
+             "  (hora de paso estable; la deriva de Terra 2022+ queda fuera)"))
+
     cdir = config.city_output_dir(args.city)
     outdir = os.path.join(cdir, "lst_fina")
     asterdir = os.path.join(cdir, "aster")
@@ -114,11 +136,17 @@ def main():
 
     # agrupar por adquisicion, mosaicar tiles de esa noche
     by = {}
+    fuera = {}      # adquisiciones descartadas por la deriva horaria de Terra
     for lf in glob.glob(os.path.join(asterdir, "*_SKT.tif")):
         acq, lh = _acq(os.path.basename(lf))
         if not in_win(lh):
             continue
-        if args.year and not acq.startswith(str(args.year)):
+        if not (y0 <= int(acq[:4]) <= y1):
+            # se registra sin abrir el raster: la exclusion es por metadato
+            fuera[acq] = {"fecha": f"{acq[0:4]}-{acq[4:6]}-{acq[6:8]}",
+                          "hora_utc": f"{acq[9:11]}:{acq[11:13]}:{acq[13:15]}",
+                          "hora_local": lh, "px_claros": 0, "frac_clara_aoi": 0.0,
+                          "estado": "excluida", "motivo": "deriva_horaria_terra"}
             continue
         with rasterio.open(lf) as d:
             raw = d.read(1).astype("float64"); nod = d.nodata; sc, st = d.crs, d.transform
@@ -179,6 +207,12 @@ def main():
             rec.update(estado="parcial", motivo="cobertura_urbana_insuficiente")
         inv.append(rec)
 
+    inv.extend(fuera.values())
+    inv.sort(key=lambda r: r["fecha"])
+    if fuera:
+        print(f"fuera de la ventana de hora estable ({y1 + 1}+): "
+              f"{len(fuera)} adquisiciones descartadas por deriva de Terra")
+
     per_scene = [(r["fecha"], r["hora_local"], r.get("mediana_C"), r.get("suhi_C"),
                   r.get("cob_urbana", 0), r.get("urb_px", 0)) for r in inv
                  if r["estado"] in ("usada", "parcial")]
@@ -205,8 +239,25 @@ def main():
         wr.writeheader(); wr.writerows(inv)
     print(f"inventario -> {inv_fp}")
 
+    min_noches = (args.min_noches if args.min_noches is not None
+                  else config.MIN_NOCHES_CLIMATOLOGIA)
+    if 0 < len(anoms) < min_noches:
+        # una o dos noches no son una climatologia: 10.10 regla 2. Se declara
+        # ausente con motivo, en vez de publicar una mediana que ningun raster
+        # sostiene (el compuesto exige --min-scenes noches por pixel).
+        print(f"solo {len(anoms)} noche(s) usable(s) < minimo {min_noches} "
+              f"-> no se publica compuesto climatologico")
+        anoms, suhis_full = [], []
+
+    horas_usadas = [r["hora_local"] for r in inv if r["estado"] == "usada"]
     report = {"city": args.city, "n_scenes_window": len(by),
-              "n_full_coverage": len(anoms)}
+              "n_full_coverage": len(anoms),
+              "anios_compuestos": [y0, y1],
+              "hora_estable_terra": list(config.TERRA_ANIOS_HORA_ESTABLE),
+              "n_excluidas_deriva_terra": len(fuera),
+              "hora_local_mediana_usadas": (
+                  float(np.median(horas_usadas)) if horas_usadas else None),
+              "hora_derivada": bool(derivada)}
     if suhis_full:
         report["suhi_night_C"] = round(float(np.mean(suhis_full)), 2)
         report["suhi_night_median_C"] = round(float(np.median(suhis_full)), 2)
@@ -214,10 +265,14 @@ def main():
         print(f"\n>>> SUHI NOCTURNO ASTER (cobertura completa, {len(suhis_full)} noches): "
               f"media {np.mean(suhis_full):+.2f} C  mediana {np.median(suhis_full):+.2f} C "
               f"({report['suhi_night_pos_pct']:.0f}% positivas)")
+    report["min_noches"] = min_noches
     if not anoms:   # ciudad hipernubosa (p.ej. chachapoyas): 0 noches de cobertura completa
+        n_us = len([r for r in inv if r["estado"] == "usada"])
         report["suhi_night_C"] = None
-        report["motivo"] = "sin noches de cobertura completa (nubosidad)"
-        print("sin noches de cobertura completa en la ventana -> no hay producto ASTER")
+        report["motivo"] = (
+            f"noches usables ({n_us}) por debajo del minimo ({min_noches})"
+            if n_us else "sin noches de cobertura completa (nubosidad)")
+        print(f"no hay producto ASTER publicable: {report['motivo']}")
 
     min_sc = 1 if args.year else args.min_scenes   # 1 solo año -> pocas noches
     if anoms:

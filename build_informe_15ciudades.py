@@ -924,24 +924,27 @@ mediana, cuando la variación completa de un año al siguiente es **1.41 °C**. 
 y Pucallpa, una escena mueve más que toda la variación anual.
 
 El contraste que lo demuestra es MODIS, que pasa a diario y compone el mismo año
-con más de cien observaciones en vez de once. Si la variación fuera del fenómeno,
-MODIS la vería igual de errática:
+con más de cien observaciones en vez de diez. Si la variación fuera del fenómeno,
+MODIS la vería igual de errática. La comparación se hace sobre los años de **hora
+de paso estable** de MODIS (2000–2021): desde 2022, Terra y Aqua derivan y esa
+deriva contaminaría el ruido que aquí se mide.
 
 | | Landsat 30 m | MODIS 1 km |
 |---|---:|---:|
-| Observaciones por año | 11 | **127** |
-| Ruido interanual | 1.121 °C | **0.414 °C** |
-| Ruido relativo al nivel medido | 0.186 | **0.126** |
-| Años de serie para detectar la tendencia | **42** | **22** |
+| Observaciones por año | 10 | **126** |
+| Ruido interanual | 1.158 °C | **0.352 °C** |
+| Ruido relativo al nivel medido | 0.175 | **0.112** |
+| Años de serie para detectar la tendencia | **47** | **15** |
 
-**MODIS es menos ruidoso en las 15 ciudades, con un factor mediano de 2.55.** Eso
-confirma que la mayor parte de la variación interanual es muestreo y no señal.
+**MODIS es menos ruidoso en las 15 ciudades, con un factor mediano de 3.29**,
+cuando la teoría del muestreo predice 3.46 al pasar de 10 a 126 observaciones. La
+coincidencia es casi exacta: la variación interanual es **muestreo**, no señal.
 
 **Pero un año concreto sigue sin ser interpretable, ni siquiera con MODIS.** El
-incremento anual de la tendencia es de ~0.022 °C y el ruido de MODIS de 0.414 °C:
-la señal de un año cabe **19 veces** dentro del ruido (con Landsat, 48 veces).
-Lo que sí se gana con revisita diaria es **detectar la tendencia en la mitad de
-tiempo**: 22 años en vez de 42.
+incremento anual de la tendencia es de ~0.022 °C y el ruido de MODIS de 0.352 °C:
+la señal de un año cabe **16 veces** dentro del ruido (con Landsat, 53 veces).
+Lo que sí se gana con revisita diaria es **detectar la tendencia en un tercio del
+tiempo**: 15 años en vez de 47.
 
 **Cómo leer esta serie, entonces:**
 

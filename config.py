@@ -334,6 +334,40 @@ def night_scene_med_range(elev_m, base=None):
     return (max(NIGHT_LST_FLOOR_MIN_C, lo - d), hi - d)
 
 
+# --- DERIVA HORARIA DE TERRA (MODIS Terra y ASTER) ------------------------
+# Terra dejo de mantener su orbita heliosincrona al agotarse el combustible y su
+# hora de paso deriva de forma monotona desde 2022. Medido sobre las propias
+# adquisiciones del proyecto (adquisiciones_multisensor.csv):
+#
+#   ASTER dia   10.55 h (mediana 2000-2021) -> 10.32 (2022) -> 9.18 (2025)
+#   ASTER noche 22.62 h (mediana 2006-2021) -> 22.43 (2022) -> 21.17 (2025)
+#
+# Es la misma deriva que 10.1 ya declaro para MODIS Terra, y afecta igual a
+# ASTER porque va a bordo del MISMO satelite. Un compuesto climatologico que
+# mezcle 22:38 con 21:17 promedia dos fases distintas del enfriamiento nocturno,
+# que es justo lo que prohibe la primera regla de 10.5. Por eso el producto
+# nocturno de ASTER se compone SOLO con los anos de hora estable; las
+# adquisiciones posteriores se inventarian y se declaran, pero no entran.
+#
+# Landsat NO esta afectado: su hora es plana (9.9-10.2 h) en los 41 anos.
+TERRA_ANIOS_HORA_ESTABLE = (2000, 2021)
+
+# La misma deriva afecta a MODIS, en las dos plataformas y en sentidos opuestos
+# (Terra se adelanta, Aqua se retrasa; 10.1). Las TENDENCIAS de MODIS se ajustan
+# solo sobre este tramo: una hora de diferencia sobre la curva de calentamiento
+# diurno cambia el contraste urbano-bosque, asi que una pendiente ajustada sobre
+# 2000-2025 mezclaria señal urbana con desplazamiento del muestreo horario. Los
+# años posteriores se dibujan marcados, pero no entran en el ajuste.
+MODIS_ANIOS_HORA_ESTABLE = (2000, 2021)
+
+# Minimo de noches usables para publicar un compuesto climatologico fino
+# (ECOSTRESS/ASTER). 10.10 regla 2 ya prohibe presentar como climatologia un
+# producto con pocas escenas validas; esto le pone numero. Por debajo, el
+# producto se declara ausente con motivo, en vez de publicar una mediana de una
+# o dos noches que ningun raster sostiene.
+MIN_NOCHES_CLIMATOLOGIA = 3
+
+
 # --- CRIBADO POR ESCENA de la LST DIURNA (Landsat) ------------------------
 # Misma logica ya validada de noche en ECOSTRESS/ASTER: una escena velada por
 # nube fina pasa el QA por pixel y contamina el compuesto entero, asi que se

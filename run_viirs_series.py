@@ -25,7 +25,11 @@ import os
 import ee
 
 import config
+import numpy as np
+import rasterio
+
 from suhi_gee import gee_common as G
+from suhi_gee import rejilla as RJ
 from suhi_gee import dynamicworld as DW
 from suhi_gee import viirs as V
 
@@ -41,15 +45,24 @@ def _num(v):
 def _median(img, mask, region, scale=config.SCALE_MODIS):
     v = img.updateMask(mask).reduceRegion(
         ee.Reducer.median(), region, scale, maxPixels=int(1e12),
-        bestEffort=True, tileScale=4).values().get(0)
+        bestEffort=True, tileScale=16).values().get(0)
     return ee.Number(v)
 
 
 def _count(img, mask, region, scale=config.SCALE_MODIS):
     v = img.updateMask(mask).reduceRegion(
         ee.Reducer.count(), region, scale, maxPixels=int(1e12),
-        bestEffort=True, tileScale=4).values().get(0)
+        bestEffort=True, tileScale=16).values().get(0)
     return ee.Number(v)
+
+
+def _lee(fp, banda=1):
+    """Banda de un GeoTIFF descargado, con nodata a NaN."""
+    with rasterio.open(fp) as d:
+        a = d.read(banda).astype("float64")
+        if d.nodata is not None:
+            a[a == d.nodata] = np.nan
+    return a
 
 
 def main():
@@ -80,16 +93,24 @@ def main():
     outdir = os.path.join(config.city_output_dir(args.city), "lst_fina")
     os.makedirs(outdir, exist_ok=True)
     probe = V.annual_day(aoi, 2020)
-    cnt = ee.Dictionary({"urb": _count(probe, um, region),
-                         "bos": _count(probe, br, region)}).getInfo()
-    n_urb, n_bos = int(cnt["urb"] or 0), int(cnt["bos"] or 0)
+    # FRACCION DE AREA, no presencia (10.1), calculada EN LOCAL: ver la nota
+    # larga en suhi_gee/rejilla.py y en el script de MODIS.
+    cdir = config.city_output_dir(args.city)
+    vdir = os.path.join(cdir, "viirs_1km")
+    os.makedirs(vdir, exist_ok=True)
+    fp_probe = os.path.join(vdir, "annual_day_2020.tif")
+    if not os.path.exists(fp_probe):
+        G.download_image(probe, region, config.SCALE_MODIS, fp_probe)
+    tr, crs, w, h = RJ.grid_de_raster(fp_probe)
+    um_a, bm_a, n_urb, n_bos = RJ.mascaras_1km(cdir, tr, crs, w, h)
     debil = [k for k, n in (("urbano", n_urb), ("bosque_ref", n_bos))
              if 0 < n < config.MIN_PX_1KM]
     print(f"soporte a 1 km: urbano={n_urb} px, bosque_ref={n_bos} px"
           + (f"  [DEBIL: {', '.join(debil)}]" if debil else ""))
+    # 10.1: solo cero celdas es 'no resoluble'; 1-9 se reporta como debil.
     if n_urb == 0 or n_bos == 0:
         falta = "urbano" if n_urb == 0 else "bosque_ref"
-        nota = (f"{args.city}: la mascara '{falta}' no tiene NINGUN pixel en la grilla "
+        nota = (f"{args.city}: la mascara '{falta}' no tiene NINGUNA celda cubierta al {100 * config.FRAC_1KM_BOSQUE:.0f}% (urbano={n_urb}, bosque_ref={n_bos}) en la grilla "
                 f"de 1 km -> VIIRS no resuelve esta ciudad; usar los sensores finos.")
         print(f"NO RESOLUBLE A 1 km. {nota}")
         with open(os.path.join(outdir, "viirs_suhi_series.json"), "w",
@@ -104,13 +125,13 @@ def main():
         try:
             row = {"year": year}
             for phase, fn in [("day", V.annual_day), ("night", V.annual_night)]:
-                img = fn(aoi, year)
-                u = _median(img, um, region)
-                b = _median(img, br, region)
-                out = ee.Dictionary({"u": u, "b": b, "suhi": u.subtract(b)}).getInfo()
-                for k, dst in [("suhi", f"suhi_{phase}"), ("u", f"urb_{phase}"),
-                               ("b", f"bos_{phase}")]:
-                    row[dst] = round(out[k], 2) if out[k] is not None else None
+                fp = os.path.join(vdir, f"annual_{phase}_{year}.tif")
+                if not os.path.exists(fp):
+                    G.download_image(fn(aoi, year), region, config.SCALE_MODIS, fp)
+                suhi, u, b = RJ.suhi_local(_lee(fp), um_a, bm_a)
+                for v, dst in ((suhi, f"suhi_{phase}"), (u, f"urb_{phase}"),
+                               (b, f"bos_{phase}")):
+                    row[dst] = round(v, 2) if v is not None else None
             rows.append(row)
             print(f"  {year}: SUHI dia={row.get('suhi_day')} noche={row.get('suhi_night')}")
         except Exception as e:

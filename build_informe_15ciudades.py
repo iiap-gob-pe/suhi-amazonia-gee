@@ -194,6 +194,36 @@ def tabla_panel(z):
     return "\n".join(out)
 
 
+def tabla_sentinel3(z):
+    """SUHI de Sentinel-3 por ciudad, con su n y su error tipico.
+
+    Se imprime el ERROR TIPICO y no solo el valor: con ~1000 pasadas por ciudad
+    la cifra es de una precision que ningun otro sensor nocturno alcanza aqui, y
+    sin el numero al lado esa diferencia de estatuto no se ve.
+    """
+    filas = []
+    for c, r in z["dn"].items():
+        n_, d_ = _num(r.get("noche_s3_1km")), _num(r.get("dia_s3_1km"))
+        if n_ is None and d_ is None:
+            filas.append((c, None, None, None, None, None, None))
+            continue
+        filas.append((c, n_, _num(r.get("noche_s3_1km_n")),
+                      _num(r.get("noche_s3_1km_se")), d_,
+                      _num(r.get("dia_s3_1km_n")), _num(r.get("dia_s3_1km_se"))))
+    filas.sort(key=lambda f: -(f[1] if f[1] is not None else -9))
+    out = ["| Ciudad | SUHI noche | n | error típico | SUHI día | n | "
+           "error típico |",
+           "|---|---:|---:|---:|---:|---:|---:|"]
+    for c, sn, nn, en, sd, nd, ed in filas:
+        if sn is None and sd is None:
+            out.append(f"| {NOM.get(c, c)} | *no resoluble a 1 km* | | | | | |")
+            continue
+        out.append(
+            f"| {NOM.get(c, c)} | {sn:+.2f} °C | {nn:.0f} | {en:.3f} | "
+            f"{sd:+.2f} °C | {nd:.0f} | {ed:.3f} |")
+    return "\n".join(out)
+
+
 # ------------------------------------------------------------------- informe
 _N_FIG = [0]
 
@@ -233,7 +263,7 @@ def escribe_md(z):
 
 **Informe de resultados — serie 1985–2025, procesamiento íntegro en Google Earth Engine**
 
-Fecha: {hoy} · 15 ciudades · Landsat 5/7/8/9, MODIS, VIIRS, ECOSTRESS y ASTER
+Fecha: {hoy} · 15 ciudades · Landsat 5/7/8/9, MODIS, VIIRS, ECOSTRESS, ASTER y Sentinel-3 SLSTR
 
 ---
 
@@ -376,6 +406,7 @@ catálogo y se descargan de LP DAAC.
 | WorldPop | `WorldPop/GP/100m/pop` | 100 m | 2000–2020 | WorldPop, doi:10.5258/SOTON/WP00645 |
 | ECOSTRESS L2 LSTE | LP DAAC `ECO_L2T_LSTE` | 70 m | 2018– | NASA JPL |
 | ASTER L2 Surface Kinetic Temperature | LP DAAC `AST_08` | 90 m | 2000– | NASA/METI |
+| Sentinel-3 SLSTR L2 LST | openEO/CDSE `SENTINEL3_SLSTR_L2_LST` | 1 km | 2016– | ESA / Copernicus |
 | Índice ONI (fases ENSO) | NOAA CPC | mensual | 1950– | NOAA Climate Prediction Center |
 
 ### 2.3 Cómo se elige el área de estudio (AOI)
@@ -932,19 +963,19 @@ deriva contaminaría el ruido que aquí se mide.
 | | Landsat 30 m | MODIS 1 km |
 |---|---:|---:|
 | Observaciones por año | 10 | **126** |
-| Ruido interanual | 1.158 °C | **0.352 °C** |
-| Ruido relativo al nivel medido | 0.175 | **0.112** |
-| Años de serie para detectar la tendencia | **47** | **15** |
+| Ruido interanual | 1.158 °C | **0.320 °C** |
+| Ruido relativo al nivel medido | 0.175 | **0.144** |
+| Años de serie para detectar la tendencia | **47** | **18** |
 
-**MODIS es menos ruidoso en las 15 ciudades, con un factor mediano de 3.29**,
+**MODIS es menos ruidoso en las 15 ciudades, con un factor mediano de 3.62**,
 cuando la teoría del muestreo predice 3.46 al pasar de 10 a 126 observaciones. La
 coincidencia es casi exacta: la variación interanual es **muestreo**, no señal.
 
 **Pero un año concreto sigue sin ser interpretable, ni siquiera con MODIS.** El
-incremento anual de la tendencia es de ~0.022 °C y el ruido de MODIS de 0.352 °C:
-la señal de un año cabe **16 veces** dentro del ruido (con Landsat, 53 veces).
+incremento anual de la tendencia es de ~0.022 °C y el ruido de MODIS de 0.320 °C:
+la señal de un año cabe **15 veces** dentro del ruido (con Landsat, 53 veces).
 Lo que sí se gana con revisita diaria es **detectar la tendencia en un tercio del
-tiempo**: 15 años en vez de 47.
+tiempo**: 18 años en vez de 47.
 
 **Cómo leer esta serie, entonces:**
 
@@ -1107,6 +1138,46 @@ oportunista, sin revisita regular.
 
 ---
 
+## 4.9 Sentinel-3 SLSTR: la serie paralela que cubre lo que Terra se lleva
+
+**Por qué entra.** Terra se apaga, y con él se van **dos** sensores de este
+protocolo: MODIS Terra y ASTER. Desaparecen así la única LST fina nocturna (90 m)
+y la ventana de 1 km de la mañana. Sentinel-3 SLSTR ocupa esas dos ventanas
+—nodo descendente ~10:00 y ascendente ~22:00 hora solar local— y su continuidad
+está asegurada: Sentinel-3C se lanza en octubre de 2026 y Sentinel-3D en 2029.
+
+**Es una serie PARALELA, no un sustituto fusionado.** No se mezcla con MODIS ni
+con ASTER: son sensores distintos con resoluciones distintas, y este protocolo no
+fusiona series. Se publica junto a las demás para poder contrastarlas.
+
+**Lo que aporta, en una cifra.** ASTER daba **7 noches usables en once años** sobre
+Iquitos. Sentinel-3 da **969 pasadas nocturnas usables** en diez, y el error típico
+del SUHI nocturno baja de ~0.15 °C a **0.02 °C**. Es un cambio de régimen, no una
+mejora incremental.
+""")
+    A(tabla_sentinel3(z))
+    A("""
+**Acceso y método.** Vía openEO sobre el Copernicus Data Space Ecosystem, que
+**recorta en servidor** igual que Earth Engine: a disco bajan los AOI, no los
+gránulos de swath completo. La fase se separa por **ángulo cenital solar**
+(>90° = noche), más robusto que el metadato de dirección de órbita; la nube se
+enmascara combinando el bit de nube de `confidence_in` con el piso físico de LST
+nocturna por bioma, el mismo criterio que funciona en ASTER.
+
+**Dónde no llega.** A 1 km, tres ciudades no tienen referencia natural en
+absoluto: Chachapoyas, La Merced y Satipo, con **cero** celdas de bosque cubiertas
+al 50 %. En ellas el SUHI se toma de los sensores finos, como ya ocurría con MODIS
+y VIIRS. Tarapoto y Tocache sí se reportan, pero con **soporte débil** declarado:
+la mediana se calcula sobre pocas celdas y así queda marcado.
+
+**Cómo leer su valor diurno.** Sentinel-3 pasa de día a las ~09 h, antes que MODIS
+(~13 h). A **la misma resolución de 1 km**, esa diferencia de hora mueve el SUHI
+diurno de forma apreciable y **no constante entre ciudades**: en Iquitos y Pucallpa
+MODIS da ~1.6 °C más, pero en Puerto Maldonado, Tocache y Yurimaguas da menos. No
+es un desfase corregible con una constante.
+
+---
+
 ## 5. Limitaciones
 
 - **Dos ciudades de valle seco** (Jaén, Bagua Grande) tienen una referencia
@@ -1121,6 +1192,11 @@ oportunista, sin revisita regular.
 - **Índices no calculables** con datos abiertos para estas ciudades y declarados
   como tales: HVI por manzana (exige censo INEI de manzana), regla 3-30-300 y
   ODS 11.7.1 (exigen inventario de espacio público).
+- **Tres ciudades no son resolubles a 1 km** (Chachapoyas, La Merced, Satipo):
+  ninguna tiene una sola celda de 1 km cubierta mayoritariamente por bosque, así
+  que MODIS, VIIRS y Sentinel-3 no producen valor para ellas y su SUHI se toma de
+  los sensores finos. **Tarapoto y Tocache** se reportan con **soporte débil**
+  —pocas celdas bajo la mediana— y así aparecen marcadas.
 - **La LST no es la temperatura del aire** ni un índice de estrés térmico. Todo lo
   que aquí se mide es temperatura radiativa de superficie.
 

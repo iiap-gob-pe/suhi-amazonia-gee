@@ -407,6 +407,20 @@ def scene_lst_med_min(elev_m):
 # (o la ciudad como no resoluble si es 0) en vez de reportarse como si tal cosa.
 MIN_PX_1KM = 10
 
+# FRACCION DE AREA minima de una celda del sensor grueso (1 km) cubierta por cada
+# mascara para que la celda cuente. Es el criterio que 10.1 declara; hasta la
+# revision de 2026-09-17 el codigo de MODIS/VIIRS hacia PRESENCIA (la celda toca
+# la mascara), que en ciudades de referencia fragmentada mete en el "bosque" de
+# 1 km celdas mayoritariamente no forestales.
+#
+# El umbral de bosque es 0.50 y no 0.80: con 0.80, siete de las quince ciudades
+# se quedan sin NINGUNA celda de referencia (Tarapoto 51 celdas urbanas y cero de
+# bosque), porque en selva alta y valle seco la referencia esta fragmentada. Es
+# una relajacion deliberada y declarada; el valor de 1 km es estimador grueso y
+# el fino manda donde exista (8.2 regla 4).
+FRAC_1KM_URBANO = 0.50
+FRAC_1KM_BOSQUE = 0.50
+
 
 def city_elev_m(city):
     """Elevacion mediana del AOI (m) leida del reporte de calidad ya generado.

@@ -338,3 +338,33 @@ def region_stats(image: ee.Image, region: ee.Geometry, scale: float,
         bestEffort=True,
         tileScale=tile_scale,
     ).getInfo()
+
+
+def mask_fraccion_sensor(mask, escala_sensor, frac, escala_fina=30):
+    """Mascara fina -> mascara en la rejilla del sensor por FRACCION DE AREA.
+
+    Una mascara de 10-30 m no se puede llevar a 1 km con `updateMask`: eso deja
+    valida cualquier celda que TOQUE la mascara, y en una ciudad de referencia
+    fragmentada acaba promediando dosel con matorral, cultivo o suelo. Aqui se
+    calcula la fraccion de area realmente cubierta y se exige un minimo.
+
+    OJO con la proyeccion: NO sirve `probe.projection()` de un compuesto MODIS o
+    VIIRS. Un compuesto sale de reducir una coleccion y llega SIN proyeccion
+    fija, asi que `projection()` devuelve el defecto EPSG:4326 a 1 GRADO
+    (~111 km). Agregar de 30 m a 111 km pide millones de pixeles por celda y
+    reduceResolution falla. Por eso aqui se construyen las dos proyecciones a
+    partir de la escala en metros: 30 m -> 1 km son ~33x33 pixeles por celda.
+
+    mask           imagen binaria (1 = dentro)
+    escala_sensor  escala del sensor grueso en metros (config.SCALE_MODIS)
+    frac           fraccion minima [0-1], config.FRAC_1KM_URBANO / _BOSQUE
+    """
+    base = ee.Projection("EPSG:4326")
+    fina = base.atScale(escala_fina)
+    gruesa = base.atScale(escala_sensor)
+    # setDefaultProjection y no reproject: las mascaras salen de reducciones de
+    # colecciones y pueden llegar sin proyeccion fija, y reduceResolution la exige.
+    m = mask.unmask(0).float().setDefaultProjection(fina)
+    cubierto = (m.reduceResolution(ee.Reducer.mean(), maxPixels=65535)
+                 .reproject(gruesa))
+    return cubierto.gte(frac)

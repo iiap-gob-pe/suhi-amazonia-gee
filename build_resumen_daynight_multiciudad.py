@@ -140,6 +140,18 @@ def main():
         row["noche_aster90m"] = ast.get("suhi_night_median_C")
         row["n_noches_aster"] = ast.get("n_full_coverage")
 
+        # --- SENTINEL-3 SLSTR (serie PARALELA, 1 km, V1 ~09-10 h / V3 ~21-22 h)
+        # No se fusiona con ninguna otra: sensor distinto, resolucion distinta
+        # (8.2 regla 4). Se reporta junto a las demas para poder contrastarlas.
+        s3 = _read_json(os.path.join(config.city_output_dir(city), "sentinel3",
+                                     "S3_SLSTR_product.json")) or {}
+        for fase, pref in (("noche", "noche_s3_1km"), ("dia", "dia_s3_1km")):
+            b = s3.get(fase) or {}
+            row[pref] = b.get("suhi_C")
+            row[f"{pref}_n"] = b.get("n_usables")
+            row[f"{pref}_se"] = b.get("error_tipico_C")
+            row[f"{pref}_hora"] = b.get("hora_local_mediana")
+
         # --- PAR HOMOGÉNEO día/noche (mismo numerador `impermeable_max`) -----
         row["dia_fino_expfija"] = _expfija(city, tags_prefijo="dia_E7_")
         row["noche_eco_expfija"] = _expfija(city, tag="noche_ECOSTRESS")
@@ -208,7 +220,10 @@ def main():
             "noche_modis1km", "noche_viirs1km", "noche_ecostress70m", "noche_aster90m",
             "dia_fino_expfija", "noche_eco_expfija", "noche_aster_expfija",
             "noche_expfija_mediana", "ratio_noche_dia_expfija",
-            "n_noches_eco", "n_noches_aster", "px1km_urb", "px1km_bos", "banderas"]
+            "n_noches_eco", "n_noches_aster", "px1km_urb", "px1km_bos",
+            "dia_s3_1km", "dia_s3_1km_n", "dia_s3_1km_se", "dia_s3_1km_hora",
+            "noche_s3_1km", "noche_s3_1km_n", "noche_s3_1km_se",
+            "noche_s3_1km_hora", "banderas"]
     fp = os.path.join(ROOT, "resumen_daynight_multiciudad.csv")
     with open(fp, "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=cols, extrasaction="ignore")

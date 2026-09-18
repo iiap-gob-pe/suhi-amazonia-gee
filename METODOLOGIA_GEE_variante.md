@@ -77,6 +77,7 @@ los componentes de inteligencia artificial.
   - 10.8. Downscaling MODIS→100 m — probado y descartado
   - 10.9. Fase DIURNA de ECOSTRESS y ASTER — inventario
   - 10.10. Número de observaciones — declaración obligatoria
+  - 10.11. Sentinel-3 SLSTR — la serie que cubre lo que Terra se lleva
 - **11.** Contextualización climática y meteorológica
   - 11.1. Eventos climáticos / naturales
   - 11.2. Contexto meteorológico de las escenas — planteamiento y fuentes
@@ -282,6 +283,10 @@ Se procesan todos los sensores operativos dentro del catálogo GEE:
 | Dynamic World | `GOOGLE/DYNAMICWORLD/V1` | mediana anual de 9 probabilidades + label; máscaras | 10 m |
 
 Capas auxiliares: **MapBiomas Perú Colección 4** (máscaras históricas, §9),
+**Sentinel-3 SLSTR L2 LST** (`SENTINEL3_SLSTR_L2_LST`, 1 km, 2016+), que **no
+viene de GEE ni de LP DAAC** sino de **openEO sobre el Copernicus Data Space
+Ecosystem** — es la tercera vía de acceso del protocolo y la única con
+autenticación propia (§10.11);
 **Copernicus DEM GLO-30** (banda altitudinal y pendiente de la referencia),
 GHSL/OSM/INEI como validación de la huella urbana. Para el contexto
 meteorológico de cada escena (§11.2) se añaden **ERA5-Land horario**
@@ -1616,9 +1621,9 @@ adquisiciones del inventario, §7.8):
 
 | Ventana | Hora local | Sensores | Resolución |
 |---|---|---|---|
-| **V1 · mañana** | 09:30–10:40 | **Landsat (09:59)**, ASTER día (10:28, hasta 2021), MODIS Terra (hasta 2021) | 30 m / 90 m / 1 km |
+| **V1 · mañana** | 09:30–10:40 | **Landsat (09:59)**, ASTER día (10:28, hasta 2021), MODIS Terra (hasta 2021), **Sentinel-3 (09:16–10:08)** | 30 m / 90 m / 1 km / 1 km |
 | **V2 · máximo diurno** | 12:20–13:40 | MODIS Aqua (13:11), VIIRS (13:30), ECOSTRESS día | 1 km / 1 km / 70 m |
-| **V3 · noche temprana** | 21:00–23:30 | ASTER noche (22:36, hasta 2021), MODIS noche (23:10) | 90 m / 1 km |
+| **V3 · noche temprana** | 21:00–23:30 | ASTER noche (22:36, hasta 2021), MODIS noche (23:10), **Sentinel-3 (21:36–22:28)** | 90 m / 1 km / 1 km |
 | **V4 · noche profunda** | 00:00–02:00 | ECOSTRESS noche (01:00), VIIRS noche (01:21) | 70 m / 1 km |
 
 **ECOSTRESS no pertenece a una ventana: las barre todas.** Su órbita precesante
@@ -1659,7 +1664,10 @@ y detalle de 30 m, y por eso es el **estimador diurno principal**. V2 está más
 cerca del máximo térmico pero solo existe a 1 km, salvo ECOSTRESS, que no es
 serie. V3 y V4, homologadas, dan la fase nocturna. Con el fin de misión de Terra,
 V1 pierde a ASTER y a MODIS Terra —Landsat la sostiene en solitario— y V3 se queda
-sin sensor fino, a la espera de un sustituto por identificar (§10.1).
+sin sensor fino. **Sentinel-3 cubre las dos ventanas** con cadencia diaria y
+continuidad asegurada hasta los años treinta, aunque a 1 km y como serie paralela
+(§10.11): no devuelve el detalle de 90 m que ASTER daba de noche, pero sí la
+cadencia, que es lo que convierte un año en legible (§8.3).
 
 ### 8.3. El año, réplica interna y no unidad de reporte
 
@@ -2019,13 +2027,14 @@ sensor, una hipótesis):
 | VIIRS VNP21A1D/N | día y noche (~13:30 / 01:30) | 1 km | 2012+ | corroboración independiente de MODIS |
 | ECOSTRESS L2T_LSTE | noche (hora variable) | 70 m | 2018+ | estructura nocturna fina moderna (LP DAAC) |
 | ASTER AST_08 | noche (~22:30 hasta 2021; **deriva desde 2022**) | 90 m | 2011+ usable | único térmico fino nocturno histórico (LP DAAC) |
+| **Sentinel-3 SLSTR** | día (~09–10 h) y noche (~21–22 h) | 1 km | 2016+ | **serie paralela** con cadencia diaria en V1 y V3; sucede a Terra (§10.11) |
 
 ### 10.1. MODIS día/noche (serie interanual)
 
 MODIS Terra+Aqua (1 km) aporta la fase NOCTURNA que Landsat no puede medir. Se
 computa el compuesto anual de LST día y noche (2000–2025), y sobre las máscaras
 urbano_max y bosque_ref agregadas a la grilla de 1 km por fracción de área
-(urbano ≥50 %, bosque ≥80 %) se obtienen SUHI diurna, SUHI nocturna y la
+(**urbano ≥50 %, bosque ≥50 %**) se obtienen SUHI diurna, SUHI nocturna y la
 amplitud térmica diaria. Resultado en Iquitos: SUHI diurna ~3.4–4.7 °C según el
 año, nocturna ~0.7–0.9 °C (la ciudad retiene algo de calor de noche pero mucho
 menos que el exceso diurno); la amplitud urbana (~10 °C) supera a la del bosque
@@ -2038,6 +2047,83 @@ Terra/Aqua (`run_modis_horas.py`) verifica que la SUHI nocturna es estable a lo
 largo de la noche (22:30: +0.73 °C ≈ 01:30: +0.74 °C en Iquitos 2020) — el
 contraste no depende de la hora del sensor.
 
+**Por qué el umbral de bosque es 50 % y no 80 % (revisión 2026-09-17).** Las
+versiones anteriores de esta sección declaraban `bosque ≥80 %`. Al implementarlo
+de verdad —en el camino de Sentinel-3 (§10.11), que agrega las máscaras
+localmente y permite contar celda a celda— resultó que **siete de las quince
+ciudades se quedaban sin ninguna celda de referencia**: Tarapoto con 51 celdas
+urbanas y **cero** de bosque, y lo mismo Chachapoyas, La Merced, Satipo, Jaén
+(3), Bagua Grande (9) y Tingo María (4). No es un defecto del sensor: en selva
+alta y valle seco la referencia natural está fragmentada y ninguna celda de 1 km
+llega a estar cubierta al 80 %.
+
+| Ciudad | celdas de bosque >0 % | ≥25 % | ≥50 % | ≥80 % |
+|---|---:|---:|---:|---:|
+| iquitos | 1 537 | 1 334 | **1 187** | 967 |
+| bagua_grande | 429 | 129 | **51** | 9 |
+| jaen | 416 | 109 | **33** | 3 |
+| chachapoyas | 112 | 0 | **0** | 0 |
+
+Con **≥50 %** resuelven **11 de 15** ciudades. Siguen fuera Chachapoyas, La
+Merced y Satipo —que tienen **cero** celdas a ese umbral— y Tarapoto, con 6, por
+debajo del mínimo de 10. Es una **relajación deliberada y declarada** del
+criterio, no un descuido: a 1 km una celda cubierta a medias sigue promediando
+dosel con otra cosa, así que el valor de 1 km es un **estimador grueso** y el
+fino (30–90 m) manda donde exista (§8.2, regla 4).
+
+**Cómo se calcula la fracción: dos vías, ambas reproducibles.** El criterio es
+uno, pero puede evaluarse de dos formas, y las dos quedan implementadas y
+documentadas porque el protocolo exige reproducibilidad íntegra.
+
+**Vía B (la que corre).** La fracción se calcula **en local**, sobre las máscaras
+de 30 m que ya están en disco, con `suhi_gee/rejilla.py`:
+`Resampling.average` sobre la máscara binaria da exactamente la fracción de área
+cubierta por cada celda del sensor. La usan **los tres sensores de 1 km** —MODIS,
+VIIRS y Sentinel-3— a través de la misma función, que es la única forma de
+garantizar que sus cifras son comparables entre sí. GEE sigue generando los
+compuestos; lo que baja a disco es el AOI recortado a 1 km, unas 40×40 celdas por
+año, del orden de kilobytes. Los compuestos quedan archivados en
+`<ciudad>/modis_1km/` y `<ciudad>/viirs_1km/`, de modo que la serie se puede
+recomputar **sin volver a tocar Earth Engine**.
+
+**Vía A (server-side, para reproducir dentro de Earth Engine).**
+`gee_common.mask_fraccion_sensor(mask, escala_sensor, frac)` hace lo mismo con
+`reduceResolution(mean)` + `reproject`, sin salir de GEE. Se conserva porque un
+tercero que quiera reproducir el protocolo íntegramente en Earth Engine debe
+poder hacerlo. **Dos avisos imprescindibles para usarla:**
+
+1. **No pasarle `probe.projection()`.** Un compuesto de MODIS o VIIRS sale de
+   reducir una colección y llega **sin proyección fija**, así que `projection()`
+   devuelve el defecto EPSG:4326 a **1 grado** (~111 km), no a 1 km. Agregar de
+   30 m a 111 km pide millones de píxeles por celda y `reduceResolution` falla.
+   Por eso la función construye las dos proyecciones a partir de la escala en
+   metros.
+2. **A 30 m no cabe en memoria** sobre el compuesto multianual de Dynamic World,
+   ni siquiera con `tileScale=16`, que es el máximo que admite `reduceRegion`.
+   Subir la escala intermedia sí entra, pero **sesga la fracción al alza** porque
+   engorda la máscara antes de agregarla. Medido en Bagua Grande: **51 celdas de
+   bosque a 30 m, 129 a 100 m, 200 a 250 m y 205 a 500 m**. Es decir, la vía A es
+   fiel solo si se le da una máscara ya materializada —exportada como *asset* de
+   EE con `Export.image.toAsset`— en vez del compuesto calculado al vuelo. Ese es
+   el paso extra que la vía B evita.
+
+Esa es la razón de la elección: no es preferencia por lo local, es que la vía A
+exige materializar las máscaras para no sesgar, y la vía B da el resultado exacto
+sin paso intermedio. §3.1 sigue valiendo —GEE es el motor de cómputo y lo que baja
+son productos recortados—; 40×40 celdas no es descargar un ráster para procesarlo
+fuera.
+
+**Efecto de aplicar por fin el criterio.** Hasta la
+revisión de 2026-09-17, el conteo de soporte de `run_modis_suhi_utfvi_series.py`
+y `run_viirs_series.py` **no implementaba la fracción de área**: hacía
+`updateMask(mask)` y contaba píxeles a escala del sensor, que es un criterio de
+**presencia** —la celda toca la máscara—. Los números lo delataban: para Bagua
+Grande declaraba **522** celdas de bosque, cifra incompatible con el ≥80 % de
+entonces (9 celdas) y del orden de la de presencia (429). En las ciudades de
+referencia fragmentada, el «bosque de referencia» de 1 km promediaba celdas
+mayoritariamente no forestales. Corregido: con fracción ≥50 %, Bagua Grande pasa
+de 522 a **56** celdas, y sus series de MODIS y VIIRS se recalcularon enteras.
+
 **Criterio de resolubilidad a 1 km (obligatorio antes de reportar).** Una máscara
 puede tener área suficiente a 30 m y aun así **no estar resuelta** en la grilla de
 1 km, si el núcleo urbano es pequeño o la referencia natural está fragmentada. Por
@@ -2048,6 +2134,7 @@ del sensor y se aplica:
 |---|---|---|
 | 0 píxeles en cualquiera de las dos máscaras | `no_resoluble_1km` | **no se reporta SUHI de 1 km**; se declara la limitación y el SUHI se toma de los sensores finos (Landsat día 30 m; ECOSTRESS 70 m / ASTER 90 m noche) |
 | 1–9 píxeles | `soporte_debil_1km` | se reporta, marcado como soporte débil (mediana sobre pocas celdas) |
+| | | *Esta fila importa: al implementar la fracción se endureció por error a «<10 = no resoluble», y eso tiraba ciudades por UNA celda de diferencia según el alineamiento de la rejilla —Tocache da 10 celdas urbanas en la rejilla de Sentinel-3 y 9 en la de MODIS—. Restaurado el criterio original.* |
 | ≥ 10 píxeles | ok | serie normal |
 
 Verificado en las 15 ciudades. El chequeo reveló que las dos ciudades de valle
@@ -2400,6 +2487,8 @@ aunque se impriman con los mismos decimales. Recuento del proyecto
 | ECOSTRESS | día | 2018–2025 | 3 363 (650 usables) | inventario (§10.9) |
 | ASTER | noche | 2011–2021 compuesto (descargado 2005–2025) | 1 237 (124 usables, de ellas **45 excluidas por deriva**) | **compuesto climatológico**, no serie |
 | ASTER | día | 2000–2025 | 1 729 (310 usables) | inventario (§10.9) |
+| **Sentinel-3** | noche | 2016–2025 | **63 901 (13 358 usables, 21 %)** | serie paralela de 1 km (§10.11) |
+| **Sentinel-3** | día | 2016–2025 | **56 000 (9 212 usables, 16 %)** | serie paralela de 1 km (§10.11) |
 
 Reglas que se derivan:
 
@@ -2416,6 +2505,130 @@ Reglas que se derivan:
    irregular en fecha y hora no lo permite.
 4. Las ciudades donde una fase no alcanza muestra mínima se declaran como tales,
    en vez de rellenar el hueco con el sensor grueso (§10.7).
+
+### 10.11. Sentinel-3 SLSTR — la serie que cubre lo que Terra se lleva
+
+**Por qué se incorpora.** Terra agotó su combustible y se apaga, y con él se van
+**dos** sensores de este protocolo: MODIS Terra y ASTER (§10.1, §10.4). Con ellos
+desaparecen la única LST fina nocturna (90 m) y la ventana de 1 km de la mañana.
+SLSTR ocupa exactamente esas dos ventanas —nodo descendente a las **10:00** y
+ascendente a las **22:00** hora solar local— y su continuidad está asegurada:
+**Sentinel-3C se lanza en octubre de 2026 y Sentinel-3D en 2029**, de modo que el
+registro llega a los años treinta mientras Terra y Aqua terminan.
+
+**Horas de paso medidas, no nominales.** Sobre las adquisiciones reales de estos
+AOI, en hora de Perú: **noche 21:36–22:28** y **día 09:16–10:08**. Caen por tanto
+en **V3** —donde estaba ASTER (22:36)— y en **V1**, junto a Landsat (09:59). La
+asignación de ventanas de §8.2 no se supuso: se midió.
+
+**Es una serie PARALELA.** No se fusiona con MODIS, VIIRS ni ASTER: son sensores
+distintos con resoluciones distintas, y el protocolo no mezcla series (§9.1, §8.2
+regla 4). Cada JSON de producto lo declara en un campo explícito.
+
+#### Acceso: la tercera vía del protocolo
+
+SLSTR **no está en el catálogo de Earth Engine** —solo entra OLCI, que es
+óptico— y tampoco viene de LP DAAC. Se sirve por **openEO sobre el Copernicus Data
+Space Ecosystem**, que **recorta en servidor** igual que GEE: a disco bajan los AOI
+recortados (~1.5 MB por trimestre con un satélite, ~4 MB con los dos) y no los
+gránulos de swath completo de 1 400 km. El principio de §3.1 se mantiene.
+
+Tres cosas que hay que saber para reproducirlo:
+
+1. **Autenticación por usuario y contraseña.** Los dos flujos sin contraseña están
+   cerrados en este servidor: el **de dispositivo está deshabilitado** para el
+   cliente `cdse-public` (`unauthorized_client`), y el **de código de
+   autorización** no tiene `redirect_uri` válido a localhost. Las credenciales van
+   en `~/.cdse.json`, **fuera del repositorio**.
+2. **Por lotes, con batch jobs.** La descarga síncrona aguanta **un mes** pero
+   revienta con un año entero (`Spark execution cancelled`, `502`). Los batch jobs
+   son la vía prevista; se lanzan varios a la vez y se recogen según terminan.
+   Lotes de 3 meses rinden mejor que los de 6: el coste no escala con el tamaño,
+   así que trocear fino paraleliza mejor (4–5 min por lote de 3 meses frente a
+   11–17 min por uno de 6).
+3. **Reanudable por diseño.** `run_sentinel3_lst.py` salta los lotes ya en disco.
+   Con la unidad de red cayéndose cada ~50 min no hay alternativa: las 15 ciudades
+   son 600 lotes y ~1 GB.
+
+#### Fase y enmascarado
+
+- **Fase por ángulo cenital solar** (`sunZenithAngles > 90°` = noche), más robusto
+  que filtrar por dirección de órbita y sin depender de un metadato aparte.
+- **Nube por combinación**, igual que en ASTER (§10.4): el **bit 14 de
+  `confidence_in`** (resumen de nube de SLSTR) **más el piso físico de LST
+  nocturna por bioma** ajustado por altitud (§7.9). El bit solo no basta en la
+  Amazonía: las nubes finas frías lo atraviesan y contaminan la referencia de
+  bosque, inflando el SUHI.
+- **Máscaras agregadas a 1 km por fracción de área**, con la misma función que
+  MODIS y VIIRS (`suhi_gee/rejilla.py`, §10.1).
+
+#### Lo que aporta, y lo que no
+
+**Cadencia.** Sobre Iquitos, ASTER da **7 noches usables en once años**;
+Sentinel-3 da **969 pasadas nocturnas usables en diez**. El error típico del SUHI
+nocturno baja de ~0.15 °C a **0.02 °C**. En el conjunto de las 15 ciudades son
+**63 901 pasadas nocturnas** (21 % usables) y **56 000 diurnas** (16 %).
+
+Es un cambio de régimen, no una mejora incremental: con esa cadencia **un año
+concreto de SUHI nocturno empieza a ser legible**, que es justo lo que §8.3
+declara imposible con Landsat.
+
+**Resolución.** A 1 km, **tres ciudades no tienen referencia natural en
+absoluto**: Chachapoyas, La Merced y Satipo, con **cero** celdas de bosque
+cubiertas al 50 %. En ellas el SUHI se toma de los sensores finos, como ya ocurría
+con MODIS y VIIRS. Otras dos se reportan con **soporte débil declarado** conforme
+a la tabla de §10.1: **Tarapoto** (6 celdas de bosque) y **Tocache** (9–10 celdas
+urbanas según el alineamiento de la rejilla). Que una ciudad quede a un lado u
+otro por una celda es un artefacto de rejilla, y por eso el protocolo la reporta
+marcada en vez de descartarla.
+
+#### Contraste con ASTER: coinciden
+
+Una inspección preliminar sobre 8 ciudades sugirió que Sentinel-3 salía
+**sistemáticamente por debajo** de ASTER. **Medido sobre las 11 ciudades donde
+ambos producen valor, y con las incertidumbres de cada uno, no se sostiene:**
+
+| Estadístico | Valor |
+|---|---|
+| Diferencia media ASTER − Sentinel-3 | **+0.14 °C** |
+| Desviación típica entre ciudades | 0.52 °C |
+| z de la diferencia media | **+0.90** — no significativa |
+| Ciudades que superan 2 errores típicos | **2 de 11** |
+| ASTER mayor en | 7 de 11 |
+
+Lo que parecía un sesgo con signo era **el ruido de muestreo de ASTER**: con 3 a
+10 noches usables por ciudad, su error típico va de 0.12 a **0.97 °C**
+(Tocache), mientras el de Sentinel-3 está entre 0.017 y 0.042. Las diferencias por
+ciudad —de −0.99 en Puerto Maldonado a +0.76 en Tocache— caben casi todas dentro
+de la incertidumbre del propio ASTER.
+
+**El efecto de la hora, medido dentro de Sentinel-3.** Sus pasadas nocturnas
+barren de las 20 h a las 22 h, así que el efecto horario se puede estimar sin
+comparar sensores, centrando cada ciudad en su propia mediana (14 261 pasadas, 12
+ciudades):
+
+| Hora local | 20 h | 21 h | 22 h |
+|---|---:|---:|---:|
+| Anomalía del SUHI (°C) | −0.112 | −0.052 | +0.061 |
+
+La pendiente es de **+0.095 °C por hora**, así que extrapolar de la hora mediana
+de Sentinel-3 a la de ASTER (22.6 h) da apenas **+0.06 °C** — una cuarta parte de
+la diferencia mediana observada, y del mismo signo. Consistente con que el resto
+sea ruido.
+
+**Conclusión operativa:** los dos sensores miden lo mismo dentro de lo que ASTER
+puede resolver, y Sentinel-3 lo fija con un error típico **un orden de magnitud
+menor**. Aun así la serie va **paralela** y no sustituye a ASTER en el registro
+histórico: coincidir en el nivel medio no autoriza a empalmar dos sensores de
+resolución distinta en una sola serie temporal (§9.1, §8.2 regla 4).
+
+#### Implementación
+
+`suhi_gee/sentinel3.py` (módulo), `run_sentinel3_lst.py` (descarga por lotes) y
+`build_sentinel3_suhi.py` (producto). Salidas: `<ciudad>/sentinel3/` con los
+netCDF por lote, `S3_SLSTR_suhi_pasadas.csv` (una fila por pasada, con `estado` y
+`motivo` como el inventario de ASTER) y `S3_SLSTR_product.json`; más
+`sentinel3_suhi_multiciudad.csv` en el directorio de datos.
 
 ## 11. Contextualización climática y meteorológica
 
@@ -3487,33 +3700,51 @@ entra en el ruido que aquí se mide):
 | | Landsat 30 m | MODIS 1 km |
 |---|---:|---:|
 | Observaciones por año (mediana) | 10 | **126** |
-| Ruido interanual, sd(Δ) | 1.158 °C | **0.352 °C** |
-| Ruido relativo al nivel medido | 0.175 | **0.112** |
-| Años de serie para detectar la tendencia | **47** | **15** |
+| Ruido interanual, sd(Δ) | 1.158 °C | **0.320 °C** |
+| Ruido relativo al nivel medido | 0.175 | **0.144** |
+| Años de serie para detectar la tendencia | **47** | **18** |
 
-**MODIS es menos ruidoso en las 15 ciudades, con un factor mediano de 3.29.**
+**MODIS es menos ruidoso en las 15 ciudades, con un factor mediano de 3.62.**
 Como el ruido de un promedio decae con la raíz del número de observaciones, pasar
-de 10 a 126 predice un factor de **3.46**: el observado queda a un 5 % de la
-predicción teórica. La variación interanual es, casi en su totalidad, **muestreo**.
+de 10 a 126 predice un factor de **3.46**: el observado lo supera en un 4.5 %. La
+variación interanual es, en la práctica, **muestreo puro**.
 
-**Corrección respecto de una versión anterior de esta sección.** Con la serie sin
-restringir, el factor observado era 2.55 frente a un 3.4 predicho, y esa distancia
-se atribuyó a un «suelo de ruido» irreducible —variabilidad real, error de
-recuperación de la LST, mezcla de píxeles—. Al excluir los años de hora derivada,
-el factor sube a 3.29 y la brecha casi desaparece: **ese suelo de ruido era, en
-buena parte, la propia deriva de la hora de paso**, no una propiedad física del
-fenómeno ni del sensor. Es un ejemplo de lo que §8.1 formula en general: el
-estimador es sensible a la hora, y no declararla convierte un artefacto de
-muestreo en una conclusión sobre la naturaleza del ruido.
+**El «suelo de ruido» no existía: eran dos artefactos.** Versiones anteriores de
+esta sección midieron un factor de **2.55** frente a un 3.4 predicho, y
+atribuyeron esa distancia a un suelo de ruido irreducible —variabilidad real,
+error de recuperación de la LST, mezcla de píxeles—. Dos correcciones lo
+disolvieron, y en este orden:
+
+| Estado | Factor observado | Predicho |
+|---|---:|---:|
+| Serie original | 2.55 | 3.4 |
+| Tras excluir los años de hora derivada (§10.1) | 3.29 | 3.46 |
+| Tras exigir fracción de área en la referencia de 1 km (§10.1) | **3.62** | 3.46 |
+
+Es decir: lo que parecía una propiedad física del fenómeno era **la deriva de la
+hora de paso más una referencia de 1 km mal definida**. Ninguna de las dos se veía
+en el resultado; las dos estaban declaradas en la metodología y ausentes del
+código. Es el caso concreto de lo que §8.1 formula en general —el estimador es
+sensible a la hora y a la resolución, y no declararlas convierte un artefacto de
+muestreo en una conclusión sobre la naturaleza del ruido—, y además una lección
+sobre el orden de los factores: la primera corrección sola habría dejado la
+conclusión a medias.
+
+**Qué cambió en el nivel, y por qué importa.** Al exigir que una celda de 1 km sea
+mayoritariamente bosque para contar como referencia, el SUHI diurno mediano de
+MODIS baja de 3.16 a **2.48 °C**. El ruido baja menos que el nivel, así que el
+ruido *relativo* sube de 0.112 a 0.144 y los años para detectar la tendencia pasan
+de 15 a **18**. No es un empeoramiento del dato: es que antes el nivel estaba
+inflado por una referencia que incluía celdas no forestales.
 
 **Y aun así, un año concreto sigue sin ser interpretable.** El incremento anual
-de la tendencia es de ~0.022 °C, y el ruido de MODIS es de 0.352 °C: la tendencia
-de un año cabe **16 veces** dentro del ruido (con Landsat, 53 veces). Ninguna
+de la tendencia es de ~0.022 °C, y el ruido de MODIS es de 0.320 °C: la tendencia
+de un año cabe **15 veces** dentro del ruido (con Landsat, 53 veces). Ninguna
 cifra realista de observaciones cierra esa brecha: cerrarla exigiría un orden de
 magnitud más de observaciones por año, que ningún sensor térmico proporciona.
 
 **Lo que sí cambia, y es mucho:** con revisita diaria la tendencia se detecta en
-**un tercio del tiempo** —15 años en vez de 47—. Esa es la aportación real de un
+**un tercio del tiempo** —18 años en vez de 47—. Esa es la aportación real de un
 sensor de alta cadencia a este problema, y la razón por la que el fin de misión de
 Terra y Aqua (§10.1) no es un detalle de archivo.
 
@@ -3532,7 +3763,7 @@ Terra y Aqua (§10.1) no es un detalle de archivo.
 
 **Cuidado con el intercambio.** MODIS gana estabilidad y pierde resolución: a
 1 km el núcleo urbano de estas ciudades ocupa pocos píxeles y su SUHI mediano sale
-en 3.16 °C frente a los 5.68 °C de Landsat (§8.2, regla 4). No es un sustituto, es otro
+en 2.48 °C frente a los 5.68 °C de Landsat (§8.2, regla 4). No es un sustituto, es otro
 compromiso, y por eso las dos series se reportan por separado y no se mezclan.
 
 Implementado en `build_ruido_landsat_modis.py`. Salidas:

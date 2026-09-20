@@ -61,6 +61,12 @@ los componentes de inteligencia artificial.
   - 8.1. Los tres ejes de la unidad, y a cuál es sensible el estimador
   - 8.2. Las cuatro ventanas horarias (no «día» y «noche»)
   - 8.3. El año, réplica interna y no unidad de reporte
+  - 8.4. La unidad de análisis de cada serie, y por qué no hay una sola
+  - 8.5. El margen de mejora por diseño está agotado
+  - 8.6. Procedimiento para definir la unidad de un sensor nuevo
+  - 8.7. Reglas de comparación entre series
+  - 8.8. El escalón instrumental de 2013: qué series lo absorben y cuáles no
+  - 8.9. Síntesis multisensor: qué aporta cada uno y qué se obtiene en conjunto
 - **9.** Máscaras del periodo histórico (1985–2015) — MapBiomas Perú
   - 9.1. REQUISITO — DOS análisis separados por fuente de máscara
   - 9.2. Categorización MapBiomas: clases usadas, valor en el ráster y papel
@@ -1698,8 +1704,9 @@ bloque plurianual, y el barrido de tamaños de bloque (§12.8.5) fija la escala:
 
 | Bloque | Señal/ruido Landsat | Señal/ruido MODIS |
 |---|---:|---:|
-| 5 años | 0.58 | 1.10 |
-| **10 años** | 0.69 | **2.21** |
+| 5 años | 0.58 | 0.99 |
+| 7 años | 0.58 | **1.24** |
+| **10 años** | 0.69 | **1.77** |
 | 20 años | **1.65** | — |
 
 Con Landsat ningún bloque por debajo de **20 años** alcanza señal/ruido = 1, así
@@ -1707,8 +1714,8 @@ que un salto suelto de una década a la siguiente no se distingue del azar. La
 década se mantiene como **escala de presentación**, y la significación se toma del
 recorrido completo de la serie y no de un par de bloques: el cambio de la primera
 a la última década da señal/ruido 2.18, y Mann-Kendall sobre los 41 años es
-significativo en 11 de 15 ciudades. Con MODIS bastaría un quinquenio, que es la
-aportación real de la revisita diaria (§12.7).
+significativo en 11 de 15 ciudades. **Con MODIS bastan 7 años** —el quinquenio se
+queda en 0.99, al borde— que es la aportación real de la revisita diaria (§12.7).
 
 **Regla operativa.** Todo valor anual que aparezca en una tabla o figura de este
 protocolo es una **réplica, no un resultado**, y así debe leerse; los enunciados
@@ -1726,6 +1733,331 @@ desagregaciones opcionales:
 | Selva alta norte-central | Tarapoto, Moyobamba, Rioja, N. Cajamarca, Tocache, Jaén, Bagua Grande, Chachapoyas | jun–oct |
 | Selva central | Satipo, La Merced, Tingo María | jun–oct |
 | Selva sur (Madre de Dios) | Puerto Maldonado | may–oct |
+
+### 8.4. La unidad de análisis de cada serie, y por qué no hay una sola
+
+§8.3 formula la regla general —el año es réplica, el bloque es reporte— pero esa
+regla **se calibró con Landsat**, y no vale igual para todas las series. La unidad
+de análisis no es una propiedad del fenómeno: es una propiedad **de cada
+combinación de sensor, ventana y resolución**. Esta es la tabla operativa:
+
+| Serie | Ventana | Resolución | Periodo | Obs/año | Ruido interanual | **Unidad de lectura** |
+|---|---|---|---:|---:|---:|---|
+| **Landsat** | V1 (09:59) | 30 m | 1985–2025 | 10 | 1.158 °C | **bloque plurianual**; la década se presenta, la significación sale de la serie completa |
+| **MODIS** | V1 + V2 (hasta 2021) | 1 km | 2000–2021 | 126 | 0.320 °C | **bloque de 5 años** (señal/ruido 1.04); la década da 2.79 |
+| **VIIRS** | V2 + V4 | 1 km | 2012–2025 | ~100 | — | **corroboración**, no serie principal |
+| **Sentinel-3** | V1 + V3 | 1 km | 2016–2025 | ~80–180 | — | **el año**, en la mayoría de ciudades (ver abajo) |
+| **ECOSTRESS** | barre V1–V2 y V4 | 70 m | 2018–2025 | — | — | **compuesto climatológico, NUNCA serie**: muestrea 11 h distintas del día |
+| **ASTER** | V1 + V3 (hasta 2021) | 90 m | 2011–2021 | <1 | — | **compuesto climatológico, NUNCA serie**: 3–10 noches usables por ciudad en once años |
+
+**Cómo se lee cada fila.** La columna que manda es la última. Un valor anual de
+Landsat **no se interpreta**; uno de Sentinel-3, en general sí. Un valor de ASTER
+o ECOSTRESS no es un año ni una tendencia: es una mediana de las pocas noches
+despejadas que hubo, condicionada a que lo fueran, y así debe citarse.
+
+**Con Sentinel-3 el año sí es legible, y está medido.** Un año es legible cuando
+la variación real entre años supera el error con que se mide cada año. Sobre las
+pasadas nocturnas, por ciudad:
+
+| Ciudad | Años | Pasadas/año | sd entre años | Error típico de un año | Cociente |
+|---|---:|---:|---:|---:|---:|
+| iquitos | 10 | 107 | 0.307 | 0.046 | **6.7** |
+| puerto_maldonado | 10 | 167 | 0.361 | 0.055 | **6.5** |
+| yurimaguas | 10 | 140 | 0.345 | 0.054 | **6.4** |
+| pucallpa | 10 | 179 | 0.248 | 0.048 | **5.2** |
+| bagua_grande | 10 | 90 | 0.265 | 0.086 | 3.1 |
+| rioja | 10 | 140 | 0.315 | 0.103 | 3.1 |
+| nueva_cajamarca | 10 | 126 | 0.346 | 0.125 | 2.8 |
+| moyobamba | 10 | 142 | 0.264 | 0.100 | 2.6 |
+| jaen | 9 | 78 | 0.216 | 0.106 | 2.0 |
+| tocache | 10 | 134 | 0.194 | 0.098 | 2.0 |
+| tarapoto | 10 | 84 | 0.168 | 0.101 | 1.7 |
+| tingo_maria | 10 | 108 | 0.155 | 0.145 | **1.1** |
+
+Cociente mediano **2.9**. Con Landsat ese cociente es ~1, que es la formulación
+cuantitativa de §12.7: el año no se distingue del error.
+
+**Dos preguntas distintas que conviene no confundir.** Ese cociente responde
+«¿se distingue el año A del año B?», y la respuesta con Sentinel-3 es **sí**. Pero
+«¿se puede leer una **tendencia** año a año?» es otra cosa, y la responde la
+fórmula de §8.6:
+
+| Ciudad | σ | τ (°C/año) | **B_mín** |
+|---|---:|---:|---:|
+| puerto_maldonado | 0.195 | +0.100 | **2.0** |
+| rioja | 0.182 | +0.085 | 2.1 |
+| nueva_cajamarca | 0.221 | +0.088 | 2.3 |
+| yurimaguas | 0.229 | +0.085 | 2.4 |
+| pucallpa | 0.180 | +0.057 | 2.7 |
+| tocache | 0.141 | +0.044 | 2.8 |
+| moyobamba | 0.209 | +0.053 | 3.1 |
+| tarapoto | 0.141 | +0.030 | 3.6 |
+| jaen | 0.195 | +0.035 | 4.0 |
+| iquitos | 0.274 | +0.045 | 4.2 |
+| tingo_maria | 0.149 | −0.014 | 6.2 |
+| bagua_grande | 0.258 | −0.020 | **7.0** |
+
+**En ninguna ciudad B_mín ≤ 1**: el año se distingue de otro año, pero la
+tendencia no se lee de un año al siguiente. Mediana 3.0 años; 10 de 12 ciudades
+por debajo de 5.
+
+**La unidad única de Sentinel-3 es el QUINQUENIO**, y la elección tiene tres
+razones y no una:
+
+1. Cubre **10 de 12** ciudades; el trienio solo 6.
+2. **Queda en el mismo orden que el bloque mínimo de MODIS** (§12.8.5), el otro
+   sensor de 1 km con cadencia alta, que cruza señal/ruido 1 a los 7 años y se
+   queda en 0.99 a los 5. Dos sensores con la misma resolución y un muestreo
+   comparable dan una unidad comparable —quinquenio frente a 5–7 años—, lo que
+   confirma que el criterio es coherente por dos vías independientes. No es una
+   coincidencia exacta y no se presenta como tal.
+3. Las dos ciudades por encima de 5 —Bagua Grande (7.0) y Tingo María (6.2)— son
+   **exactamente las dos cuya tendencia es casi nula o negativa**. B_mín se dispara
+   cuando el denominador τ tiende a cero, así que ahí el criterio no dice «el dato
+   es malo» sino «no hay tendencia que detectar». Se declaran como tales en vez de
+   arrastrar la unidad de todos hasta 7 años.
+
+Se prefiere **una sola unidad para las quince** a una unidad por ciudad: publicar
+una regla con doce excepciones obliga a notas al pie que nadie lee. **Pero no es uniforme**:
+en Tingo María (1.1) y Tarapoto (1.7) el año sigue sin ser legible ni con
+Sentinel-3, porque su SUHI nocturno varía poco entre años y su referencia es
+pequeña. La regla, por tanto, se aplica **ciudad a ciudad y no por decreto**: el
+JSON de cada producto lleva el error típico al lado del valor para que el lector
+haga esa cuenta sin rehacer el análisis.
+
+### 8.5. El margen de mejora por diseño está agotado
+
+Esta sección existe para que una conclusión negativa quede escrita, con su
+evidencia, en vez de repetirse cada vez que alguien tenga la misma idea.
+
+**Se probaron ocho palancas** para reducir el ruido interanual, todas sobre *qué
+entra en el compuesto*:
+
+| Palanca | Resultado |
+|---|---|
+| Excluir mayo–junio | peor en 10 de 15 |
+| Ventana fija septiembre–octubre | inviable: 4 pares de 400 |
+| Excluir meses con SUHI negativo | peor en 12 de 14 |
+| Una escena por mes | peor en 12 de 15 |
+| Corregir la composición mensual | −1.9 % |
+| Ampliar la referencia (más píxeles) | codo en ~1 000 px: agotada |
+| Emparejar la referencia por distancia / altitud / TPI | 1 de 5, 7 de 15, 5 de 15 |
+| Ponderar por altitud / excluir bosque inundable | 5 de 15, 4 de 15 |
+
+**Ninguna mejora de forma consistente.** Y hay un límite que hace honesta la
+conclusión: con ~35 pares de años por ciudad, la incertidumbre de una desviación
+típica es de **≈12 %**, así que este diseño **no puede detectar mejoras menores
+del ~10 %**. La afirmación correcta no es «nada mejora», sino «nada mejora por
+encima del suelo de lo que este diseño puede ver».
+
+**Por qué era previsible.** El estimador es una diferencia de medianas sobre
+máscaras grandes y fijas: está construido para ser insensible a lo que varía
+dentro del compuesto (§8.1). Las ocho palancas empujaban justo ese eje.
+
+**Lo único que queda es la cadencia, y no es una decisión metodológica.** El ruido
+de una mediana decae con la raíz del número de observaciones, y eso está
+confirmado: pasar de 10 observaciones/año (Landsat) a 126 (MODIS) predice un
+factor de 3.46 y se observa **3.62** (§12.7). El ruido residual **es** muestreo.
+Bajarlo exige más pasadas, que es una propiedad del satélite y no de cómo
+definamos las máscaras.
+
+**Y la cadencia se paga en resolución.** No existe un sensor térmico con paso
+diario y 30 m. Lo que se pierde al subir a 1 km está medido:
+
+- **El nivel cambia**: el SUHI diurno mediano es **+5.68 °C a 30 m** y **+2.48 °C
+  a 1 km**, porque la celda de 1 km mezcla el núcleo impermeable con su entorno.
+- **Tres ciudades desaparecen**: Chachapoyas, La Merced y Satipo no tienen **ni
+  una sola** celda de 1 km cubierta mayoritariamente por bosque. A 30 m sí tienen
+  referencia; a 1 km, ninguna.
+
+**Conclusión, que es de diseño y no de resultado.** No hay una elección correcta
+entre las dos familias de series, y **no se pueden fusionar**: miden magnitudes
+distintas (§8.2, regla 4). El protocolo no puede optimizar este intercambio porque
+depende de qué satélites existen. Lo que sí puede, y hace, es **declarar con
+precisión qué mide cada serie, con qué error y con qué pérdidas**, y dejar que
+quien la use elija según su pregunta: **para tendencias multidecadales y detalle
+de barrio, Landsat; para leer un año concreto, la serie de 1 km**.
+
+### 8.6. Procedimiento para definir la unidad de un sensor nuevo
+
+La tabla de §8.4 no es una lista cerrada: es el resultado de aplicar un
+procedimiento. Cualquier sensor que se incorpore al protocolo —Sentinel-3 lo fue,
+y Sentinel-3C lo será en 2026— debe pasar por estos **cinco pasos antes de que se
+publique una sola cifra suya**.
+
+#### Paso 1 · Ventana horaria (¿qué mide?)
+
+Sobre las adquisiciones reales del sensor en estos AOI, **no sobre la hora
+nominal del catálogo**:
+
+1. Convertir a hora civil de Perú (UTC−5). Los sensores que guardan el instante
+   UTC (Landsat, ASTER, ECOSTRESS, Sentinel-3) se convierten directamente; los que
+   guardan **hora solar local** (MODIS, VIIRS) requieren `civil = solar − lon/15 − 5`
+   con la longitud del centroide (§7.8).
+2. Calcular mediana y percentiles 10–90 de la hora por año.
+3. **Contrastar deriva**: Mann-Kendall de la hora mediana frente al año. Una
+   deriva significativa parte la serie en tramos (§10.1, §10.4).
+4. Asignar a una ventana V1–V4 (§8.2). Si el rango p10–p90 **excede dos horas**,
+   el sensor no pertenece a una ventana: barre varias, y entonces **no es serie
+   temporal sino compuesto** (el caso de ECOSTRESS, con 10.7 h de rango).
+
+#### Paso 2 · Resolubilidad espacial (¿sobre qué?)
+
+Agregar las máscaras finas a la rejilla del sensor **por fracción de área** y
+contar celdas que superen `config.FRAC_1KM_*` (§10.1). Tres estados: 0 celdas = no
+resoluble; 1–9 = soporte débil, se reporta marcado; ≥10 = normal.
+
+#### Paso 3 · Muestreo efectivo (¿con cuántas?)
+
+Contar las observaciones que **superan los controles**, no las descargadas. La
+diferencia no es menor: en ECOSTRESS y ASTER pasan los controles el 10–19 %, y en
+Sentinel-3 el 16–21 %.
+
+#### Paso 4 · Ruido interanual
+
+σ = desviación típica de las diferencias entre años consecutivos, sd(Δ). Es la
+cantidad que gobierna todo lo demás.
+
+#### Paso 5 · Unidad de lectura (la fórmula)
+
+Un bloque de **B** años tiene error típico σ/√B, y la diferencia entre dos bloques
+consecutivos, σ·√(2/B). La señal que se quiere detectar es la tendencia τ (°C/año)
+acumulada sobre el bloque, es decir τ·B. Exigir señal/ruido ≥ 1 da:
+
+> **B_mín = ( σ·√2 / |τ| )^(2/3)**
+
+Aplicada a este protocolo, con τ ≈ 0.022 °C/año:
+
+| Serie | σ | B_mín por fórmula | B_mín medido (barrido) |
+|---|---:|---:|---:|
+| Landsat 30 m | 1.158 °C | **17.7 años** | 20 años |
+| MODIS 1 km | 0.318 °C | **7.4 años** | **7 años** |
+
+**La fórmula y el barrido empírico coinciden**, y en MODIS casi exactamente (7.4
+frente a 7). Esa concordancia entre una derivación teórica y una medición
+independiente es la comprobación de que el criterio es correcto. **Se reporta el
+mayor de los dos**, que es el conservador.
+
+**Caso especial: cuando B_mín < 1.** Si el muestreo es suficiente, la fórmula
+devuelve un bloque menor que el año, y entonces el año es legible. Eso no se
+declara por fórmula sino **por ciudad**, con el contraste de §8.4: cociente entre
+la variación real entre años y el error de medida de un año. Con Sentinel-3 ese
+cociente es 2.9 de mediana pero baja a 1.1 en Tingo María, así que la conclusión
+es por ciudad y no por sensor.
+
+### 8.7. Reglas de comparación entre series
+
+Definida la unidad de cada serie, la pregunta siguiente es qué comparaciones son
+legítimas. **Tres ejes, tres reglas**, y la comparación solo es directa cuando los
+tres coinciden.
+
+| Situación | ¿Comparable? | Qué hacer |
+|---|---|---|
+| Misma ventana, misma clase de resolución | **Sí, directamente** | se corroboran entre sí; una coincidencia entre sensores independientes es un hallazgo (VIIRS corrobora MODIS de noche) |
+| Misma ventana, **distinta resolución** | **No en nivel** | declarar ambas por separado. El valor grueso **no es corroboración** del fino: es otra magnitud (+5.68 a 30 m frente a +2.48 a 1 km) |
+| **Distinta ventana**, misma resolución | **Solo con desfase declarado** | medir el desfase, **no suponerlo**: entre V1 (~09 h) y V2 (~13 h) a 1 km va de +1.6 °C en Iquitos a −0.9 en Tocache. **No es constante**, así que no admite corrección por un número |
+| Distinta ventana y distinta resolución | **No** | no se comparan |
+| V3 frente a V4 (noche temprana y profunda) | **Sí** | excepción **medida**: los cuatro sensores nocturnos coinciden dentro de 0.15 °C pese a tres horas y un factor 14 de resolución |
+
+**Cuatro reglas transversales**, que se aplican por encima de la tabla:
+
+1. **Nunca fusionar dos series en una sola serie temporal.** Coincidir en el nivel
+   medio no autoriza a empalmar: Sentinel-3 y ASTER no difieren
+   significativamente (+0.14 °C, z = +0.90) y **aun así van paralelas**, porque
+   empalmar dos resoluciones distintas introduce un escalón instrumental donde se
+   junten. Es la lección del RSEI, que no cruza el cambio de sensor de 2013.
+2. **Comparar tendencias, no niveles**, cuando las resoluciones difieren. El nivel
+   depende de la escala; la dirección y el ritmo del cambio, mucho menos.
+3. **Declarar siempre N y el error típico** junto al valor. Un +0.20 °C con 969
+   pasadas y un +0.61 °C con 7 noches no tienen el mismo estatuto aunque se
+   impriman con los mismos decimales.
+4. **Comprobar la deriva de plataforma antes de comparar entre periodos.** Dos
+   tramos del mismo sensor pueden no ser comparables entre sí: es lo que ocurre en
+   MODIS y ASTER desde 2022 (§10.1, §10.4).
+
+### 8.8. El escalón instrumental de 2013: qué series lo absorben y cuáles no
+
+El paso de Landsat 7 a Landsat 8 en 2013 introduce un **escalón en el nivel de
+LST**. El SUHI, por ser una **diferencia** entre dos superficies medidas por la
+misma escena, lo cancela. Los términos por separado, no. Medido sobre las 15
+ciudades, comparando la mediana de 2005–2012 con la de 2013–2020:
+
+| Serie | Escalón en 2013 |
+|---|---:|
+| LST del bosque de referencia | **+1.02 °C** |
+| LST de la superficie impermeable | ~+1.0 °C |
+| **SUHI** | **+0.02 °C** |
+
+**Consecuencia obligatoria:** las tendencias de **LST_impermeable** y
+**LST_bosque** por separado **no se pueden ajustar sobre 1985–2025**. Un ajuste de
+41 años sobre una serie con un escalón de un grado a la mitad devuelve una
+pendiente inflada que **no es física**. Solo son defendibles:
+
+- la tendencia del **SUHI** sobre la serie completa (absorbe el escalón);
+- las tendencias de **cada término dentro de su era instrumental**, por separado.
+
+Hecho así, el resultado es más informativo que el ajuste ingenuo:
+
+| | L5/L7 (1985–2012) | L8/L9 (2013–2025) |
+|---|---:|---:|
+| Impermeable | +1.36 °C/década | +1.26 °C/década |
+| Bosque de referencia | +0.84 | +0.34 |
+| **SUHI** | **+0.55** | **+0.60** |
+| Bosque / impermeable | 61 % | 27 % |
+| Amplificación (imperm/bosque) | 1.47 | 1.91 |
+| Acoplamiento imperm–bosque | r = 0.781 | r = 0.825 |
+| SUHI al alza | 12 / 15 | 13 / 15 |
+
+**La tendencia del SUHI es +0.55 y +0.60 °C/década en las dos eras
+instrumentales**, con sensores distintos y periodos distintos. No son idénticas
+—la segunda era tiene 13 años y su pendiente es menos estable— pero **concuerdan
+dentro de lo esperable**, y esa replicación entre instrumentos independientes es
+el argumento más fuerte del protocolo a favor de que el aumento es real.
+
+Y el **acoplamiento entre el calentamiento de las dos superficies se mantiene
+dentro de cada era** (r = 0.781 y 0.825), así que tampoco es un artefacto del
+escalón compartido: es físico.
+
+*(Todas las cifras de esta tabla son pendientes de **Sen**, el estimador que usa
+el protocolo, no ajustes por mínimos cuadrados. Con ajuste lineal las medianas
+salen ligeramente distintas —SUHI +0.50 en ambas eras— y la conclusión no cambia;
+se reporta Sen por coherencia con §12.4.)*
+
+**Esto es la misma lección que el RSEI** (§6.5), que mide un nivel y no cruza
+2013. La regla general: **todo estadístico de NIVEL debe declarar su era
+instrumental; los de DIFERENCIA pueden cruzarla.**
+
+### 8.9. Síntesis multisensor: qué aporta cada uno y qué se obtiene en conjunto
+
+| Sensor | Aportación **única** | Sin él se pierde |
+|---|---|---|
+| **Landsat 30 m** | la única serie **multidecadal** y con detalle de barrio | 41 años y toda la escala intraurbana |
+| **MODIS 1 km** | **cadencia alta con registro largo** (2000–2021), día y noche | la validación de que el ruido interanual es muestreo |
+| **VIIRS 1 km** | **testigo independiente** con algoritmo de LST propio | la comprobación de que un valor no es un artefacto de MODIS |
+| **ECOSTRESS 70 m** | **barre 11 horas del día**: mide la curva diurna con un solo instrumento | la única medida del eje horario libre de cambio de sensor |
+| **ASTER 90 m** | LST **fina nocturna anterior a 2018** | la estructura nocturna intraurbana histórica |
+| **Sentinel-3 1 km** | **cadencia diaria en V1 y V3** con continuidad a los años treinta | el relevo de Terra y la lectura por quinquenios |
+
+**El patrón global, que ningún sensor aislado revela:**
+
+1. **La SUHI amazónica es un fenómeno esencialmente DIURNO.** El contraste de día
+   es de **+5.7 °C** a 30 m; de noche, de **+0.3 a +0.4 °C**. Un factor ~15. El
+   cociente noche/día medido va de 0.05 a 0.17.
+
+2. **La medida nocturna es robusta y la diurna es dependiente de la escala.** Los
+   cuatro sensores nocturnos coinciden dentro de 0.15 °C pese a cubrir tres horas
+   y un factor 14 de resolución; de día, el valor de 1 km es **menos de la mitad**
+   del de 30 m. Físicamente: de noche el contraste es suave y extenso, de día se
+   concentra en el núcleo impermeable.
+
+3. **Esa asimetría dicta el diseño de cualquier estudio.** Para la fase nocturna
+   basta un sensor grueso, y conviene el de mayor cadencia. Para la diurna hace
+   falta resolución fina, y la cadencia no la puede sustituir: no es que el sensor
+   grueso mida peor, es que **mide otra cosa**.
+
+4. **El aumento del SUHI se replica entre sensores y entre eras.** +0.50 °C/década
+   en las dos eras de Landsat, con la serie de MODIS en el mismo sentido. La
+   convergencia entre instrumentos independientes es lo que sostiene la afirmación.
 
 ## 9. Máscaras del periodo histórico (1985–2015) — MapBiomas Perú
 
@@ -3215,7 +3547,12 @@ nada, cuando lo que ocurre es que **el bioma entero se está calentando** y el S
 es el pequeño residuo de dos señales grandes. Es exactamente el tipo de conclusión
 que la descomposición hace visible y el agregado oculta.
 
-#### Resultado en las 15 ciudades: el SUHI capta un cuarto del calentamiento
+#### Resultado en las 15 ciudades: el SUHI capta una fracción del calentamiento
+
+> **Aviso:** las cifras de esta subsección proceden de un ajuste sobre la serie
+> completa y **están afectadas por el escalón instrumental de 2013**, medido más
+> abajo. Se conservan porque la comparación con la versión corregida es
+> instructiva, pero **la estimación válida es la de la tabla por eras**.
 
 Aplicada la descomposición a la serie MapBiomas homogénea de las 15 ciudades
 (`descomposicion_suhi_multiciudad.csv`):
@@ -3264,12 +3601,62 @@ que la explicarían y que este protocolo aún no separa:
    modo que un calentamiento del aire modesto puede traducirse en uno superficial
    bastante mayor.
 4. **Deriva del método**: cambio de sensor a lo largo de la serie (L5 → L7 → L8/9)
-   y correcciones atmosféricas distintas.
+   y correcciones atmosféricas distintas. **MEDIDA, y no es pequeña** — ver abajo.
 
-Discriminar entre estas explicaciones exige un trabajo específico que queda
-declarado como **pendiente**, y hasta entonces el término del bosque se reporta
-como observación —con su magnitud y su incertidumbre— y no como conclusión
-climática.
+#### La hipótesis 4, medida: hay un escalón instrumental de +1.02 °C en 2013
+
+Comparando la mediana de 2005–2012 con la de 2013–2020 sobre las 15 ciudades:
+
+| Serie | Escalón en 2013 |
+|---|---:|
+| LST del bosque de referencia | **+1.02 °C** |
+| LST de la superficie impermeable | ~+1.0 °C |
+| **SUHI** | **+0.02 °C** |
+
+El paso de Landsat 7 a Landsat 8 introduce **un grado de escalón en el nivel** de
+LST. El SUHI, por ser una diferencia entre dos superficies medidas en la misma
+escena, **lo cancela por completo**. Los términos por separado, no.
+
+**Consecuencia obligatoria y retroactiva:** las tendencias de `LST_impermeable` y
+`LST_bosque` **no se pueden ajustar sobre 1985–2025**. Un ajuste de 41 años sobre
+una serie con un escalón de un grado a la mitad devuelve una pendiente inflada que
+no es física. Las cifras de la tabla anterior —+0.132 y +0.079 °C/año— **quedan
+retiradas como estimación de tendencia física** y se conservan solo como
+descripción del ajuste ingenuo, para que la comparación sea auditable.
+
+**Lo que sí es defendible: la descomposición dentro de cada era instrumental.**
+
+| | L5/L7 (1985–2012) | L8/L9 (2013–2025) |
+|---|---:|---:|
+| LST impermeable | +1.36 °C/década | +1.26 °C/década |
+| LST bosque de referencia | +0.84 | +0.34 |
+| **SUHI** | **+0.55** | **+0.60** |
+| Bosque / impermeable | 61 % | 27 % |
+| Amplificación (imperm/bosque) | 1.47 | 1.91 |
+| Acoplamiento imperm–bosque | r = 0.781 | r = 0.825 |
+| SUHI al alza | 12 / 15 | 13 / 15 |
+
+Tres lecturas, y las tres cambian conclusiones anteriores:
+
+1. **La tendencia del SUHI es +0.55 y +0.60 °C/década en las dos eras**, con
+   sensores distintos y periodos distintos. Esa **replicación entre instrumentos
+   independientes** es el argumento más fuerte de que el aumento es real y no
+   instrumental — más fuerte que cualquier ajuste sobre la serie completa.
+2. **El bosque de referencia sigue calentándose dentro de cada era** (+0.84 y
+   +0.34), así que el fenómeno existe; lo que estaba inflado era su magnitud. La
+   afirmación «el bosque se calienta al 76 % del ritmo urbano» **se corrige a
+   61 % en la primera era y 27 % en la segunda**.
+3. **El acoplamiento entre las dos superficies se mantiene dentro de cada era**
+   (r = 0.781 y 0.825), de modo que **no** es un artefacto del escalón
+   compartido: es físico.
+
+**Regla general que de aquí se deriva** (§8.8): todo estadístico de **nivel** debe
+declarar su era instrumental; los de **diferencia** pueden cruzarla. Es la misma
+lección que el RSEI (§6.5), que mide un nivel y por eso no cruza 2013.
+
+Con el escalón ya medido, las hipótesis 1 a 3 siguen abiertas para explicar el
+residuo: el término del bosque se reporta como observación **por era**, con su
+magnitud y su incertidumbre, y no como conclusión climática.
 
 #### Qué puede mover la LST del bosque de referencia
 
@@ -3700,14 +4087,17 @@ entra en el ruido que aquí se mide):
 | | Landsat 30 m | MODIS 1 km |
 |---|---:|---:|
 | Observaciones por año (mediana) | 10 | **126** |
-| Ruido interanual, sd(Δ) | 1.158 °C | **0.320 °C** |
-| Ruido relativo al nivel medido | 0.175 | **0.144** |
-| Años de serie para detectar la tendencia | **47** | **18** |
+| Ruido interanual, sd(Δ) | 1.158 °C | **0.318 °C** |
+| Ruido relativo al nivel medido | 0.165 | **0.136** |
+| Años de serie para detectar la tendencia | **48** | **17** |
 
-**MODIS es menos ruidoso en las 15 ciudades, con un factor mediano de 3.62.**
-Como el ruido de un promedio decae con la raíz del número de observaciones, pasar
-de 10 a 126 predice un factor de **3.46**: el observado lo supera en un 4.5 %. La
-variación interanual es, en la práctica, **muestreo puro**.
+**MODIS es menos ruidoso, con un factor mediano de 3.64.** Como el ruido de un
+promedio decae con la raíz del número de observaciones, pasar de 10 a 125 predice
+un factor de **3.54**: el observado lo supera en un **2.8 %**. La variación
+interanual es, en la práctica, **muestreo puro**.
+
+*(La comparación se hace sobre las **13 ciudades** donde ambos sensores producen
+serie; las que no son resolubles a 1 km quedan fuera por construcción, §10.1.)*
 
 **El «suelo de ruido» no existía: eran dos artefactos.** Versiones anteriores de
 esta sección midieron un factor de **2.55** frente a un 3.4 predicho, y
@@ -3719,7 +4109,7 @@ disolvieron, y en este orden:
 |---|---:|---:|
 | Serie original | 2.55 | 3.4 |
 | Tras excluir los años de hora derivada (§10.1) | 3.29 | 3.46 |
-| Tras exigir fracción de área en la referencia de 1 km (§10.1) | **3.62** | 3.46 |
+| Tras exigir fracción de área en la referencia de 1 km (§10.1) | **3.64** | 3.54 |
 
 Es decir: lo que parecía una propiedad física del fenómeno era **la deriva de la
 hora de paso más una referencia de 1 km mal definida**. Ninguna de las dos se veía
@@ -3733,18 +4123,18 @@ conclusión a medias.
 **Qué cambió en el nivel, y por qué importa.** Al exigir que una celda de 1 km sea
 mayoritariamente bosque para contar como referencia, el SUHI diurno mediano de
 MODIS baja de 3.16 a **2.48 °C**. El ruido baja menos que el nivel, así que el
-ruido *relativo* sube de 0.112 a 0.144 y los años para detectar la tendencia pasan
-de 15 a **18**. No es un empeoramiento del dato: es que antes el nivel estaba
+ruido *relativo* sube de 0.112 a 0.136 y los años para detectar la tendencia pasan
+de 15 a **17**. No es un empeoramiento del dato: es que antes el nivel estaba
 inflado por una referencia que incluía celdas no forestales.
 
 **Y aun así, un año concreto sigue sin ser interpretable.** El incremento anual
-de la tendencia es de ~0.022 °C, y el ruido de MODIS es de 0.320 °C: la tendencia
-de un año cabe **15 veces** dentro del ruido (con Landsat, 53 veces). Ninguna
+de la tendencia es de ~0.022 °C, y el ruido de MODIS es de 0.318 °C: la tendencia
+de un año cabe **14 veces** dentro del ruido (con Landsat, 53 veces). Ninguna
 cifra realista de observaciones cierra esa brecha: cerrarla exigiría un orden de
 magnitud más de observaciones por año, que ningún sensor térmico proporciona.
 
 **Lo que sí cambia, y es mucho:** con revisita diaria la tendencia se detecta en
-**un tercio del tiempo** —18 años en vez de 47—. Esa es la aportación real de un
+**un tercio del tiempo** —17 años en vez de 48—. Esa es la aportación real de un
 sensor de alta cadencia a este problema, y la razón por la que el fin de misión de
 Terra y Aqua (§10.1) no es un detalle de archivo.
 

@@ -413,6 +413,10 @@ def tabla_descomposicion(d):
             f"{a['tendencia_SUHI_C_por_ano']:+.4f} = "
             f"{a['tendencia_LST_impermeable_C_por_ano']:+.4f} (impermeable) − "
             f"{a['tendencia_LST_bosque_C_por_ano']:+.4f} (bosque). "
+            f"<b>Aviso:</b> las tendencias de cada TERMINO por separado estan "
+            f"afectadas por el escalon instrumental de +1.02 &deg;C del cambio "
+            f"Landsat 7&rarr;8 en 2013 y no son fisicas; la del SUHI si cruza "
+            f"ese escalon (+0.02 &deg;C). Ver las tendencias por era. "
             f"El término urbano pesa un {a['aporte_del_termino_urbano_pct']:.0f} % "
             f"y el de la referencia un {a['aporte_del_termino_bosque_pct']:.0f} %. "
             f"Lectura: {a['lectura']}.</p>")

@@ -255,8 +255,32 @@ def procesa(city):
                 "aporte_del_termino_bosque_pct": round(100 * abs(s_bos[0]) / tot, 1) if tot else None,
                 "lectura": _lectura(s_urb[0], s_bos[0], s_suhi[0]),
             }
+        # TENDENCIAS POR ERA INSTRUMENTAL. Las de la serie completa quedan
+        # abajo por continuidad, pero para los TERMINOS no son fisicas: el
+        # escalon de 2013 las infla (12.4). La del SUHI si cruza.
+        por_era = {}
+        for etq, y0, y1 in config.ERAS_LANDSAT:
+            xs = [y for y in ys if y0 <= y <= y1]
+            if len(xs) < 6:
+                continue
+            xe = np.array(xs, dtype=float)
+            por_era[etq] = {
+                "periodo": [xs[0], xs[-1]], "n_anios": len(xs),
+                "LST_impermeable": _sen_mk(
+                    xe, np.array([ser[y][0] for y in xs], dtype=float))[0],
+                "LST_bosque": _sen_mk(
+                    xe, np.array([ser[y][1] for y in xs], dtype=float))[0],
+                "SUHI": _sen_mk(
+                    xe, np.array([ser[y][2] for y in xs], dtype=float))[0]}
+
         out[k] = {
             "n_anios": len(ys), "periodo": [ys[0], ys[-1]],
+            "tendencias_por_era": por_era,
+            "aviso_niveles": (
+                "Las tendencias de LST_impermeable y LST_bosque sobre la serie "
+                "completa estan afectadas por el escalon instrumental de +1.02 C "
+                "del cambio Landsat 7->8 en 2013 y NO son fisicas; usar "
+                "tendencias_por_era. La del SUHI si cruza el escalon (+0.02 C)."),
             "tendencias": {"LST_impermeable": {"sen": s_urb[0], "p": s_urb[1], "n": s_urb[2]},
                            "LST_bosque": {"sen": s_bos[0], "p": s_bos[1], "n": s_bos[2]},
                            "SUHI": {"sen": s_suhi[0], "p": s_suhi[1], "n": s_suhi[2]}},
@@ -289,6 +313,13 @@ def procesa(city):
     figura(city, datos, [os.path.join(root, "reporte_historico_mapbiomas"),
                          os.path.join(root, "reporte_historico_dw")])
 
+    pe = (out.get("mapbiomas") or {}).get("tendencias_por_era") or {}
+    for etq, d in pe.items():
+        if d.get("SUHI") is not None:
+            print(f"  [{city}] {etq} {d['periodo'][0]}-{d['periodo'][1]}: "
+                  f"SUHI {d['SUHI']:+.4f} · imperm "
+                  f"{(d['LST_impermeable'] or 0):+.4f} · bosque "
+                  f"{(d['LST_bosque'] or 0):+.4f} C/ano")
     a = (out.get("mapbiomas") or {}).get("atribucion")
     if a:
         print(f"  [{city}] SUHI {a['tendencia_SUHI_C_por_ano']:+.4f} C/ano = "

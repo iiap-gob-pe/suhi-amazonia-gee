@@ -360,6 +360,14 @@ TERRA_ANIOS_HORA_ESTABLE = (2000, 2021)
 # años posteriores se dibujan marcados, pero no entran en el ajuste.
 MODIS_ANIOS_HORA_ESTABLE = (2000, 2021)
 
+# ERAS INSTRUMENTALES DE LANDSAT. El paso de L7 a L8 en 2013 mete un escalon de
+# +1.02 C en el NIVEL de LST (medido sobre las 15 ciudades comparando 2005-2012
+# con 2013-2020). El SUHI, por ser una DIFERENCIA entre dos superficies de la
+# misma escena, lo cancela: su escalon es +0.02 C. Los terminos por separado, no.
+#
+# Regla: todo estadistico de NIVEL declara su era; los de DIFERENCIA la cruzan.
+ERAS_LANDSAT = [("L5_L7", 1985, 2012), ("L8_L9", 2013, 2025)]
+
 # Minimo de noches usables para publicar un compuesto climatologico fino
 # (ECOSTRESS/ASTER). 10.10 regla 2 ya prohibe presentar como climatologia un
 # producto con pocas escenas validas; esto le pone numero. Por debajo, el

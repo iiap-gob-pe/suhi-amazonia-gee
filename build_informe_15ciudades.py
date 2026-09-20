@@ -70,6 +70,11 @@ def _csv(nombre, root=None):
         return list(csv.DictReader(fh))
 
 
+def _csv_fp(fp):
+    with io.open(fp, encoding="utf-8") as fh:
+        return list(csv.DictReader(fh))
+
+
 def _json(nombre, root=None):
     fp = os.path.join(root or D, nombre)
     if not os.path.isfile(fp):
@@ -191,6 +196,47 @@ def tabla_panel(z):
                    f"{'—' if se is None else f'{se:+.3f}'} | "
                    f"{'—' if sp is None else f'{sp:+.3f}'} | "
                    f"{'—' if d is None else f'**{d:+.3f}**'}{neg} |")
+    return "\n".join(out)
+
+
+def tabla_anio_legible(z):
+    """Cociente sd-entre-anos / error-de-un-ano, con Sentinel-3 nocturno.
+
+    Es la cuenta que decide si un ANO concreto se puede leer: si la variacion
+    real entre anos supera el error con que se mide cada uno.
+    """
+    import collections
+
+    filas = []
+    for c in TODAS:
+        fp = os.path.join(config.city_output_dir(c), "sentinel3",
+                          "S3_SLSTR_suhi_pasadas.csv")
+        if not os.path.isfile(fp):
+            continue
+        por = collections.defaultdict(list)
+        for r in _csv_fp(fp):
+            if r["fase"] != "noche" or r["estado"] != "usada":
+                continue
+            v = _num(r["suhi_C"])
+            if v is not None:
+                por[int(r["anio"])].append(v)
+        por = {y: v for y, v in por.items() if len(v) >= 30}
+        if len(por) < 5:
+            continue
+        medias = np.array([np.mean(v) for v in por.values()])
+        ets = np.array([np.std(v, ddof=1) / np.sqrt(len(v))
+                        for v in por.values()])
+        sd_a, et = float(medias.std(ddof=1)), float(np.median(ets))
+        filas.append((c, len(por), int(np.median([len(v) for v in por.values()])),
+                      sd_a, et, sd_a / et if et else None))
+    filas.sort(key=lambda f: -(f[5] or 0))
+    out = ["| Ciudad | Años | Pasadas/año | Variación entre años | "
+           "Error de un año | Cociente | ¿Año legible? |",
+           "|---|---:|---:|---:|---:|---:|---|"]
+    for c, na, npa, sd_a, et, q in filas:
+        ver = "sí" if q >= 2 else ("marginal" if q >= 1.5 else "**no**")
+        out.append(f"| {NOM.get(c, c)} | {na} | {npa} | {sd_a:.3f} °C | "
+                   f"{et:.3f} °C | **{q:.1f}** | {ver} |")
     return "\n".join(out)
 
 
@@ -963,19 +1009,19 @@ deriva contaminaría el ruido que aquí se mide.
 | | Landsat 30 m | MODIS 1 km |
 |---|---:|---:|
 | Observaciones por año | 10 | **126** |
-| Ruido interanual | 1.158 °C | **0.320 °C** |
-| Ruido relativo al nivel medido | 0.175 | **0.144** |
-| Años de serie para detectar la tendencia | **47** | **18** |
+| Ruido interanual | 1.158 °C | **0.318 °C** |
+| Ruido relativo al nivel medido | 0.165 | **0.136** |
+| Años de serie para detectar la tendencia | **48** | **17** |
 
-**MODIS es menos ruidoso en las 15 ciudades, con un factor mediano de 3.62**,
-cuando la teoría del muestreo predice 3.46 al pasar de 10 a 126 observaciones. La
+**MODIS es menos ruidoso, con un factor mediano de 3.64**, cuando la teoría del
+muestreo predice 3.54 al pasar de 10 a 125 observaciones. La
 coincidencia es casi exacta: la variación interanual es **muestreo**, no señal.
 
 **Pero un año concreto sigue sin ser interpretable, ni siquiera con MODIS.** El
-incremento anual de la tendencia es de ~0.022 °C y el ruido de MODIS de 0.320 °C:
-la señal de un año cabe **15 veces** dentro del ruido (con Landsat, 53 veces).
+incremento anual de la tendencia es de ~0.022 °C y el ruido de MODIS de 0.318 °C:
+la señal de un año cabe **14 veces** dentro del ruido (con Landsat, 53 veces).
 Lo que sí se gana con revisita diaria es **detectar la tendencia en un tercio del
-tiempo**: 18 años en vez de 47.
+tiempo**: 17 años en vez de 48.
 
 **Cómo leer esta serie, entonces:**
 
@@ -1175,6 +1221,68 @@ la mediana se calcula sobre pocas celdas y así queda marcado.
 diurno de forma apreciable y **no constante entre ciudades**: en Iquitos y Pucallpa
 MODIS da ~1.6 °C más, pero en Puerto Maldonado, Tocache y Yurimaguas da menos. No
 es un desfase corregible con una constante.
+
+---
+
+## 4.10 La unidad de análisis: qué se puede leer en cada serie
+
+Esta sección responde una pregunta que precede a cualquier cifra de este informe:
+**¿a qué escala temporal es interpretable cada serie?** La respuesta no es única,
+porque no es una propiedad del fenómeno sino de cada combinación de sensor,
+ventana horaria y resolución.
+
+| Serie | Ventana | Resolución | Obs/año | Ruido interanual | **Unidad de lectura** |
+|---|---|---|---:|---:|---|
+| Landsat | ~10 h | 30 m | 10 | 1.158 °C | **bloque plurianual** |
+| MODIS | ~10 y ~13 h | 1 km | 125 | 0.318 °C | **bloque de 7 años** |
+| VIIRS | ~13 y ~01 h | 1 km | ~100 | — | corroboración |
+| Sentinel-3 | ~09 y ~22 h | 1 km | 80–180 | — | **el año**, según ciudad |
+| ECOSTRESS | barre 11 h | 70 m | — | — | compuesto, **nunca serie** |
+| ASTER | ~10 y ~22 h | 90 m | <1 | — | compuesto, **nunca serie** |
+
+**Con Landsat, un año concreto no se interpreta.** Quitar una sola escena mueve el
+SUHI de ese año 1.12 °C, mientras la variación completa de un año al siguiente es
+1.41 °C: el 71 % de lo que se intentaría explicar cabe en el margen de una imagen.
+Cuando una ciudad sube en 2004 y baja en 2005, lo esperable es que sea **qué
+imágenes se salvaron de las nubes**.
+
+**Con Sentinel-3 sí, y en la mayoría de ciudades.** Un año es legible cuando la
+variación real entre años supera el error con que se mide cada año:
+""")
+    A(tabla_anio_legible(z))
+    A("""
+El cociente mediano es **2.9**. Con Landsat es ~1. Pero **no es uniforme**: en
+Tingo María y Tarapoto el año sigue sin ser legible ni con cadencia diaria, porque
+su SUHI nocturno varía poco entre años y su referencia es pequeña. Por eso cada
+producto lleva su error típico al lado del valor: la cuenta se hace ciudad a
+ciudad, no por decreto.
+
+### Por qué no se puede mejorar más
+
+Se probaron **ocho palancas** para reducir el ruido interanual —excluir meses,
+fijar ventanas, ampliar la referencia, emparejarla por distancia, altitud o
+posición topográfica, ponderarla, excluir bosque inundable— y **ninguna mejora de
+forma consistente**. Con ~35 pares de años por ciudad, este diseño no puede
+detectar mejoras menores del **~10 %**, así que la afirmación correcta es que
+ninguna supera ese suelo.
+
+Era previsible: el estimador es una diferencia de medianas sobre máscaras grandes
+y fijas, construido para ser **insensible a lo que varía dentro del compuesto**.
+Las ocho palancas empujaban justo ese eje.
+
+**Lo único que queda es la cadencia del satélite**, que no es una decisión
+metodológica: el ruido decae con la raíz del número de observaciones, y pasar de
+10 a 125 por año predice un factor de 3.54 y se observa 3.64. El ruido que queda
+**es** muestreo.
+
+**Y la cadencia se paga en resolución.** No existe un sensor térmico con paso
+diario y 30 m. A 1 km, el SUHI diurno mediano baja de **+5.68 a +2.48 °C** porque
+la celda mezcla el núcleo impermeable con su entorno, y **tres ciudades** —
+Chachapoyas, La Merced y Satipo — se quedan sin ninguna celda de referencia.
+
+**No hay elección correcta entre las dos familias, y no se pueden fusionar.** Para
+tendencias multidecadales y detalle de barrio, Landsat. Para leer un año concreto,
+la serie de 1 km. Este informe publica ambas, por separado y con su error.
 
 ---
 

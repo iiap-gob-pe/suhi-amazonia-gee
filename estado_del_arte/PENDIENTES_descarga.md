@@ -29,8 +29,12 @@ Para que el corpus lo reconozca basta guardar el PDF con el nombre exacto
 
 Liu et al. (2023) compara siete delimitaciones de referencia no urbana y es con
 quién dialoga el artículo: sin su texto no se puede situar la contribución ni
-contrastar su diseño con el de aquí, y conviene además verificar la autoría, porque
-el apellido compuesto con que se citaba salió de un nombre de archivo.
+contrastar su diseño con el de aquí. La autoría, que estaba en duda porque el
+apellido compuesto con que se citaba salió de un nombre de archivo, quedó
+verificada el 2 de diciembre de 2026 contra Crossref: Liu, Huimin; He, Bao-jie;
+Gao, Sihang; Zhan, Qingming; Yang, Chen. *Remote Sensing of Environment* 296,
+artículo 113735, octubre de 2023. Las iniciales con que se cita en el manuscrito
+son correctas; lo que sigue faltando es el texto.
 
 Las cuatro de prioridad alta son antecedentes regionales -Huancayo y Arequipa,
 Manaos, Belém y el conjunto de Brasil- y su papel es comparar magnitudes con otras

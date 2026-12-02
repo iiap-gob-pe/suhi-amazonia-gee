@@ -77,6 +77,18 @@ y Chakraborty y Lee (2019) que depende del algoritmo de delimitación urbana.
 Ninguna de esas sensibilidades constituye un detalle de implementación:
 determina la magnitud medida.
 
+La sensibilidad más próxima a la que aquí se examina es la del denominador. Liu,
+Z. et al. (2024) comparan doce definiciones de lo urbano y lo rural sobre ciento
+tres ciudades áridas y miden entre métodos una diferencia media de 1,41 °C de día
+y 1,09 °C de noche, con inversión del signo del indicador en cerca de la mitad de
+las ciudades durante el día; y recogen que Liu, H. et al. (2023), al contrastar
+siete delimitaciones de referencia no urbana, encontraron afectadas tanto la
+magnitud como la dirección de la tendencia estimada. Esos trabajos varían la geografía
+entera de la referencia. La pregunta de este trabajo es más estrecha y no está
+respondida por ellos: cuánto depende el indicador de la composición de una
+referencia cuya geografía permanece fija, que es el caso de un bosque de contorno
+estable cuya clase cambia año a año.
+
 Se sostiene aquí, y se documenta con tres casos, que definir la unidad de
 análisis no es un preámbulo metodológico sino una condición de validez. La revisión permitió examinar la transición instrumental y comprobar la aplicación de dos reglas de procesamiento, cuyos efectos deben distinguirse de la señal física.
 
@@ -472,6 +484,18 @@ sub-decamétrica.
 
 La SUHI cuantifica un contraste y no exige que la referencia sea térmicamente constante. Una reducción del contraste puede coexistir con calentamiento de ambas superficies; no demuestra una mejora urbana ni degradación forestal. Las pendientes de Sen se estiman por separado y no deben restarse para asignar aportes porcentuales. Para interpretar el cambio se reportan ambos términos sobre los mismos años y por era instrumental. La heterogeneidad térmica intraurbana añade información sobre la superficie, pero su uso en adaptación requiere temperatura del aire y datos de distribución y actividad de la población.
 
+La sensibilidad medida aquí es menor que la que reporta la literatura al variar
+la delimitación de la referencia, y la diferencia tiene una lectura. Liu, Z. et
+al. (2024) obtienen entre doce definiciones de lo urbano y lo rural una
+discrepancia media de 1,41 °C y una inversión del signo en cerca de la mitad de
+sus ciudades, mientras que los cuatro denominadores contrastados en 3.8 mueven el
+nivel entre dos y tres décimas de grado y conservan el signo de la tendencia en
+veinticinco a veintisiete de las ciudades comparables. La comparación no opone
+dos medidas de lo mismo: allí cambia la geografía de la referencia y aquí solo su
+composición dentro de un contorno fijo. Lo que ese contraste sitúa es el orden de
+magnitud del término que este trabajo aísla, que es una fracción del que se
+obtiene al redefinir qué superficie hace de referencia.
+
 Esto es coherente con la literatura biofísica: si la cobertura forestal modifica
 el balance de energía superficial de forma medible a escala global (Alkama y
 Cescatti, 2016) y los bosques influyen en la relación entre temperatura superficial y temperatura del aire (Mildrexler et al., 2011), tratar al bosque
@@ -621,6 +645,18 @@ Sensing of Environment*, 202, 18-27. https://doi.org/10.1016/j.rse.2017.06.031
 Hamed, K.H., Rao, A.R. 1998. A modified Mann-Kendall trend test for
 autocorrelated data. *Journal of Hydrology*, 204(1-4), 182-196.
 https://doi.org/10.1016/S0022-1694(97)00125-X
+
+Liu, H., He, B.-J., Gao, S., Zhan, Q., Yang, C. 2023. Influence of non-urban
+reference delineation on trend estimate of surface urban heat island intensity: a
+comparison of seven methods. *Remote Sensing of Environment*, 296, 113735.
+https://doi.org/10.1016/j.rse.2023.113735 [Texto completo no disponible para los
+autores en el momento del envío. Se cita por el hallazgo que recogen Liu, Z. et
+al. (2024), no por lectura directa.]
+
+Liu, Z., Ye, R., Yang, Q., Hu, T., Liu, Y., Chakraborty, T.C., Liao, Z. 2024.
+Identification of surface urban heat versus cool islands for arid cities depends
+on the choice of urban and rural definitions. *Science of the Total Environment*,
+951, 175631. https://doi.org/10.1016/j.scitotenv.2024.175631
 
 Mann, H.B. 1945. Nonparametric tests against trend. *Econometrica*, 13(3),
 245-259. https://doi.org/10.2307/1907187

@@ -41,10 +41,14 @@ quedaría justo por debajo—.
 
 ## Liu et al. (2023): identificado, no leído, y mide nuestra misma pregunta
 
-La referencia completa es Liu, H., He, B.-J., Gao, S., Zhan, Q. y Yang, C.
-(2023). «Influence of non-urban reference delineation on trend estimate of
-surface urban heat island intensity: A comparison of seven methods». *Remote
-Sensing of Environment* 296, 113735. https://doi.org/10.1016/j.rse.2023.113735
+La referencia completa, verificada contra Crossref el 2 de diciembre de 2026, es
+Liu, Huimin; He, Bao-jie; Gao, Sihang; Zhan, Qingming y Yang, Chen (2023).
+«Influence of non-urban reference delineation on trend estimate of surface urban
+heat island intensity: A comparison of seven methods». *Remote Sensing of
+Environment* 296, artículo 113735, octubre de 2023.
+https://doi.org/10.1016/j.rse.2023.113735 La duda sobre la autoría —el apellido
+compuesto con que se citaba salió de un nombre de fichero— queda así resuelta: las
+iniciales del manuscrito son correctas.
 
 Está tras el muro de Elsevier, que es lo que bloqueó la descarga del corpus, y
 de ella solo se ha leído el resumen. Lo que ese resumen dice obliga a revisar el
@@ -73,13 +77,24 @@ geografía. Esa distinción no está hecha en el manuscrito y no debe escribirse
 desde un resumen. Hace falta el texto completo, por biblioteca institucional o
 pidiéndolo a los autores.
 
-**Lo que sí se resolvió el 1 de diciembre.** Su hallazgo ya no cuelga de un
-resumen de editorial: Zehong Liu et al. lo cita y lo resume expresamente —«found
-that the magnitude and direction of the SUHII trend were significantly influenced
-by the selection of various rural references»—, de modo que la atribución tiene
-ahora una fuente revisada de por medio. Ese mismo artículo, abierto y ya en
-`02_referencia_rural_vs_natural/`, compara doce definiciones urbanas y rurales
+**Lo que sí se resolvió.** Su hallazgo ya no cuelga de un resumen de editorial:
+Liu, Z. et al. (2024) lo cita y lo resume expresamente —«found that the magnitude
+and direction of the SUHII trend were significantly influenced by the selection of
+various rural references»—, de modo que la atribución tiene ahora una fuente
+revisada de por medio. Ese artículo —Liu, Z., Ye, R., Yang, Q., Hu, T., Liu, Y.,
+Chakraborty, T.C. y Liao, Z. (2024), *Science of the Total Environment* 951,
+175631, https://doi.org/10.1016/j.scitotenv.2024.175631— está abierto y ya en
+`02_referencia_rural_vs_natural/`: compara doce definiciones urbanas y rurales
 sobre 103 ciudades áridas y mide 1,41 °C de dispersión media diurna entre
-métodos, con inversión de signo en cerca de la mitad de las ciudades: sirve de
-interlocutor abierto, con cifras legibles, mientras el original no esté. Las
-rutas de descarga comprobadas están en `DESCARGAS_rutas_alternativas.md`.
+métodos, con inversión de signo en cerca de la mitad de las ciudades. Sirve de
+interlocutor abierto, con cifras legibles, mientras el original no esté.
+
+Los dos quedaron citados el 2 de diciembre en 1.2 y en 4.2 del manuscrito, que
+hasta entonces no mencionaba a su interlocutor declarado en ningún sitio: la
+comparación con su sensibilidad vivía en estas notas y no en el texto. En 4.2 se
+sitúa el orden de magnitud —entre dos y tres décimas de grado al cambiar la
+composición de un contorno fijo, frente a 1,41 °C al cambiar la geografía de la
+referencia— con la advertencia de que no son dos medidas de lo mismo. Lo que
+sigue haciendo falta del original es su diseño, para contrastarlo con el de aquí;
+eso no se escribe desde un resumen. El estado del corpus y las rutas comprobadas
+están en `DESCARGAS_rutas_alternativas.md`.

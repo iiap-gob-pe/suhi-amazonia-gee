@@ -1,78 +1,76 @@
-# Qué se puede bajar todavía, y por qué lo demás no
+# Qué falta del corpus, y por qué el diagnóstico anterior era falso
 
-Comprobado el 1 de diciembre de 2026 consultando OpenAlex para las cuarenta
-entradas de la bibliografía que figuran como **sin PDF abierto**, y después
-intentando la descarga por cuantas vías dan los agregadores.
+Rehecho el 2 de diciembre de 2026. La versión del 1 de diciembre decía que
+cuarenta entradas de la bibliografía estaban sin PDF, que diez de ellas eran de
+acceso abierto y que siete se resistían por el filtro antirrobots de las
+editoriales. Eso llevó a bajar siete artículos a mano. Los siete ya estaban en el
+corpus.
 
-## El resultado en una línea
+## De dónde venía el error
 
-De las cuarenta, **diez son legalmente de acceso abierto** y treinta están
-cerradas de verdad. De esas diez solo tres se pudieron bajar: las otras siete las
-sirve el editor con un filtro antirrobots que devuelve 403 a cualquier cliente
-automático, aunque el artículo sea gratuito. No es un problema de
-disponibilidad sino de agente: **esas siete se abren en un navegador normal en
-diez segundos**, y conviene hacerlo a mano en vez de seguir intentándolo por
-código.
+`BIBLIOGRAFIA.md` se generaba únicamente a partir de `_reporte_descarga.json`,
+que registra el resultado de **una** corrida del descargador. La tabla llevaba
+sin regenerarse desde el 31 de agosto de 2026, de modo que marcaba «sin PDF
+abierto» todo lo que entró después, incluidas las descargas manuales del 30 de
+noviembre. La consulta a OpenAlex tomó esa columna como punto de partida y heredó
+su desactualización: las cuarenta entradas sin PDF eran en realidad once, y el
+recuento correcto —setenta de ochenta y uno— estaba ya escrito en
+`PENDIENTES_descarga.md`, que no se leyó antes de medir.
 
-## Las siete abiertas que hay que bajar a mano
+El efecto práctico fue inverso al buscado: de las diez copias abiertas que la
+consulta detectó, tres se bajaron automáticamente y siete a mano, y las diez
+duplicaban ficheros que el corpus ya tenía bajo nombre descriptivo. Las copias
+repetidas se comprobaron leyendo el DOI y el título **dentro** de cada PDF, no
+por su nombre: Manoli (2019) resultó ser incluso el mismo fichero byte a byte.
+Todas se apartaron en `_duplicados/`, que no forma parte del corpus y puede
+borrarse.
 
-Taylor & Francis y Wiley rechazan la descarga programática; Elsevier devuelve la
-página de aterrizaje en lugar del PDF aunque el artículo sea *gold*.
+## Cómo se evita en adelante
 
-| Artículo | DOI | Dónde |
-|---|---|---|
-| Magnitude of urban heat islands largely explained by climate and population | 10.1038/s41586-019-1512-9 | repositorio de la ETH (su servidor dio error 500; reintentar) |
-| The distinction between canopy and boundary-layer urban heat islands (Oke, 1976) | 10.1080/00046973.1976.9648422 | Taylor & Francis, *bronze* |
-| Long-term global trends and influencing factors of surface urban cool and heat islands | 10.1080/17538947.2025.2489731 | Taylor & Francis, *gold* |
-| Google Earth Engine: Planetary-scale geospatial analysis for everyone | 10.1016/j.rse.2017.06.031 | Elsevier, *hybrid* |
-| Urban heat island in the tropics: A review of advances, challenges and future directions | 10.1016/j.cacint.2025.100265 | Elsevier, *gold*; hay copia en HAL que no respondió |
-| The drought of 2010 in the context of historical droughts in the Amazon region | 10.1029/2011GL047436 | Wiley, *bronze*; hay copia en el INPE |
-| Analytical study of land surface temperature with NDVI and NDBI | 10.1080/22797254.2018.1474494 | Taylor & Francis, *gold* |
+`_indexa_corpus.py` recorre las carpetas temáticas, extrae el DOI del texto de
+las tres primeras páginas de cada PDF y escribe `_indice_doi.json`. Ese índice es
+la fuente de verdad del estado del corpus, porque describe el disco y no una
+corrida. `_generar_bibliografia.py` resuelve ahora la columna PDF en tres pasos:
+el DOI leído dentro de los ficheros, la ruta canónica `<categoría>/<clave>.pdf`
+si existe, y solo entonces la ausencia. Regenerar la tabla es, por tanto, una
+operación de dos órdenes que cualquiera puede repetir:
 
-Las dos primeras de esa lista importan para la introducción y la última para el
-índice UTFVI. La tercera es, además, la alternativa abierta más próxima a nuestro
-interlocutor.
+    python estado_del_arte/_indexa_corpus.py
+    python estado_del_arte/_generar_bibliografia.py
 
-## Las tres que sí entraron
+El índice cumple además una función de control: detecta copias repetidas del
+mismo DOI, que es lo que delató el problema. Catorce PDF no exponen un DOI
+legible en sus primeras páginas —actas, metadatos de Naciones Unidas, preprints y
+los Oke antiguos— y para esos sigue valiendo la ruta canónica por nombre.
 
-Quedan ya en el corpus: *Reduced Urban Heat Island intensity under warmer
-conditions* (IOP), *Agricultural expansion dominates climate changes in
-southeastern Amazonia* (IOP) y *Advances on the Global Human Settlement Layer*.
-Las dos de IOP pasaron porque IOP sirve el PDF directo sin filtro.
+## El estado real
 
-## La cuarta, que resuelve un problema de fondo
+**Ochenta y dos entradas, setenta y una con PDF en disco, once ausentes.** La
+entrada ochenta y dos es Liu, Z. et al. (2024), que entró por el repositorio
+público del Departamento de Energía de Estados Unidos
+(https://www.osti.gov/servlets/purl/2483648), fuera del descargador, y por eso
+faltaba en la tabla aunque su PDF estuviera guardado.
 
-Liu, H., He, B.-J., Gao, S., Zhan, Q. y Yang, C. (2023), el interlocutor del
-artículo, sigue cerrado: OpenAlex lo confirma sin ninguna localización abierta.
-Pero hay una vía indirecta que lo suple en parte y que ya está descargada.
+Las once ausentes están enumeradas, con prioridad y con el nombre exacto con que
+deben guardarse, en `PENDIENTES_descarga.md`. Todas están tras muro de pago; para
+ellas no hay ruta automática, sino biblioteca institucional, préstamo
+interbibliotecario o petición a los autores. La única que bloquea argumento es
+Liu, H. et al. (2023), el interlocutor declarado del artículo.
 
-Zehong Liu, Ye, Yang, Hu, Liu, Chakraborty y Liao, *Identification of surface
-urban heat versus cool islands for arid cities depends on choice of urban and
-rural definitions*, se sirve en texto completo desde el repositorio público del
-Departamento de Energía de Estados Unidos
-(https://www.osti.gov/servlets/purl/2483648) y está en
-`02_referencia_rural_vs_natural/`. Hace lo mismo que nosotros pero en seco:
-compara doce métodos de definición urbana y rural sobre 103 ciudades áridas, y
-mide que la diferencia absoluta de SUHII entre métodos supera 1 °C en más de la
-mitad de las ciudades, con una media anual de 1,41 °C de día y 1,09 °C de noche,
-y con **inversión del signo en cerca de la mitad de las ciudades** de día y en
-torno al 10 % de noche. Es una referencia abierta, revisada y citable para
-sostener que la definición de la referencia condiciona el resultado, y sus
-cifras se pueden leer en vez de citarse de un resumen.
+## Lo que sí aportó la ronda
 
-Y, lo más útil: cita a Liu et al. (2023) y resume su hallazgo de forma explícita
-—«found that the magnitude and direction of the SUHII trend were significantly
-influenced by the selection of various rural references»—, lo que permite
-atribuirle esa afirmación con una fuente revisada de por medio en lugar de con
-un resumen de editorial. No sustituye a leer el original, pero sí permite
-escribir la comparación sin inventar nada.
+Dos cosas, ninguna de ellas un PDF que faltara. La primera es Liu, Z. et al.
+(2024), que compara doce definiciones de lo urbano y lo rural sobre ciento tres
+ciudades áridas, mide 1,41 °C de discrepancia media diurna entre métodos y
+registra inversión del signo en cerca de la mitad de las ciudades: es un
+interlocutor abierto, revisado y con cifras legibles mientras Liu, H. et al.
+(2023) siga inaccesible, y además cita y resume expresamente su hallazgo —«found
+that the magnitude and direction of the SUHII trend were significantly influenced
+by the selection of various rural references»—, lo que permite atribuirlo con una
+fuente revisada de por medio. Ambos trabajos están ya citados en 1.2 y en 4.2 del
+manuscrito, que hasta entonces no mencionaba a su propio interlocutor.
 
-## Lo que queda cerrado de verdad
-
-Treinta entradas, entre ellas Liu et al. (2023). Para esas no hay ruta
-automática: biblioteca institucional, préstamo interbibliotecario o petición
-directa a los autores, que en el caso de Liu et al. es razonable porque el
-artículo es el interlocutor declarado del nuestro. Zhang et al. (2006) es un caso
-aparte y peor: no está cerrado sino sin localizar, y lo que falta no es el
-acceso sino saber si la referencia existe tal como se cita (véase
-`REFERENCIAS_pendientes.md`).
+La segunda es la ficha de Liu, H. et al. (2023), que estaba en duda porque el
+apellido compuesto con que se citaba salió de un nombre de fichero. Verificada
+contra Crossref: Liu, Huimin; He, Bao-jie; Gao, Sihang; Zhan, Qingming; Yang,
+Chen, *Remote Sensing of Environment* 296, artículo 113735, octubre de 2023.

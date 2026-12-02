@@ -2,11 +2,11 @@
 
 Documento de decisión editorial, no de método. Acompaña a
 `METODOLOGIA_articulo_diurno.md`, que fija qué sensores entran, y responde la
-pregunta que esa variante deja abierta: con Landsat y MODIS, treinta y una
+pregunta que esa variante deja abierta: con Landsat y MODIS, treinta
 ciudades y cuarenta y un años de serie, qué tipo de artículo conviene escribir.
 
 Fecha: 2026-11-30. Decide el título y el orden de los resultados de
-`MANUSCRITO_RAET_v5_universo31.md`.
+`MANUSCRITO_RAET_v5_universo30.md`.
 
 ---
 
@@ -135,7 +135,7 @@ inventario de precauciones.
 
 El orden de los resultados se sigue de ahí. Primero la base descriptiva, que
 conserva el valor regional del enfoque 2.2 sin pedirle que sostenga el artículo:
-la isla de calor diurna existe y es grande en las treinta y una ciudades, de
+la isla de calor diurna existe y es grande en las treinta ciudades, de
 +3,25 a +8,36 °C. Segundo, el cierre de la hipótesis convencional: la expansión
 del área impermeable, de 1,5 a 9,6 veces, explica el 0,1 % de la varianza de la
 tendencia entre ciudades, y el modelo de panel de doscientas setenta y ocho
@@ -166,7 +166,7 @@ dos lo son respecto de la referencia y de la resolución.
 El título queda sin subtítulo, por decisión del 2026-11-30, y nombra la
 afirmación en lugar de enumerar aportaciones. Se adopta en castellano
 «Dependencia de la isla de calor superficial de la referencia forestal y de la
-escala de observación en treinta y una ciudades de la Amazonía peruana,
+escala de observación en treinta ciudades de la Amazonía peruana,
 1985-2025», y en inglés «Dependence of the surface urban heat island on the
 forest reference and on observation scale in thirty-one Peruvian Amazon cities,
 1985-2025». Es una frase nominal y no una oración declarativa, lo que lo
@@ -175,7 +175,7 @@ universo y el periodo.
 
 Se consideraron y se descartan tres variantes, que quedan registradas por si la
 revista pide acortar. La primera, «Isla de calor superficial frente a bosque
-estable en treinta y una ciudades de la Amazonía peruana, 1985-2025», es más
+estable en treinta ciudades de la Amazonía peruana, 1985-2025», es más
 breve y nombra la referencia, pero pierde el eje de la escala y vuelve al
 registro descriptivo del enfoque 2.2. La segunda, «Cuatro décadas de isla de
 calor superficial en ciudades de la Amazonía peruana medida contra bosque
@@ -194,7 +194,7 @@ las tres sustantivas.
 ## 5. Qué queda pendiente de este cambio
 
 El título, la línea de cita y las palabras clave ya están aplicados sobre
-`MANUSCRITO_RAET_v5_universo31.md`. El resumen, el abstract y los *highlights*
+`MANUSCRITO_RAET_v5_universo30.md`. El resumen, el abstract y los *highlights*
 todavía están escritos para el enfoque 2.1 y para seis sensores, y se reescriben
 en la misma pasada que el recorte de alcance que especifica el apartado 7 de
 `METODOLOGIA_articulo_diurno.md`, porque las dos revisiones tocan los mismos

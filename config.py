@@ -246,6 +246,28 @@ def es_amazonica(ciudad):
     return str(ciudad).strip().lower() not in CIUDADES_REFERENCIA_NO_AMAZONICA
 
 
+# Exclusion por SOPORTE de la referencia, no por geografia. Quillabamba es
+# amazonica por la definicion adoptada, pero su dominio forestal de referencia
+# no admite la estimacion que el indicador exige: medido el 2026-12-02 sobre los
+# 37 anios que su control de calidad declara utiles, 30 de ellos quedan por
+# debajo del piso de 1000 px de MIN_PX_REF, y su maximo es de 1248 px cuando la
+# siguiente ciudad mas pequena del universo (san_ramon) tiene entre 1858 y 2771.
+# Es la unica de las 31 que incumple ese piso en algun anio. Mantenerla obligaba
+# a reportar una mediana zonal sobre menos de 90 ha junto a ciudades con cientos
+# de miles de pixeles, es decir a mezclar dos regimenes de medida en una misma
+# fila; y restringirla a sus 7 anios admisibles la deja por debajo del minimo de
+# ocho anios que exigen los generadores. DECISION del 2026-12-02: fuera de todo
+# analisis, tabla, figura e informe, con el mismo estatuto que las tres no
+# amazonicas. Sus productos por ciudad siguen en disco y el conteo que motiva la
+# exclusion se publica en el manuscrito.
+CIUDADES_SOPORTE_INSUFICIENTE = ("quillabamba",)
+
+
+def tiene_soporte(ciudad):
+    """True si la referencia de la ciudad admite estimacion zonal (MIN_PX_REF)."""
+    return str(ciudad).strip().lower() not in CIUDADES_SOPORTE_INSUFICIENTE
+
+
 # Los anos UTILIZABLES. Definicion unica para todo el proyecto: la comparten
 # reflag_fisico.py, analisis_historico.py (FLAGS_UTILES), build_tabla_viva.py y
 # build_tendencias_mk.py. Toda muestra estadistica debe filtrar con esta.
@@ -307,7 +329,8 @@ def nombre_ciudad(slug):
     return s.replace("_", " ").title()
 
 
-def ciudades_estudio(serie="resumen_anual.csv", solo_amazonicas=True):
+def ciudades_estudio(serie="resumen_anual.csv", solo_amazonicas=True,
+                     con_soporte=True):
     """Universo del estudio leido de DISCO, no cableado a mano.
 
     Habia DOCE listas de 15 ciudades copiadas a mano por el repositorio, de
@@ -320,6 +343,11 @@ def ciudades_estudio(serie="resumen_anual.csv", solo_amazonicas=True):
     verdad acota el universo: `resumen_anual.csv` existe para las 34, pero
     `resumen_anual_mapbiomas.csv` -la serie HOMOGENEA 1985-2025- solo para las
     15 primeras, asi que un analisis que la use no puede abarcar mas que esas.
+
+    Aplica las DOS exclusiones del estudio: las no amazonicas (C1) y las que no
+    tienen soporte en la referencia (MIN_PX_REF). `con_soporte=False` devuelve
+    tambien las segundas, y existe solo para el analisis que documenta por que
+    quedan fuera; ningun consumidor del articulo debe usarlo.
     """
     import os
     raiz = OUTPUT_DIR
@@ -330,6 +358,8 @@ def ciudades_estudio(serie="resumen_anual.csv", solo_amazonicas=True):
         if not os.path.isfile(os.path.join(raiz, c, serie)):
             continue
         if solo_amazonicas and not es_amazonica(c):
+            continue
+        if con_soporte and not tiene_soporte(c):
             continue
         out.append(c)
     return out

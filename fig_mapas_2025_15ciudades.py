@@ -36,8 +36,10 @@ _CANDIDATAS = [
     ("la_merced", "La Merced"), ("satipo", "Satipo"), ("tocache", "Tocache"),
     ("tingo_maria", "Tingo María"), ("chachapoyas", "Chachapoyas"),
 ]
-# El filtro es el del universo del estudio, no una lista aparte.
-CIUDADES = [(s, n) for s, n in _CANDIDATAS if config.es_amazonica(s)]
+# El filtro es el del universo del estudio, no una lista aparte: incluye las dos
+# exclusiones, geografica y de soporte de la referencia.
+CIUDADES = [(s, n) for s, n in _CANDIDATAS
+            if config.es_amazonica(s) and config.tiene_soporte(s)]
 NCOL = 5
 NFIL = -(-len(CIUDADES) // NCOL)
 

@@ -23,7 +23,7 @@ calcula, y el contraste es que ese valor APAREZCA en el texto. Si una cifra se
 mueve y el manuscrito no se actualiza, el valor nuevo no esta y falla.
 
 Uso:
-    python.exe audita_manuscrito.py MANUSCRITO_RAET_v5_universo31.md \
+    python.exe audita_manuscrito.py MANUSCRITO_RAET_v5_universo30.md \
         <OUTPUT_DIR>/cifras_manuscrito.json
 
 Salida con codigo 1 si hay fallos, para poder encadenarlo.
@@ -43,8 +43,11 @@ cuerpo = cuerpo_todo.split("## Pies de figura")[0]
 fallos = []
 
 # «quince» se prohibe solo como TAMANO DE UNIVERSO, no como recuento: «quince de
-# las treinta y una ciudades» es legitimo y «las quince ciudades» no.
+# las treinta ciudades» es legitimo y «las quince ciudades» no. Desde el
+# 2026-12-02 el universo es de TREINTA -Quillabamba sale por soporte de la
+# referencia- y por eso se prohibe tambien el tamano anterior.
 PROHIBIDOS = [u"quince ciudades", u"las quince", u"15 ciudades",
+              u"treinta y una ciudades", u"31 ciudades",
               u"doce ciudades amazónicas", u"escalón instrumental",
               u"no se sostiene", u"destap", u"se leían como", u"al alza",
               u"tejido", u"techo, no", u"un lector que", u"proponemos",
@@ -111,8 +114,6 @@ CIFRAS = [
     ("bosque L8/L9", num(ruta("eras", "L8/L9", "LST_bosque"), 2)),
     ("acoplamiento L5/L7", num(ruta("eras", "L5/L7", "acoplamiento_r"), 3)),
     ("acoplamiento L8/L9", num(ruta("eras", "L8/L9", "acoplamiento_r"), 3)),
-    ("amplificacion L5/L7", num(ruta("eras", "L5/L7", "amplificacion"), 2)),
-    ("amplificacion L8/L9", num(ruta("eras", "L8/L9", "amplificacion"), 2)),
     ("tendencia mediana", num(ruta("tendencia", "sen_mediana_C_decada"), 2)),
     ("brecha mediana", num(ruta("exposicion", "brecha_mediana_C"), 2)),
     ("extremo maximo", num(ruta("exposicion", "extremo_max", "extremo_C"), 2)),
@@ -124,9 +125,30 @@ CIFRAS = [
                                    "salto_C"), 2)),
     ("sigma landsat", num(ruta("bloque_minimo", "landsat", "sigma_C"), 3)),
     ("sigma modis", num(ruta("bloque_minimo", "modis", "sigma_C"), 3)),
-    ("bloque landsat", num(ruta("bloque_minimo", "landsat", "B_anios"), 1)),
-    ("bloque modis", num(ruta("bloque_minimo", "modis", "B_anios"), 1)),
 ]
+
+# Cuatro cantidades se RETIRARON como resultados el 2026-12-02 por no estar
+# identificadas por el diseño: el factor de amplificación (cociente de pendientes
+# con denominador cercano a cero y sin incertidumbre), la longitud mínima de
+# bloque (sin significación ni potencia, y estimada sobre otra muestra), el
+# reparto comun/diferencial del calentamiento y la identidad de las pendientes de
+# Sen. El JSON sigue calculando las dos primeras -son diagnosticos internos- de
+# modo que el auditor ya no exige que aparezcan y si vigila que no vuelvan.
+RETIRADAS = [
+    (u"amplificación", u"factor de amplificación retirado como resultado"),
+    (u"cociente de pendientes urbana/forestal", u"cociente de amplificación"),
+    (u"σ·√2", u"formula de longitud minima de bloque"),
+    (u"longitud mínima de bloque", u"longitud minima de bloque"),
+    (u"calentamiento común", u"reparto comun/diferencial"),
+]
+NEG_RET = re.compile(u"\\b(no|ni|sin|tampoco|nunca|exigiría|exigiria|"
+                     u"requeriría|requeriria|retirad)", re.I)
+for frag, que in RETIRADAS:
+    for m in re.finditer(re.escape(frag), cuerpo, re.I):
+        ini = max(0, m.start() - 160)
+        if not NEG_RET.search(cuerpo[ini:m.end() + 160]):
+            ln = cuerpo[:m.start()].count("\n") + 1
+            fallos.append("  linea %4d  reaparece sin cautela: %s" % (ln, que))
 for etq, val in CIFRAS:
     if val is None:
         fallos.append("  cifra no calculable en el JSON: %s" % etq)
@@ -136,15 +158,34 @@ for etq, val in CIFRAS:
 # Recuentos: el numero tiene que aparecer, y aparecer junto a su total.
 e, t = d["eras"], d["tendencia"]
 RECUENTOS = [
-    ("al alza por era", "%d y %d de las %d"
-     % (e["L5/L7"]["suhi_al_alza"], e["L8/L9"]["suhi_al_alza"],
-        e["L5/L7"]["n_ciudades"])),
     ("al alza serie completa", "%d de las %d ciudades"
      % (t["al_alza"], t["n_ciudades"])),
 ]
 for etq, lit in RECUENTOS:
     if lit not in cuerpo_todo:
         fallos.append("  recuento ausente: %s -> \"%s\"" % (etq, lit))
+
+# Las dos eras NO tienen el mismo numero de ciudades -ocho anios validos por era
+# no los alcanza la misma muestra-, asi que exigir un literal con un solo total
+# forzaba una frase falsa. Se comprueba que los dos recuentos y los dos totales
+# aparezcan juntos, en digitos o escritos.
+PALABRA_N = {24: u"veinticuatro", 25: u"veinticinco", 26: u"veintiséis",
+             27: u"veintisiete", 28: u"veintiocho", 29: u"veintinueve",
+             30: u"treinta", 31: u"treinta y una"}
+
+
+def _formas(n):
+    return [str(n), PALABRA_N.get(n, str(n))]
+
+
+falta_era = []
+for clave in ("L5/L7", "L8/L9"):
+    if not any(f in cuerpo_todo for f in _formas(e[clave]["suhi_al_alza"])):
+        falta_era.append("al alza %s = %d" % (clave, e[clave]["suhi_al_alza"]))
+    if not any(f in cuerpo_todo for f in _formas(e[clave]["n_ciudades"])):
+        falta_era.append("n ciudades %s = %d" % (clave, e[clave]["n_ciudades"]))
+if falta_era:
+    fallos.append("  recuentos por era ausentes: %s" % "; ".join(falta_era))
 
 # El recuento de significativas se exigia como el literal «N de ellas». Esa
 # forma desaparecio el 2026-12-01 al calificarlas de NOMINALES, que es lo que

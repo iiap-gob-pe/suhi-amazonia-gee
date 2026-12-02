@@ -8,7 +8,7 @@ exige justificar las exclusiones con la misma seriedad que las inclusiones,
 porque una exclusión no declarada es indistinguible de un olvido.
 
 Fecha: 2026-11-30. Reemplaza el alcance implícito de
-`MANUSCRITO_RAET_v5_universo31.md`, que arrastraba seis sensores térmicos.
+`MANUSCRITO_RAET_v5_universo30.md`, que arrastraba seis sensores térmicos.
 
 ---
 
@@ -277,7 +277,7 @@ año de corte sigue siendo parte del método.
 
 Sobre los índices derivados, el UTFVI se conserva únicamente como nota
 metodológica sobre la saturación del indicador en régimen amazónico, no como
-sección de resultados. Está calculado para las treinta y una ciudades y su valor
+sección de resultados. Está calculado para las treinta ciudades y su valor
 es negativo en el sentido útil: muestra que una escala calibrada contra la media
 de escena no discrimina cuando la escena es bosque. Esa advertencia cabe en un
 párrafo y no justifica una sección.
@@ -286,7 +286,7 @@ párrafo y no justifica una sección.
 
 ## 5. Universo y muestras declaradas
 
-El universo son las treinta y una ciudades amazónicas con serie homogénea
+El universo son las treinta ciudades amazónicas con serie homogénea
 1985-2025, más Chachapoyas, Bagua Grande y Jaén como controles externos al
 criterio de región natural. La serie diurna de Landsat las cubre a todas, y es
 la que sostiene las tendencias, la descomposición, el contraste de la hipótesis
@@ -322,14 +322,15 @@ cubierta en un tercio mezcla ciudad y entorno en el mismo píxel y diluye
 precisamente el contraste de escala que el artículo mide; sería medirlo con una
 regla que ya incorpora parte del efecto.
 
-El reparto resultante, sobre las treinta y una ciudades amazónicas, es el
-siguiente:
+El reparto resultante, sobre las treinta ciudades amazónicas del universo
+—Quillabamba sale de él el 2 de diciembre de 2026 por soporte insuficiente de su
+referencia a 30 m, no por su geometría a 1 km—, es el siguiente:
 
 | situación a 1 km | amazónicas |
 |---|---:|
 | resuelven con cinco celdas o más en ambos dominios | 18 |
 | entre una y cuatro celdas en algún dominio | 5 |
-| ninguna celda en uno de los dos dominios | 8 |
+| ninguna celda en uno de los dos dominios | 7 |
 
 La restricción se reparte de forma asimétrica entre los dos dominios, y esa
 asimetría es informativa. En las ciudades de llanura el dominio que falla es el
@@ -337,12 +338,12 @@ urbano, porque su mancha construida no alcanza los diez kilómetros cuadrados
 contiguos que exige la cobertura mayoritaria; Aucayacu con cuatro celdas,
 Contamana con cuatro y Nauta con cinco son los casos claros. En las de selva
 alta falla el forestal, y por el motivo opuesto: La Merced, Mazamari, Pangoa,
-Pichanaqui, Satipo, San Ramón, Oxapampa y Quillabamba tienen cero celdas de
-bosque porque la referencia está fragmentada en laderas y no forma parches de un
-kilómetro. Tarapoto es el caso extremo, con cincuenta y una celdas urbanas y
-solo seis de bosque.
+Pichanaqui, Satipo, San Ramón y Oxapampa tienen cero celdas de bosque porque la
+referencia está fragmentada en laderas y no forma parches de un kilómetro
+—Quillabamba era la octava de esta lista y ya no está en el universo—. Tarapoto
+es el caso extremo, con cincuenta y una celdas urbanas y solo seis de bosque.
 
-Esas ocho ciudades sin referencia forestal a 1 km quedarán fuera de la serie
+Esas siete ciudades sin referencia forestal a 1 km quedarán fuera de la serie
 gruesa con cualquier umbral razonable, y conviene presentarlo como resultado y
 no como laguna: la dependencia de escala del indicador no es solo de magnitud
 sino de existencia, porque hay ciudades para las que la SUHI a 1 km no está
@@ -358,7 +359,7 @@ resto es un supuesto que debe declararse junto a la cifra.
 ## 6. Correspondencia con los productos en disco
 
 La variante no necesita ningún producto que no esté ya generado. La serie diurna
-homogénea de Landsat existe para las treinta y una ciudades amazónicas y los
+homogénea de Landsat existe para las treinta ciudades amazónicas y los
 tres controles, con las máscaras impermeables anuales de MapBiomas colección 4 y
 la referencia forestal de Dynamic World descrita en el manuscrito; la
 descomposición en términos de nivel y los drivers de cobertura están
@@ -377,7 +378,7 @@ amazónica, pequeña en magnitud, tiene una estructura espacial que una celda de
 
 ## 7. Lo que el recorte cambia en el manuscrito actual
 
-Sobre `MANUSCRITO_RAET_v5_universo31.md`, aplicar esta variante implica retirar
+Sobre `MANUSCRITO_RAET_v5_universo30.md`, aplicar esta variante implica retirar
 la sección de patrón multisensor y su figura, las dos tablas que contienen la
 serie paralela de Sentinel-3 y el contraste entre fases y clases de resolución,
 y la afirmación de concordancia entre cuatro sensores nocturnos. La sección de

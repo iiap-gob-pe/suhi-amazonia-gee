@@ -163,6 +163,36 @@ debe decirlo así.
 
 ---
 
+## 9 bis. Una exclusión posterior, por soporte y no por criterio
+
+Decidido el 2 de diciembre de 2026, tras procesar las diecinueve que faltaban.
+**Quillabamba sale del universo**, de modo que el estudio analiza treinta
+ciudades. No incumple C1–C4: cumple los cuatro criterios de selección y entró en
+el procesamiento. Lo que no tiene es soporte para el denominador del indicador.
+
+Su dominio forestal de referencia va de 661 a 1248 píxeles de 30 m, y en 30 de
+sus 37 años útiles queda por debajo del piso de 1000 píxeles —90 hectáreas— con
+que `MIN_PX_REF` acota la estimación de una mediana zonal. Es la única del
+universo que lo incumple en algún año: la siguiente más pequeña, San Ramón,
+tiene entre 1858 y 2771. Restringirla a sus siete años admisibles la dejaría por
+debajo del mínimo de ocho años con que se estiman las tendencias, y mantenerla
+suponía publicar en la misma tabla una mediana calculada sobre menos de un
+kilómetro cuadrado junto a ciudades con cientos de miles de píxeles.
+
+La exclusión se implementa en `config.CIUDADES_SOPORTE_INSUFICIENTE` y la aplica
+`config.ciudades_estudio()` junto a la de las no amazónicas, con el mismo
+estatuto: fuera de todo análisis, tabla, figura e informe. Sus productos por
+ciudad siguen en disco —se procesaron— y su informe también, pero ningún
+consumidor del estudio los lee. El conteo que motiva la decisión se publica en
+2.1 del manuscrito, que es donde el lector puede juzgarla.
+
+Conviene distinguirla de la restricción a 1 km, que es otra cosa: Quillabamba
+era además una de las ocho ciudades sin ninguna celda forestal de 1 km, pero esa
+geometría no habría bastado para excluirla del estudio, porque siete ciudades
+más están en el mismo caso y siguen dentro con su serie de 30 m.
+
+---
+
 ## 10. Lo que queda abierto
 
 - **Procesar o no las 19.** Es la decisión de alcance que sigue.

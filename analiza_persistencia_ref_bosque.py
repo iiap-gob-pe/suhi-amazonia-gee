@@ -461,9 +461,12 @@ def agregar():
     # ningun agregado ni informe: no son amazonicas (config, 2026-11-30), y
     # mezclar su bosque seco o su bosque de altura con el humedo amazonico
     # haria que la fraccion persistente no midiera lo mismo en cada fila.
+    # Las DOS exclusiones del estudio: no amazonicas y sin soporte en la
+    # referencia (Quillabamba, 2026-12-02). Filtrar solo por `es_amazonica`
+    # metia aqui una ciudad que ningun otro agregado cuenta.
     cs = [c for c in sorted(os.listdir(D))
           if os.path.isfile(os.path.join(D, c, "persistencia_referencia.json"))
-          and config.es_amazonica(c)]
+          and config.es_amazonica(c) and config.tiene_soporte(c)]
     fp_res, fp_ef = [], []
     for c in cs:
         with open(os.path.join(D, c, "persistencia_referencia.json"),

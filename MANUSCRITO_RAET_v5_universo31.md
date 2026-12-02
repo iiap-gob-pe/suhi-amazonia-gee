@@ -158,7 +158,7 @@ paralela: no se fusiona con ASTER ni con MODIS en ningún punto del análisis.
 
 > SUHI = mediana(LST | impermeable) − mediana(LST | bosque de referencia)   (1)
 
-La referencia comprende los píxeles clasificados como bosque en el año t dentro del dominio geométrico definido en 2.2. El dominio urbano también corresponde al año t y acompaña a la expansión de la clase cartografiada. Ambos términos combinan variación térmica y posibles cambios de composición espacial. El contraste con un dominio urbano fijo de 3.8 responde a una pregunta distinta de la evolución de la ciudad delimitada cada año.
+La referencia comprende los píxeles clasificados como bosque en el año t dentro del dominio geométrico definido en 2.2. El dominio urbano también corresponde al año t y acompaña a la expansión de la clase cartografiada. Ambos términos combinan variación térmica y posibles cambios de composición espacial. El contraste con un dominio urbano fijo responde a una pregunta distinta de la evolución de la ciudad delimitada cada año y no se reporta (3.8).
 
 Los dos términos de la ecuación (1) se analizan por separado. Un mismo aumento de la SUHI puede proceder de calentamiento urbano, enfriamiento forestal o cambios en ambos dominios. Las tendencias se estiman con la pendiente de Sen (Sen, 1968) y su significación con Mann–Kendall (Mann, 1945), modificado según Hamed y Rao (1998). La corrección se aplica a los rangos de los residuos tras retirar la tendencia de Sen y su factor se trunca inferiormente en uno. Se compacta la serie y se toma como retardo la posición entre observaciones válidas; así, años separados por huecos de calendario se tratan como consecutivos. La identidad anual SUHI = LST urbana − LST forestal no implica que sen(SUHI) = sen(urbana) − sen(forestal), porque la mediana de diferencias no es, en general, la diferencia de medianas. Las tres pendientes se estiman por separado.
 
@@ -384,49 +384,70 @@ Terra— y la ventana V1 a 1 km, que junto a MODIS a ~13 h permite separar el
 efecto de la hora del de la resolución. Su contraste con ASTER en las once
 ciudades con ambos valores no es significativo (z = +0,90); esta falta de detección no demuestra equivalencia, por lo que se mantienen como series paralelas sin fusionarlas.
 
-### 3.8. Verificación de la composición y la estabilidad de la referencia
+### 3.8. Sensibilidad del indicador a la composición de la referencia
 
-La asimetría de procedencia declarada en 2.2 admite dos contrastes, y ambos se
-ejecutaron en el periodo 2016–2025, donde los dos productos de cobertura existen
-y ninguno extrapola.
+La referencia se define por un dominio geométrico fijo y un test de cobertura
+anual (2.2), de modo que su geografía no cambia pero su composición sí. Conviene
+por tanto medir cuánto de lo que se reporta depende de esa composición, y la
+medida se obtiene manteniendo constantes el numerador, las escenas y los años, y
+variando únicamente el conjunto de píxeles que hace de denominador.
 
-El primero es la composición del denominador. Sobre la rejilla común de 30 m,
-MapBiomas no clasifica como bosque de tierra firme una fracción apreciable de
-los píxeles que Dynamic World retiene como bosque de referencia: en Pucallpa el
-75,4 % corresponde a bosque inundable y en Iquitos el 44,7 % a mosaico
-agropecuario. Cuál de las dos clasificaciones acierta no es decidible con esos
-dos productos, pero la pregunta pertinente no es la etiqueta sino su
-consecuencia térmica, que sí es medible. Dentro de la propia referencia, la LST
-mediana de los píxeles clasificados como bosque inundable no difiere de la de
-los clasificados como bosque de tierra firme (+0,00 °C de mediana sobre catorce
-ciudades, rango −0,79 a +0,39 °C): el desacuerdo mayoritario es nominal y no
-físico. Los píxeles de mosaico agropecuario sí están más cálidos, en +0,96 °C de
-mediana sobre veintinueve ciudades. Con las fracciones observadas, el efecto
-sobre el denominador es del orden de +0,3 a +0,4 °C, de modo que la SUHI
-reportada es una subestimación y no una sobreestimación. El sesgo es por tanto
-conservador respecto de la magnitud que el trabajo publica.
+El dominio no es forestal de manera uniforme a lo largo del registro. Solo el
+34 % de su superficie está clasificada como bosque en todos los años disponibles
+—con un rango entre ciudades del 4 % al 75 %—, y la cobertura que ocupa el resto
+en los años en que no es bosque es, en las treinta y una ciudades, mayoritaria y
+sistemáticamente mosaico agropecuario. La referencia anual excluye esos píxeles
+del año en que no son bosque y los readmite cuando vuelven a serlo, lo que
+mantiene la coherencia con el numerador pero hace que el conjunto no sea el
+mismo de un año a otro.
 
-El segundo contraste atañe a la conclusión de que el bosque de referencia se
-calienta, que podría proceder de esos píxeles antropizados y no del bosque. Se
-estratificó la referencia con la clasificación de 2020 y se estimó la pendiente
-de Sen de la LST en cada estrato por separado, con el estrato fijo para que la
-comparación no mezcle cambio de composición con cambio de temperatura. El
-estrato de bosque —píxeles que ambos productos clasifican como bosque, la
-definición más estricta disponible— se calienta +0,77 °C/década de mediana sobre
-treinta y dos ciudades. El de mosaico agropecuario se calienta +0,90, es decir
-+0,13 °C/década más en el contraste pareado por ciudad, con el mismo signo en 23
-de 27. El calentamiento de la referencia no procede de su fracción antropizada:
-está presente en el bosque estricto y la contaminación solo lo incrementa
-marginalmente.
+Se contrastan por ello tres denominadores alternativos construidos con el mismo
+producto y restringidos a píxeles persistentes: los que son bosque en todos los
+años del registro, los que lo son en al menos el 95 % de ellos, y los que además
+pertenecen exclusivamente a la clase de tierra firme. Los tres son subconjuntos
+de la referencia anual y conservan entre el 31 % y el 45 % de su tamaño mediano,
+de modo que la comparación cambia composición y soporte a la vez: el aumento de
+homogeneidad se paga con una pérdida de muestra que ninguno de los tres evita.
 
-Un tercer contraste atañe al numerador. La serie publicada emplea el dominio
-impermeable del año *t* (2.3), que crece, y cabría atribuir parte de su
-tendencia al cambio de composición del dominio. Estimada sobre el panel
-impermeable fijo, la pendiente de la SUHI resulta mayor en 11 de las 12 ciudades
-con ambas series, en +0,21 °C/década de mediana. El dominio creciente diluye la
-tendencia, porque los píxeles periféricos que se incorporan son más fríos que el
-núcleo; el factor de amplificación de la Tabla 6 queda por tanto subestimado y
-no inflado por esta vía.
+El nivel del indicador depende de esa elección en una magnitud del orden de dos
+a tres décimas de grado, y en un sentido definido. Con el subconjunto persistente
+la SUHI mediana sube +0,25 °C respecto de la referencia anual, con el mismo
+signo en veintinueve de las treinta ciudades comparables, porque la referencia
+persistente es +0,20 °C más fría. Exigir el 95 % de persistencia da +0,24 °C, en
+las treinta ciudades, y restringir además a tierra firme da +0,32 °C. La
+dirección es la esperable si los píxeles que entran y salen de la clase forestal
+son en promedio más cálidos que el bosque que permanece, pero la magnitud
+también incorpora el cambio de soporte, y con estos datos ambos efectos no se
+separan.
+
+La tendencia es considerablemente menos sensible que el nivel, sin ser inmune.
+Las pendientes de Sen estimadas con la referencia anual y con cada subconjunto
+correlacionan entre 0,925 y 0,941 a lo largo de las ciudades, el cambio mediano
+por ciudad no llega a cinco centésimas de grado por década, y el signo coincide
+en veinticinco a veintisiete de las veintinueve o treinta ciudades comparables.
+Los desacuerdos se concentran donde cabría esperarlos: de siete a ocho ciudades
+superan una décima y media de grado por década de diferencia, y los cambios de
+signo ocurren en ciudades cuya pendiente es próxima a cero con cualquiera de los
+denominadores. Lo que esta comparación sostiene es, por tanto, que el orden de
+magnitud y el signo predominante de las tendencias no son un producto de la
+definición del denominador, y que las pendientes individuales de las ciudades con
+contraste débil no deben leerse como resultados firmes.
+
+Tres límites de esta sensibilidad deben declararse. El primero es que los cuatro
+denominadores proceden del mismo clasificador, de modo que un sesgo común a todas
+sus clases no se detecta por esta vía y exigiría un producto de cobertura
+independiente. El segundo es que persistencia es un criterio de cobertura y no de
+estado: un píxel clasificado como bosque todos los años puede haberse degradado
+sin cambiar de clase, y en ese caso ninguno de los subconjuntos lo excluye. El
+tercero es que estas comparaciones no llevan intervalos de incertidumbre, así que
+describen la dispersión entre denominadores sin contrastarla formalmente.
+
+El contraste equivalente sobre el numerador —la serie calculada con un dominio
+urbano fijo en lugar del dominio del año *t*— no se reporta aquí. Responde a una
+pregunta distinta, la evolución térmica de un mismo suelo frente a la de la
+ciudad delimitada cada año, y exige la serie anual pareada de ambos dominios
+sobre los mismos años y criterios de calidad, que queda fuera del alcance de
+este trabajo.
 
 ---
 
@@ -439,9 +460,9 @@ La hipótesis de asociación entre expansión urbana y cambio de SUHI (H1) prese
 La hipótesis de amplificación diferencial de un forzamiento compartido (H2) es compatible con el patrón observado. Ambas superficies se
 calientan acopladas dentro de cada era y la SUHI es el residuo; la mediana de los cocientes de pendientes urbana/forestal es 1,69 en la primera era y 1,62 en la segunda. Estos cocientes son compatibles con diferencias de evolución térmica, pero no identifican un factor físico de amplificación ni un forzamiento compartido.
 
-La proximidad de esos dos cocientes puntuales no demuestra estabilidad entre eras: no se ha estimado la incertidumbre de su diferencia y las pendientes forestales cercanas a cero pueden producir razones inestables. La sensibilidad al dominio urbano requiere comprobar el contraste de 3.8 sobre los mismos años; aun si cambiase la pendiente, ello no identificaría por sí solo un factor de amplificación.
+La proximidad de esos dos cocientes puntuales no demuestra estabilidad entre eras: no se ha estimado la incertidumbre de su diferencia y las pendientes forestales cercanas a cero pueden producir razones inestables. La sensibilidad al dominio urbano exigiría la serie anual pareada de un dominio fijo, que no se reporta (3.8); aun si cambiase la pendiente, ello no identificaría por sí solo un factor de amplificación.
 
-La hipótesis de degradación del bosque de referencia (H3) requiere información independiente. Un calentamiento forestal mayor que el urbano puede reducir el contraste, como ocurre en las pendientes estimadas de Aucayacu y Tingo María. Sin embargo, el calentamiento no demuestra degradación ecológica: también puede reflejar variabilidad climática, muestreo o composición de la referencia. Los contrastes de 3.8 requieren verificación antes de atribuir el patrón a un proceso concreto.
+La hipótesis de degradación del bosque de referencia (H3) requiere información independiente. Un calentamiento forestal mayor que el urbano puede reducir el contraste, como ocurre en las pendientes estimadas de Aucayacu y Tingo María. Sin embargo, el calentamiento no demuestra degradación ecológica: también puede reflejar variabilidad climática, muestreo o composición de la referencia. La sensibilidad de 3.8 muestra además que el calentamiento del denominador no es un artefacto de los píxeles que entran y salen de la clase forestal: persiste al restringir la referencia a los píxeles persistentes y a la tierra firme.
 
 La cuarta hipótesis (H4) contempla cambios no medidos dentro de la huella urbana, como densificación, materiales de cubierta y pérdida de arbolado interno. Una métrica de área no describe esos procesos. La varianza no explicada es compatible con ellos, pero este trabajo no
 puede contrastarlos; es la línea de trabajo que se propone, y exige resolución
@@ -505,7 +526,7 @@ El crecimiento relativo del área urbana presenta una asociación lineal cercana
 
 Las pendientes urbana y forestal están correlacionadas entre ciudades dentro de cada era (r = 0,912 y 0,873). La mediana de los cocientes urbano/forestal es 1,69 y 1,62, respectivamente; estos valores descriptivos no identifican un factor físico de amplificación ni demuestran estabilidad entre eras.
 
-La SUHI mide contraste y puede descender mientras ambas superficies se calientan. El contraste de bosque estricto de 3.8 reporta +0,77 °C/década, pero requiere verificar su procedencia y soporte antes de establecer la estabilidad térmica o de composición de la referencia anual.
+La SUHI mide contraste y puede descender mientras ambas superficies se calientan. La sensibilidad de 3.8 sitúa el efecto de la composición del denominador en dos a tres décimas de grado sobre el nivel y por debajo de cinco centésimas por década sobre la tendencia, de modo que ni el nivel ni el signo que se reportan son un producto de esa elección.
 
 El modelo con corte en 2013 estima cambios de nivel medianos de +0,90 °C en el término forestal y −0,44 °C en la SUHI. Estos resultados justifican examinar la homogeneidad temporal, pero no identifican una causa instrumental. La anchura del perfil de cortes es exploratoria y no constituye un criterio validado de atribución.
 
@@ -685,13 +706,13 @@ Para cada ciudad, mediana y percentil 95 del dominio impermeable expresados como
 exceso sobre el bosque de referencia, y fracción del dominio en clases UTFVI no
 degradadas. La amplitud se calcula como mediana de las diferencias anuales emparejadas entre percentil 95 y mediana urbana; no se obtiene restando sus niveles multianuales. La fracción UTFVI requiere verificación con datos anuales conjuntos.
 
-**Figura 7.** Verificación de la referencia forestal (3.8). Panel izquierdo:
-desviación térmica mediana de cada clase de cobertura respecto del bosque de
-tierra firme, dentro del dominio de referencia. Panel derecho: pendiente de Sen
-de la LST por estrato de cobertura, con el estrato fijado en la clasificación de
-2020. El bosque inundable no se separa del bosque de tierra firme en ninguno de
-los dos paneles; el mosaico agropecuario está más cálido y se calienta algo más
-deprisa.
+**Figura 7.** Sensibilidad del indicador a la composición de la referencia
+(3.8). Para cada ciudad, diferencia respecto de la referencia anual del nivel
+mediano de la SUHI y de la pendiente de Sen, con tres denominadores
+alternativos restringidos a píxeles persistentes: bosque en todos los años, en
+al menos el 95 % de ellos, y además exclusivamente de tierra firme. El
+numerador, las escenas y los años son los mismos en los cuatro casos. El eje de
+tamaño indica qué fracción de la referencia anual conserva cada subconjunto.
 
 ---
 

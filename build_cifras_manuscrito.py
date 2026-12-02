@@ -166,18 +166,48 @@ def nivel(ciudades, cat):
             "sen_C_decada": (mk or {}).get("sen_C_decada"),
             "p_hr": (mk or {}).get("p_hr"),
             "clase_intensidad": (cat.get(c) or {}).get("clase_intensidad_etq"),
-            "utfvi_sin_degradar": _sin_degradar(cat.get(c)),
+            "utfvi_sin_degradar": _sin_degradar(c, aa),
         })
     filas.sort(key=lambda r: -(r["suhi_med_C"] or -99))
     return filas
 
 
-def _sin_degradar(row):
-    """Fraccion del tejido impermeable en clases UTFVI no degradadas (1-3)."""
-    if not row:
-        return None
-    v = [_num(row.get("utfvi_imp_c%d" % i)) for i in (1, 2, 3)]
-    return sum(x for x in v if x is not None) if any(x is not None for x in v) else None
+_UTFVI_ANUAL = None
+
+
+def _utfvi_anual():
+    """Fraccion CONJUNTA anual en clases UTFVI 1-3, por ciudad y ano.
+
+    Hasta el 2026-12-01 esta fraccion se obtenia sumando `utfvi_imp_c1`, `c2` y
+    `c3` de `categoria_islas.csv`, que son medianas temporales POR CLASE. La suma
+    de medianas no es la mediana de la suma: cada clase alcanza su mediana en
+    anos distintos, de modo que la suma podia incluso pasar de uno. Se calcula
+    ahora la fraccion conjunta de cada ano desde `categoria_islas_utfvi.csv` -las
+    seis clases son exhaustivas y comparten el denominador `px_imp`- y solo
+    despues se toma la mediana entre anos. Lo advirtio la revision externa del
+    2026-12-01.
+    """
+    global _UTFVI_ANUAL
+    if _UTFVI_ANUAL is not None:
+        return _UTFVI_ANUAL
+    _UTFVI_ANUAL = {}
+    fp = os.path.join(config.OUTPUT_DIR, "categoria_islas_utfvi.csv")
+    if not os.path.exists(fp):
+        return _UTFVI_ANUAL
+    with open(fp, newline="", encoding="utf-8") as fh:
+        for r in csv.DictReader(fh):
+            v = [_num(r.get("imp_c%d" % i)) for i in (1, 2, 3)]
+            if any(x is None for x in v) or not _num(r.get("px_imp")):
+                continue
+            _UTFVI_ANUAL.setdefault(r["ciudad"], {})[int(r["anio"])] = sum(v)
+    return _UTFVI_ANUAL
+
+
+def _sin_degradar(ciudad, anios):
+    """Mediana entre anos de la fraccion conjunta en clases UTFVI 1-3."""
+    por_anio = _utfvi_anual().get(ciudad) or {}
+    v = [por_anio[a] for a in anios if a in por_anio]
+    return med(v) if v else None
 
 
 def por_era(ciudades):

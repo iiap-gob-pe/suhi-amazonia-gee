@@ -35,6 +35,7 @@ los componentes de inteligencia artificial.
   - 4.2. Cuatro máscaras anidadas
   - 4.3. Delimitación operativa (pasos)
   - 4.4. Justificación de la referencia de bosque estable
+  - 4.4bis. El bosque de referencia se deriva del MapBiomas de cada año
   - 4.5. Referencia natural en ciudades de valle seco (Jaén, Bagua Grande)
 - **5.** Cálculo de SUHI (Producto 6)
   - 5.1. Jerarquía del reporte: un estimador, varias diagnósticas
@@ -56,7 +57,8 @@ los componentes de inteligencia artificial.
   - 7.6. Trazabilidad del reporte
   - 7.7. Composición temporal del compuesto anual: qué días y meses lo forman
   - 7.8. Hora de adquisición: los cinco sensores, en hora de Perú
-  - 7.9. Corrección por altitud de los umbrales físicos (día y noche)
+  - 7.9. Corrección por altitud de los umbrales físicos (noche)
+  - 7.10. Cuántos años válidos hace falta, y a qué análisis alcanza cada ciudad
 - **8.** La unidad de análisis
   - 8.1. Los tres ejes de la unidad, y a cuál es sensible el estimador
   - 8.2. Las cuatro ventanas horarias (no «día» y «noche»)
@@ -192,11 +194,98 @@ numerador/referencia/estadístico/sensor proviene.
 El universo de "ciudades amazónicas" se define mediante criterios técnicos
 explícitos, no discrecionales:
 
-- **C1 — Dominio amazónico (obligatorio):** Selva Baja (<400 m) o Selva Alta
-  (400–1000 m) drenando a la cuenca amazónica, con bosque amazónico como
-  cobertura dominante en el buffer de 10 km (Dynamic World TREES modal o dominio
-  MapBiomas).
-- **C2 — Umbral poblacional (obligatorio):** población urbana ≥ 20 000 hab.
+- **C1 — Dominio amazónico (obligatorio):** el punto del centro poblado cae
+  dentro del polígono de la **región natural Selva** del mapa oficial de
+  Regiones Naturales del Perú (Costa / Sierra / Selva), capa `peru_regiones_`
+  (campo `REG_DESC`, atributo REG0305, últ. mod. 10-03-05), descargada de
+  **GEOPERÚ**, Plataforma Nacional de Datos Georreferenciados (PCM–SGTD, IDE
+  PERÚ). Superficie del polígono: 779 514 km². La región natural Selva es, en
+  esa cartografía, la **unión de Selva Alta y Selva Baja**: no vienen como
+  polígonos separados.
+
+  *Es un criterio de polígono, no de altitud.* Las versiones anteriores de este
+  documento fijaban bandas de <400 m y 400–1000 m sin declarar sobre qué
+  superficie se medía la cota (casco urbano, mediana del AOI o bosque de
+  referencia). Medida sobre el AOI, La Merced da 1 464 m: incumplía su propio
+  criterio mientras se contaba entre las doce amazónicas. Un polígono oficial
+  no tiene esa ambigüedad y es reproducible por un tercero con una sola
+  intersección espacial.
+
+  La **subregión Selva Alta / Selva Baja** se sigue reportando como atributo
+  descriptivo y se resuelve con la cota de 400 m de Pulgar Vidal aplicada a la
+  **elevación mediana del AOI** que calcula el propio pipeline. No se toma de
+  la ecorregión del MINAM porque esa cartografía mapea como *Bosque Tropical
+  Amazónico* los fondos de valle del Alto Mayo y del Huallaga, que están entre
+  500 y 950 m: por ese camino Moyobamba (948 m), Rioja (836 m), Nueva Cajamarca
+  (855 m), Satipo (956 m) y Tocache (532 m) saldrían etiquetadas como Selva
+  Baja, que es físicamente insostenible.
+
+  Dos capas acompañan al criterio como **comprobación**, sin intervenir en él:
+  las *Ecorregiones del Perú* del MINAM (`TEM_BIOLO_ECORREGIONES_FINAL`, base
+  de Brack 1976, 1986) y la *Propuesta Técnica de Límites Amazónicos* de la
+  DGOT-MINAM. Las dos cartografías oficiales **no coinciden en el piedemonte**:
+  de los 2 886 centros poblados del país categorizados como ciudad, villa o
+  pueblo, 821 caen en ecorregión amazónica del MINAM y 471 en la región natural
+  Selva, con 456 en común; la diferencia son 353 puntos que el MINAM llama
+  *Selva Alta (Yungas)* y las regiones naturales llaman Sierra. **Este
+  protocolo usa la región natural Selva** y lo declara explícitamente.
+
+  La condición de "ciudad o pueblo" tampoco la fija un umbral inventado aquí:
+  es la **categoría oficial del IGN** (`CAT_POBLAD` ∈ {CIUDAD, VILLA, PUEBLO})
+  en la capa `CCPP_IGN100K` a 1:100 000, 136 587 centros poblados.
+
+  El criterio está **ejecutado sobre el padrón nacional completo** en
+  `build_universo_selva.py`; el universo resultante, el mapa interactivo con la
+  ficha C1–C6 de cada centro poblado y las fuentes están en
+  `<data>/universo_selva/` (ver `<data>/LEEME.md`).
+- **C2 — Consolidación urbana (obligatorio):** mancha contigua de superficies
+  impermeables/construidas **≥ 1 km²**. El valor se deriva de la resolución del
+  sensor térmico: una mancha compacta de lado *L* píxeles conserva (L−2)²
+  píxeles interiores no contaminados por mezcla espectral, y exigir que al
+  menos la mitad del área sea interior puro obliga a L ≥ 7. A los 100 m nativos
+  del térmico Landsat eso son **0,49 km²**, así que el umbral de 1 km² lleva un
+  factor 2 de margen. **A 1 km de MODIS/VIIRS el mismo cálculo da 49 km², que
+  ninguna ciudad amazónica peruana alcanza** (§4.2 de
+  `JUSTIFICACION_CRITERIOS.md`): los productos SUHI de 1 km de este protocolo
+  están diluidos por píxeles mixtos y deben presentarse con esa advertencia.
+- **C3 — Umbral poblacional (obligatorio):** **≥ 10 001 habitantes**, medidos
+  **sobre la aglomeración urbana contigua que delimita C2**, no sobre el centro
+  poblado suelto. Esto último importa: Iquitos como centro poblado son 144 463
+  habitantes, pero la ciudad incluye Punchana y San Juan de Miraflores, que el
+  censo lista aparte; Pucallpa va con Puerto Callao; y Tocache, con 15 752,
+  suspendería un umbral de 20 000 pese a ser una de las ciudades del estudio.
+
+  **El valor está anclado en dos criterios independientes que coinciden.**
+
+  *Funcional.* 10 001 es el límite inferior del **rango 7.º, «Ciudad Menor
+  Principal», del Sistema Nacional de Centros Poblados** (SINCEP,
+  D.S. 022-2016-VIVIENDA art. 9), y es **el rango más bajo al que el RATDUS
+  sigue asignando la función de centro dinamizador** (art. 10, cuadro 01). Del
+  rango 8.º hacia abajo el reglamento los degrada a «centro secundario que
+  desempeña funciones de servicios de apoyo a la producción localizada y
+  funciones complementarias a los centros poblados del distrito»: dejan de ser
+  nodos urbanos autónomos. El estudio cubre, por tanto, **las ciudades que el
+  Estado peruano reconoce como centros dinamizadores de su red urbana**.
+
+  *Físico.* La relación alométrica medida sobre 161 aglomeraciones de este
+  universo, log₁₀(mancha km²) = −3,682 + 0,935·log₁₀(población) con r = 0,939,
+  dice que a 10 000 habitantes la mancha mediana es 1,15 km² y el 90 % de las
+  ciudades supera 0,64 km², por encima del mínimo de 0,49 km² que exige el
+  térmico Landsat (ver C2). A 5 000 habitantes ese percentil cae a 0,33 km² y
+  **no** lo alcanza. La frontera física está también en 10 000.
+
+  *Lo que no se puede afirmar.* El Reglamento de Demarcación
+  (D.S. 019-2003-PCM, art. 9) define «ciudad» desde 5 001 habitantes, y el
+  RATDUS asigna el Plan de Desarrollo Urbano desde 5 000: **ninguno de los dos
+  justifica 10 000 ni 20 000**. Y **no existe fuente sanitaria** que fije un
+  umbral de relevancia poblacional frente al calor; versiones anteriores de
+  este documento lo insinuaban y se ha retirado.
+
+  La fuente de población es el **Censo 2017** del INEI mientras el INEI publica
+  el **Censo 2025** por ciudad. La jerarquía de tamaños se reporta con los
+  **rangos del SINCEP**, no con los niveles N1–N3 de versiones anteriores, que
+  juntaban dos rangos oficiales sin motivo.
+
   La fuente oficial es el **Censo Nacional 2025** del INEI (Censos Nacionales
   XIII de Población y VIII de Vivienda, ejecutados ago–oct 2025; resultados en
   <https://censos2025.inei.gob.pe/>). Mientras el INEI publica los resultados
@@ -207,51 +296,158 @@ explícitos, no discrecionales:
   (50 000–250 000), N3 menores (20 000–50 000). Los niveles deben re-verificarse
   con el dato 2025 antes del reporte final; un cambio de nivel solo reordena la
   prioridad de ejecución, no altera el cálculo del SUHI.
-- **C3 — Consolidación urbana (obligatorio):** mancha contigua de superficies
-  impermeables/construidas ≥ ~1 km², de modo que en el buffer de 10 km puedan
-  delimitarse el dominio impermeable y una referencia natural de bosque.
-- **C4 — Viabilidad del registro satelital (clasificatorio):** ciudades con ≥ 5
-  escenas Landsat útiles/año reciben tratamiento temporal completo; las de
-  registro pobre, tratamiento reducido.
-- **C5 — Disponibilidad mínima de datos térmicos (exclusión técnica):** si tras
-  QA por píxel y verificación de cobertura una ciudad no alcanza muestra mínima
-  para un diagnóstico SUHI defendible, se registra como "no procesable por
-  datos insuficientes" y no se calcula SUHI (evita resultados espurios).
+- **C4 — Viabilidad del registro satelital (clasificatorio):** **≥ 5 escenas
+  Landsat útiles/año** para entrar; **≥ 10 para tratamiento temporal completo**.
+  Los dos valores se derivan del sesgo de muestreo estacional ya medido en el
+  proyecto sobre 488 pares ciudad-año: con 3–4 escenas el percentil 90 del
+  sesgo del SUHI anual es 0,75 °C (dos tercios del ruido interanual de
+  1,16 °C), con 5–6 baja a 0,58 °C (la mitad del ruido) y **la curva se aplana
+  en 10–14 escenas** (0,39 °C), sin mejorar ya hasta las 25.
+- **C5 — Disponibilidad mínima de datos térmicos (exclusión técnica):**
+  **≥ 10 años con SUHI calculado**, de modo que el nivel multianual tenga error
+  estándar ≤ 1,16/√10 ≈ 0,37 °C. Si tras el QA una ciudad no los alcanza, se
+  registra como "no procesable por datos insuficientes" y no se calcula SUHI.
+  **Las tendencias por ciudad quedan fuera de lo que C5 puede garantizar:** el
+  ruido interanual medido exige una mediana de 48 años para que la pendiente de
+  una ciudad sea detectable, y la serie disponible es de 41 (1985–2025). El
+  protocolo declara el nivel multianual y el cambio por bloques de décadas, no
+  tendencias anuales por ciudad.
 - **C6 — Prioridad por vulnerabilidad (ordenamiento):** densidad poblacional,
   crecimiento de la mancha urbana y exposición al calor ordenan el cronograma.
 
-Universo resultante: **15 entradas**, que no forman un conjunto homogéneo y por
-eso se declaran por separado: **12 ciudades amazónicas que cumplen estrictamente
-C1**, **2 ciudades de bosque tropical estacionalmente seco** del valle del Marañón
-(Jaén y Bagua Grande, §4.5) y **1 ciudad andina de referencia** (Chachapoyas,
-fuera de C1). Las tres últimas se calculan igual, pero **no se promedian con el
-conjunto amazónico**: su bioma de referencia es distinto y mezclarlas produciría
-una media sin significado físico.
+**De dónde sale cada umbral.** Los valores de C2 a C5 están derivados de
+cantidades medidas sobre los propios datos del proyecto, no heredados: el
+razonamiento completo, con las tablas y la bibliografía, está en
+[`JUSTIFICACION_CRITERIOS.md`](JUSTIFICACION_CRITERIOS.md) y se reproduce con
+`analisis_umbrales_criterios.py`. La única elección libre es la tolerancia, y
+también está medida: **σ_interanual = 1,16 °C**, el ruido interanual del SUHI
+Landsat de las 15 ciudades.
 
-| Ciudad | Depto. | Región natural | Pob. urbana*** | Nivel |
-|---|---|---|---|---|
-| Iquitos | Loreto | Selva Baja | ~470 000 | N1 |
-| Pucallpa | Ucayali | Selva Baja | ~330 000 | N1 |
-| Tarapoto | San Martín | Selva Alta (transición) | ~180 000 | N2 |
-| Puerto Maldonado | Madre de Dios | Selva Baja | ~85 000 | N2 |
-| Jaén* | Cajamarca | Valle seco del Marañón | ~77 000 | N2 |
-| Yurimaguas | Loreto | Selva Baja | ~70 000 | N2 |
-| Tingo María | Huánuco | Selva Alta | ~60 000 | N2 |
-| Moyobamba | San Martín | Selva Alta | ~52 000 | N2 |
-| Bagua Grande* | Amazonas | Valle seco del Marañón | ~36 000 | N3 |
-| Nueva Cajamarca | San Martín | Selva Alta | ~35 000 | N3 |
-| Chachapoyas** | Amazonas | Andina (~2 444 m) | ~33 000 | N3 |
-| Satipo | Junín | Selva Alta (central) | ~28 000 | N3 |
-| Rioja | San Martín | Selva Alta | ~28 000 | N3 |
-| La Merced | Junín | Selva Alta | ~25 000 | N3 |
-| Tocache | San Martín | Selva Alta | ~25 000 | N3 |
+### 2.1 Dónde se mide cada criterio
+
+No todos los criterios se pueden evaluar sobre el padrón nacional, y conviene
+decirlo antes que después:
+
+| Criterio | Se evalúa en | Fuente del dato |
+|---|---|---|
+| C1 | los **2 886** centros poblados del país que son ciudad, villa o pueblo | intersección con el polígono de GEOPERÚ |
+| C2 | los **471** que cumplen C1 | GHS-BUILT-S 2020 a 100 m, componente conexa calculada en local |
+| C3 | los **46** que cumplen C2 | Censo 2017 del INEI, sumado dentro de la mancha de C2 |
+| C4 | los **39** que cumplen C3 | catálogo Landsat 5/7/8/9 en Earth Engine |
+| C5 | solo las ciudades ya procesadas | `resumen_SUHI_multiciudad_v2.csv` |
+| C6 | sobre el subconjunto que ya cumple C1–C3 | rango del SINCEP por población |
+
+La cascada se ejecuta en ese orden con `build_cascada_criterios.py`, y cada
+escalón se evalúa **solo sobre lo que pasó el anterior**: así C3 se mide sobre
+la aglomeración que delimita C2, y C4 solo se consulta para lo que ya es una
+ciudad. En lo que no llegó a evaluarse, los criterios figuran como **«sin
+evaluar»**, que no es lo mismo que incumplir.
+
+### 2.2 Universo resultante
+
+De los 136 587 centros poblados del padrón del IGN, **2 886** son ciudad,
+villa o pueblo. La cascada los reduce así:
+
+| Escalón | Criterio | Entran | Pasan |
+|---|---|---:|---:|
+| C1 | región natural Selva | 2 886 | **471** |
+| C2 | mancha contigua ≥ 1 km² | 471 | **46** |
+| C3 | aglomeración ≥ 10 001 hab. | 46 | **39** |
+| C4 | ≥ 5 escenas Landsat/año | 39 | **39** |
+
+Los 39 centros poblados son **31 aglomeraciones**, porque varias ciudades se
+reparten en varios centros poblados contiguos (Iquitos + San Juan de Miraflores
++ Punchana; Pucallpa + Puerto Callao + San Pablo de Tushmo; Tarapoto + La Banda
++ Morales). **Ese es el universo procesable del estudio**, listado en
+`<data>/cascada/cascada_criterios.csv`; el universo completo que cumple C1 está
+en `<data>/universo_selva/universo_selva_ciudades_pueblos.csv`.
+
+### 2.3 El universo procesable, y en qué estado está cada ciudad
+
+Las 31 aglomeraciones (39 centros poblados) que cumplen C1–C4. **La tabla se
+genera de los datos con `build_tabla_universo.py` y se actualiza sola**: C5 se
+lee del estado real de los productos de cada ciudad y C6 se recalcula sobre lo
+que falta, así que no hay que tocarla a mano cuando entra una ciudad nueva.
+
+En **negrita** las que aún no están procesadas y las de **Selva Baja**, que es
+el brazo corto del diseño (§2.5).
+
+<!-- TABLA_UNIVERSO_INICIO -->
+<!-- generado por build_tabla_universo.py el 2026-11-18 — no editar a mano -->
+
+| # | Aglomeración | Depto. | Pob. 2017 | Mancha | Subregión | Esc./año | Rango SINCEP | C1 | C2 | C3 | C4 | **C5** | **C6** |
+|--:|---|---|---:|---:|---|---:|---|:--:|:--:|:--:|:--:|:--:|--:|
+| 1 | Iquitos + San Juan De Miraflores + Punchana | Loreto | 313 073 | 2 603 ha | **Selva Baja** | 10 | 2.º | ✓ | ✓ | ✓ | ✓ | ✓ cumple (29 años) | — |
+| 2 | San Pablo De Tushmo + Pucallpa + Puerto Callao | Ucayali | 237 455 | 4 450 ha | **Selva Baja** | 14 | — | ✓ | ✓ | ✓ | ✓ | ✓ cumple (36 años) | — |
+| 3 | Tarapoto + La Banda + Morales | San Martín | 142 024 | 1 409 ha | Selva Alta | 26 | 4.º | ✓ | ✓ | ✓ | ✓ | ✓ cumple (37 años) | — |
+| 4 | Puerto Maldonado | Madre De Dios | 77 233 | 944 ha | **Selva Baja** | 17 | 4.º | ✓ | ✓ | ✓ | ✓ | ✓ cumple (40 años) | — |
+| 5 | Yurimaguas | Loreto | 62 903 | 635 ha | **Selva Baja** | 13 | 5.º | ✓ | ✓ | ✓ | ✓ | ✓ cumple (34 años) | — |
+| 6 | Moyobamba | San Martín | 50 075 | 557 ha | Selva Alta | 13 | 5.º | ✓ | ✓ | ✓ | ✓ | ✓ cumple (28 años) | — |
+| 7 | Tingo María | Huanuco | 46 191 | 347 ha | Selva Alta | 27 | 5.º | ✓ | ✓ | ✓ | ✓ | ✓ cumple (39 años) | — |
+| 8 | Nueva Cajamarca | San Martín | 25 812 | 285 ha | Selva Alta | 14 | 6.º | ✓ | ✓ | ✓ | ✓ | ✓ cumple (28 años) | — |
+| 9 | La Merced | Junín | 24 629 | 244 ha | Selva Alta | 23 | — | ✓ | ✓ | ✓ | ✓ | ✓ cumple (41 años) | — |
+| 10 | Satipo | Junín | 23 203 | 339 ha | Selva Alta | 19 | 6.º | ✓ | ✓ | ✓ | ✓ | ✓ cumple (38 años) | — |
+| 11 | Rioja | San Martín | 22 104 | 248 ha | Selva Alta | 13 | 6.º | ✓ | ✓ | ✓ | ✓ | ✓ cumple (27 años) | — |
+| 12 | Tocache Nuevo | San Martín | 15 752 | 270 ha | Selva Alta | 23 | — | ✓ | ✓ | ✓ | ✓ | ✓ cumple (38 años) | — |
+| 13 | **Juanjui** | San Martín | 28 453 | 324 ha | **Selva Baja** | 16 | 6.º | ✓ | ✓ | ✓ | ✓ | ⏳ en proceso | 11.ª |
+| 14 | **Requena** | Loreto | 22 875 | 162 ha | **Selva Baja** | 23 | 6.º | ✓ | ✓ | ✓ | ✓ | ⏳ en proceso | 1.ª |
+| 15 | **Atalaya** | Ucayali | 12 946 | 231 ha | **Selva Baja** | 41 | 7.º | ✓ | ✓ | ✓ | ✓ | ⏳ en proceso | 2.ª |
+| 16 | **A.H. Santa Rosa + Bajo Pichanaqui** | Junín | 41 743 | 460 ha | Selva Alta | 19 | — | ✓ | ✓ | ✓ | ✓ | · pendiente | 7.ª |
+| 17 | **Quillabamba** | Cusco | 23 985 | 385 ha | Selva Alta | 39 | — | ✓ | ✓ | ✓ | ✓ | · pendiente | 3.ª |
+| 18 | **San Ramon De Pangoa + San Martin De Pangoa** | Junín | 21 551 | 268 ha | Selva Alta | 19 | — | ✓ | ✓ | ✓ | ✓ | · pendiente | 8.ª |
+| 19 | **San Ramon** | Junín | 20 033 | 193 ha | Selva Alta | 28 | 6.º | ✓ | ✓ | ✓ | ✓ | · pendiente | 4.ª |
+| 20 | **Nauta** | Loreto | 19 561 | 119 ha | **Selva Baja** | 10 | 6.º | ✓ | ✓ | ✓ | ✓ | · pendiente | 18.ª |
+| 21 | **Contamana** | Loreto | 17 429 | 148 ha | **Selva Baja** | 15 | 6.º | ✓ | ✓ | ✓ | ✓ | · pendiente | 16.ª |
+| 22 | **Aucayacu** | Huanuco | 16 929 | 236 ha | Selva Alta | 14 | 7.º | ✓ | ✓ | ✓ | ✓ | · pendiente | 17.ª |
+| 23 | **Aguaytía** | Ucayali | 15 587 | 108 ha | **Selva Baja** | 14 | 7.º | ✓ | ✓ | ✓ | ✓ | · pendiente | 19.ª |
+| 24 | **Mazamari** | Junín | 15 454 | 198 ha | Selva Alta | 19 | 6.º | ✓ | ✓ | ✓ | ✓ | · pendiente | 9.ª |
+| 25 | **Segunda Jerusalen-Azunguillo** | San Martín | 14 884 | 132 ha | Selva Alta | 13 | — | ✓ | ✓ | ✓ | ✓ | · pendiente | 13.ª |
+| 26 | **Soritor** | San Martín | 14 310 | 241 ha | Selva Alta | 13 | 6.º | ✓ | ✓ | ✓ | ✓ | · pendiente | 12.ª |
+| 27 | **Bellavista** | San Martín | 12 117 | 216 ha | **Selva Baja** | 16 | 7.º | ✓ | ✓ | ✓ | ✓ | · pendiente | 15.ª |
+| 28 | **Pichari** | Cusco | 12 050 | 159 ha | Selva Alta | 21 | 8.º | ✓ | ✓ | ✓ | ✓ | · pendiente | 10.ª |
+| 29 | **Lamas** | San Martín | 11 165 | 156 ha | Selva Alta | 14 | 7.º | ✓ | ✓ | ✓ | ✓ | · pendiente | 14.ª |
+| 30 | **Villa Rica** | Pasco | 11 036 | 164 ha | Selva Alta | 40 | 7.º | ✓ | ✓ | ✓ | ✓ | · pendiente | 6.ª |
+| 31 | **Oxapampa** | Pasco | 10 887 | 260 ha | Selva Alta | 32 | 7.º | ✓ | ✓ | ✓ | ✓ | · pendiente | 5.ª |
+
+**12 procesadas · 3 en proceso · 16 pendientes** de 31 aglomeraciones (39 centros poblados) que cumplen C1–C4.
+
+C5 se lee del estado real de los productos. C6 es la prioridad de ejecución sobre lo que falta, con los pesos declarados en `build_tabla_universo.py`: registro en 1985–1994 (0,35), serie completa (0,25), tamaño (0,20) e independencia espacial (0,20), multiplicado por 1,5 en **Selva Baja**, que es donde existe el contraste ENSO del SUHI y donde el diseño está corto de casos.
+<!-- TABLA_UNIVERSO_FIN -->
+
+La población es la del **Censo 2017 sumada dentro de la mancha** (lo que
+evalúa C3). El rango es el del **Anexo N.º 1 del RATDUS, SINCEP al año 2025**,
+y entra como caracterización oficial, no como criterio; «—» significa que esa
+ciudad no figura en el anexo, que solo lista centros dinamizadores. Pucallpa
+no cruza automáticamente porque la cabecera de su aglomeración es San Pablo de
+Tushmo, pero el RATDUS (art. 11.1) la nombra expresamente **Metrópoli
+Regional**, cabecera del Macrosistema Centro, igual que a **Iquitos** en el
+Macrosistema Norte.
+
+**Las tres que no cumplen C1** —Jaén, Bagua Grande y Chachapoyas— se calculan
+exactamente igual pero quedan fuera de esta tabla y del conjunto amazónico:
+son **controles externos declarados aparte**, su bioma de referencia es
+distinto y promediarlas daría una cifra sin significado físico. Bagua Grande y
+Chachapoyas incumplen además C4.
+
+La subregión es la cota de 400 m de Pulgar Vidal sobre la **elevación mediana
+del AOI** de cada ciudad, que es la misma cifra que gobierna los umbrales
+nocturnos corregidos por altitud (§7.9) y procede de `reporte_calidad.json`.
+
+Las tres excluidas quedan fuera por C1 con distinta holgura: **Bagua Grande a
+11,9 km** del borde de la Selva, **Chachapoyas a 2,8 km** y **Jaén a 1,3 km**.
+Las dos últimas caen dentro de la franja de ±10 km en la que el veredicto
+depende del trazo de una línea dibujada a 1:100 000, así que su exclusión
+coincide con su física —Jaén es la SUHI más baja de las quince, 0,69 °C— pero
+no es geométricamente robusta y debe declararse así. Bagua Grande y Chachapoyas
+**incumplen además C4** por sí solas: su mediana es de 4 escenas Landsat útiles
+al año y solo 11 de 39 años alcanzan el umbral de 5.
 
 \* Jaén y Bagua Grande se asientan en bosque tropical estacionalmente seco: su
 referencia natural no es homologable con el bosque húmedo (§4.4) y su SUHI no se
 compara directamente sin análisis de sensibilidad. \** Referencia comparativa
 andina, fuera del promedio amazónico. La cota es la **elevación mediana del
-AOI** que calcula el propio pipeline y que gobierna los umbrales corregidos por
-altitud (§7.9): 2 444 m según `reporte_calidad.json`. Versiones anteriores de
+AOI** que calcula el propio pipeline y que gobierna los umbrales nocturnos
+corregidos por altitud (§7.9): 2 444 m según `reporte_calidad.json`. Versiones anteriores de
 este documento citaban ~2 335 m, cifra sin origen trazable en el proyecto. \*** Cifras provisionales de la
 aglomeración urbana contigua del Censo 2017; deben reemplazarse por los
 resultados por ciudad del **Censo Nacional 2025**
@@ -462,7 +658,8 @@ distintos que NO deben intercambiarse:
 | **`impermeable_t`** | superficie impermeable/construida del año *t* (`BUILT>0.3`), con **solo apertura morfológica** (quita speckle), **SIN rellenar huecos** | **Numerador PRINCIPAL** (SUHI_expansion, Método A/C). Excluye agua por construcción. |
 | **`urbano_t`** | polígono urbano funcional continuo, **con huecos rellenos** (parques, patios, cochas, vegetación interna) | **Dominio/envolvente**; NO se usa como numerador del SUHI. Sus coberturas internas se reportan aparte (Método D). |
 | **`urbano_max`** | **unión temporal** de los `urbano_t` (o de `impermeable_t`) del periodo, panel fijo | **Panel espacial fijo** (SUHI_panel). Ver uso obligatorio abajo. |
-| **`bosque_ref_fijo`** | superficie natural estable: `TREES>0.7 ∧ FLOODED<0.1`, sin agua/cultivo/suelo/minería, fuera del anillo de transición de 500 m–1 km, banda altitudinal ±150 m (selva baja) / ±300 m (selva alta) y pendiente <15° | **Referencia natural** (denominador de todos los métodos). |
+| **`bosque_ref_anual`** | bosque de MapBiomas C4 **del año t** (clases 3 y 6) dentro del dominio geométrico fijo: fuera del anillo de transición de 500 m, banda altitudinal ±150 m respecto de la mediana urbana y pendiente <15° | **Referencia natural** (denominador de todos los métodos) desde el 2026-12-01. Ver §4.4bis. |
+| **`bosque_ref_fijo`** | superficie natural estable derivada de un compuesto de Dynamic World 2016-2025: `TREES>0.7 ∧ FLOODED<0.1`, sin agua/cultivo/suelo/minería, mismas restricciones geométricas | **Retirada.** Fue el denominador hasta el 2026-11-30 y queda como histórico del proyecto: su supuesto de bosque invariante se midió y es falso (§4.4bis). |
 
 **Regla topológica de no-huecos:** `urbano_t` y `urbano_max` son polígonos
 cerrados sin anillos interiores. Los huecos de clasificación se rellenan siempre
@@ -558,6 +755,107 @@ deliberadamente por reproducibilidad y comparabilidad entre ciudades.
 **Comparabilidad fisiográfica:** banda altitudinal ±150 m (selva baja) / ±300 m
 (selva alta/andina) respecto de la elevación mediana urbana y pendiente < 15°
 sobre el DEM, para no confundir gradiente topográfico con SUHI.
+
+### 4.4bis. El bosque de referencia se deriva del MapBiomas de cada año
+
+Hasta el 30 de noviembre de 2026 el denominador de la SUHI fue una máscara
+congelada, `bosque_ref_fijo`, compilada sobre un compuesto multianual de Dynamic
+World de 2016-2025 y aplicada sin cambios a los cuarenta y un años de la serie.
+Esa elección descansaba sobre un supuesto explícito —que la deforestación
+amazónica es esencialmente unidireccional, de modo que el bosque del decenio
+moderno también fue bosque en el tramo histórico— y el supuesto se midió contra
+MapBiomas Perú C4, píxel a píxel y año a año, y resultó falso. Solo el 34 % de
+los píxeles de la referencia es bosque admisible en todos los años; el fallo
+dominante en la selva alta no es pérdida sino ganancia por regeneración sobre
+antiguo mosaico agropecuario, mientras que en la llanura sí es pérdida; y en
+siete ciudades la máscara congelada no es bosque para MapBiomas ni siquiera al
+principio de la serie, con Tocache en un 27 % que cae al 12 %, Lamas en 27 %,
+Soritor en 31 %, Bellavista en 43 %, Juanjuí en 44 %, Tingo María en 45 % y
+Tarapoto en 49 %. En esas ciudades el problema no era la deriva temporal sino la
+colocación espacial: la referencia publicada estaba sobre terreno que no es
+bosque, y el nivel de SUHI salía hasta 0,94 °C por debajo del que da la
+referencia anual, con la LST de referencia hasta 1,38 °C más cálida de lo
+que es el bosque realmente existente (Lamas).
+
+Desde el 1 de diciembre de 2026 la referencia se deriva del MapBiomas del propio
+año t. El dominio geométrico no cambia y se reconstruye en local a partir del
+DEM: banda altitudinal de ±150 m respecto de la elevación mediana del urbano,
+pendiente menor de 15° y exclusión del anillo de transición de 500 m alrededor
+de `urbano_max`, con la misma dilatación que ya aplicaba `apply_edge_exclusion`.
+Lo que cambia es el test de bosque, que deja de ser un umbral sobre las
+probabilidades de Dynamic World del decenio moderno y pasa a ser la pertenencia
+a las clases 3 y 6 de MapBiomas —tierra firme e inundable— en el año que se está
+midiendo. Excluir la clase 6 vacía la referencia en la llanura, donde la várzea
+es el bosque dominante del entorno, así que las dos entran, igual que en el
+conjunto «amplia» del análisis de persistencia. El generador es
+`build_bosque_ref_anual.py` y deja en disco `mask_bosque_ref_anual_<año>.tif`,
+el dominio en `mask_bosque_ref_dominio.tif` y un diagnóstico por año en
+`bosque_ref_anual.json`.
+
+Con esto la serie homogénea lo es en las dos máscaras y no solo en la urbana,
+que era el propósito declarado de recomputarla: numerador y denominador salen
+del mismo producto, de la misma colección y del mismo año. Es además lo que hace
+la literatura más próxima, que usa la LST media del bosque de cada año de
+análisis como valor de referencia (Carrillo-Niquete et al., 2022) o cobertura
+anual para definir el entorno rural (Yang et al., 2024).
+
+El riesgo de un denominador cuyo soporte se mueve es que un cambio en el
+clasificador se cuele en la serie como si fuera señal térmica, y se midió. La
+fracción del dominio admitida deriva más de diez puntos en catorce de treinta
+ciudades y con signos opuestos —Moyobamba pierde diecisiete puntos y Oxapampa
+gana veintisiete—, y esa deriva correlaciona −0,82 con el desplazamiento de la
+pendiente.
+
+El efecto sobre el nivel es moderado y de signo claro. La SUHI mediana del
+conjunto pasa de 5,40 a 5,50 °C, con un cambio mediano por ciudad de +0,14 °C
+que va de −0,35 a +0,94 y que sube en veinticuatro ciudades y baja en siete; la
+LST de la referencia cae 0,30 °C, que es lo que cabía esperar al dejar de
+promediar mosaico agropecuario junto con bosque. La serie gana además cincuenta
+y siete años-ciudad admitidos, de 1016 a 1073.
+
+El efecto sobre la tendencia es menor pero no nulo, y conviene no sobrevenderlo.
+La correlación entre las pendientes de Sen calculadas con una y otra referencia
+es 0,902, el cambio mediano −0,005 °C/década y el máximo 0,31, con ocho de
+treinta ciudades por encima de 0,15. El número de tendencias significativas no
+cambia —dieciocho de treinta en ambas—, pero seis ciudades cruzan el umbral en
+un sentido o en otro y cuatro cambian de signo: Aguaytía, Bellavista, Mazamari y
+Pangoa, todas con pendientes próximas a cero. La conclusión correcta es que el
+conjunto de ciudades con tendencia significativa conserva su tamaño pero no su
+composición, y que por tanto las pendientes individuales de las ciudades con
+contraste débil no deben leerse como resultados firmes. Esa asimetría entre
+nivel y tendencia se reporta como resultado, no como supuesto del método.
+
+Quedan dos límites que conviene declarar. MapBiomas Perú C4 termina en 2025
+mientras las series Landsat llegan a 2026, de modo que el último año queda sin
+referencia anual y fuera de la serie homogénea. Y la banda altitudinal es de
+±150 m en todas las ciudades: el texto de §4.3 anunciaba ±300 m para selva alta,
+pero `config.REF_BANDA_ELEV_M` es un único valor y el código nunca aplicó la
+banda ancha, ni antes ni ahora.
+
+La banda de ±150 m se mantuvo tras medir la alternativa. Ensancharla a ±300 m
+—lo que el texto anunciaba para selva alta— no cambia absolutamente nada en la
+llanura, donde el relieve del AOI no llega a esa cota: Iquitos, Pucallpa, Nauta,
+Requena y Puerto Maldonado conservan el píxel por píxel. En las ciudades con
+relieve sí multiplica la referencia por entre 1,7 y 3,4, lo que resolvería el
+problema de las referencias escasas, pero lo haría al precio equivocado. La
+referencia disponible no se reparte simétricamente alrededor de la cota urbana:
+el bosque que queda está ladera arriba, de modo que su elevación mediana supera
+la del dominio urbano en 33 a 91 m con la banda estrecha y en 59 a 212 m con la
+ancha. A un gradiente ambiental de 0,6 °C por cada 100 m eso equivale a enfriar
+la referencia entre 0,20 y 0,54 °C con ±150 m, y entre 0,36 y 1,27 °C con
+±300 m, por altitud y no por cobertura, es decir a inflar la SUHI en esa misma
+cantidad y justamente en las ciudades donde es más incierta. La banda ancha se
+descartó por eso.
+
+Conviene declarar que la banda estrecha tampoco deja el sesgo en cero. En la
+llanura es despreciable —Iquitos +12 m, equivalentes a 0,07 °C— pero en selva
+alta la referencia queda entre 33 y 91 m por encima de la ciudad, de 0,20 a
+0,54 °C de inflación topográfica que no se descuenta. Es una cota superior, no
+una corrección aplicada, y acota por arriba el contraste de esas ciudades.
+
+La máscara congelada queda en disco y la serie que produjo se conserva en
+`resumen_anual_mapbiomas.csv.ref_congelada`. Es el histórico del proyecto y no
+se cita en el artículo.
 
 ### 4.5. Referencia natural en ciudades de valle seco (Jaén, Bagua Grande)
 
@@ -1416,27 +1714,71 @@ Por cada año y ciudad el reporte documenta:
   LST mediana 21.5 °C, SUHI A = −4.2 °C). Se aplica antes que la cobertura porque
   el valor, aunque "cubierto", no es físico.
 
-  **Umbral de LST de bosque ajustado por altitud.** El umbral de referencia
-  (`27 °C`) se calibró para ciudades amazónicas de **tierra baja** (~150 m;
-  Iquitos 106 m). En ciudades **andinas / de altura** la LST diurna del bosque
-  es genuinamente más fría por el gradiente térmico ambiental (~6.5 °C/km), no
-  por nube residual; un umbral fijo de 27 °C descartaba *toda* la serie válida
-  (Chachapoyas ~2444 m: 24/24 años con escenas → descartados; La Merced
-  ~1464 m: ~26). El umbral se corrige por la elevación mediana del AOI:
+  **Umbral de LST de bosque: anomalía fría relativa al propio sitio.** El año se
+  descarta si la LST de referencia del bosque cae más de **3 °C por debajo de la
+  mediana de su propia ciudad**, con un piso duro de `12 °C`:
 
-  `ref_min(°C) = 27 − 6.5·máx(0, elev_km − 0.15)`, con piso duro de `12 °C`.
+  `ref_min(°C) = máx(12, mediana_ciudad(ref_bosque) − 3)`
 
-  Así el criterio de tierra baja queda intacto (Iquitos → 27 °C) mientras que
-  Chachapoyas usa 12.1 °C y La Merced 18.5 °C. El control `SUHI_A > 0` se
-  mantiene sin cambio a cualquier altitud, y el piso de 12 °C aún atrapa
-  contaminación gruesa (nube/nieve). La elevación y el umbral efectivo por
-  ciudad se registran en `reporte_calidad.json →
-  criterio_plausibilidad_fisica`. Parámetros en
-  `config.ref_lst_min_plausible()`; ver `reflag_fisico.py` para re-clasificar
-  una ciudad desde el reporte ya calculado sin re-descargar productos.
-  *Limitación:* al bajar el umbral en altura se admite algún año con referencia
-  templada que en tierra baja se habría descartado; el guardarraíl `SUHI_A > 0`
-  y el piso de 12 °C acotan el riesgo.
+  Se exige un mínimo de 8 años con dato para estimar esa mediana; por debajo de
+  eso se cae al umbral absoluto corregido por altitud que se describe más abajo.
+  Parámetros en `config.ref_lst_min_relativo()`; `reflag_fisico.py --todas`
+  re-clasifica la serie completa desde `reporte_calidad.json` sin re-descargar
+  productos y, al no necesitar la elevación, sin conectarse a Earth Engine.
+
+  *Por qué es relativo y no absoluto.* Hasta la versión anterior el umbral era
+  un nivel absoluto de `27 °C` corregido por un gradiente de −6.5 °C/km sobre la
+  cota de 150 m. Se sustituyó por dos razones medidas sobre las 34 series:
+
+  1. **No medía nube, medía altitud.** La correlación de Spearman entre la LST
+     mediana del bosque de referencia y el porcentaje de años descartados es
+     **−0.96**, y de 342 descartes **341 lo eran por el umbral de referencia** y
+     solo 1 por `SUHI_A ≤ 0`. Las ciudades frías perdían la serie entera por
+     estar frías: Oxapampa 100 % de los años descartados, Villa Rica 97 %. La
+     corrección por gradiente mitigaba el síntoma donde se conocía la elevación,
+     no la causa.
+
+  2. **Cribaba por la componente que la resta ya cancela.** La SUHI es una
+     *diferencia dentro de la misma escena*, y de ahí viene su robustez. Li et
+     al. (2023, *Remote Sensing of Environment* 295:113650), sobre 511 ciudades
+     y >250 000 escenas Landsat reconstruidas, reporta un error de LST de ~3 °C
+     —comparable a la propia SUHI— y aun así un error mucho menor en la SUHI y
+     en su tendencia, *"probably because the Is calculation (i.e., the difference
+     between urban and rural mean LSTs) significantly offsets the influence of
+     weather systems"*. Filtrar por el **nivel absoluto** de la referencia rural
+     elimina precisamente lo que la resta neutraliza sola.
+
+  La nube residual no se manifiesta como un nivel bajo en términos absolutos
+  sino como una **anomalía fría del sitio respecto de sí mismo**, que es lo que
+  el criterio vigente mide. El valor de 3 °C equivale a ~3.5 veces la desviación
+  estándar interanual medida (σ = 0.86 °C sobre las series, sin tendencia), de
+  modo que la variabilidad climática legítima no activa el descarte.
+
+  *El cambio no es solo una relajación.* En ciudades frías recupera serie
+  (Oxapampa 0 → 36 años utilizables; Villa Rica → 38), pero en ciudades cálidas
+  **endurece** el criterio: Tarapoto descarta 1994 y 2011 (referencia 27.4 y
+  27.3 °C) que el umbral absoluto de 27 °C admitía, porque frente a su propia
+  mediana de 30.5 °C son anomalías de −3.1 y −3.2 °C. El guardarraíl
+  `SUHI_A > 0` y el piso duro de 12 °C se mantienen sin cambio.
+
+  *Verificación de sesgo de selección.* Una prueba de Mann-Whitney entre los
+  años retenidos y los descartados no detecta sesgo hacia años cálidos: la
+  diferencia de medianas es de +0.19 °C y resulta significativa (p<0.05) en
+  **0 de 16** ciudades contrastadas.
+
+  *Sesgo por relieve, descartado con dato.* Li et al. (2023) y Zhou et al.
+  (2014, *Scientific Reports* 4:4798) excluyen de la referencia rural los
+  píxeles que se salen de ±50 m de la cota urbana, para que el gradiente
+  adiabático no entre en la resta como si fuera isla de calor. Aquí esa
+  restricción se cumple de hecho: la máscara `bosque_ref_fijo` ya impone una
+  banda altitudinal (±150 m en selva baja, ±300 m en selva alta, §13), y la
+  diferencia de cota **medida** entre el dominio impermeable y el bosque de
+  referencia sobre las 15 ciudades con DEM en disco tiene mediana de **28 m** y
+  máximo de **54 m** (descontando 25 m de dosel, porque el GLO-30 es un DSM y
+  sobre bosque mide la copa). El sesgo implicado en la SUHI es de **0.18 °C de
+  mediana y 0.35 °C como máximo**, frente a una SUHI de ~5 °C. Y por ser el AOI
+  fijo, ese desplazamiento es **constante por ciudad**: afecta al nivel, no
+  puede generar una tendencia. Script: `run_dem_export.py` para el DEM.
 - Valores SUHI por método y LST de referencia del bosque.
 
 Formatos: `reporte_calidad.json`, `resumen_anual.csv`, `inventario_escenas.csv`,
@@ -1554,18 +1896,27 @@ pregunta: **año, fase, número de observaciones, hora mínima / mediana / máxi
 paso y cuántas escenas aportó cada mes**. El día exacto de cada una sigue en
 `adquisiciones_multisensor.csv`, que es el fichero de auditoría.
 
-### 7.9. Corrección por altitud de los umbrales físicos (día y noche)
+### 7.9. Corrección por altitud de los umbrales físicos (noche)
 
 Todo umbral de LST absoluta usado como criterio de contaminación está calibrado
 para **tierra baja amazónica** (~150 m) y debe corregirse por el **gradiente
 térmico ambiental** (~6,5 °C/km) antes de aplicarse a ciudades de altura; de lo
-contrario descarta dato genuinamente frío como si fuera nube. Se aplica el mismo
-desplazamiento a los tres umbrales:
+contrario descarta dato genuinamente frío como si fuera nube.
+
+> **Alcance de esta sección.** Esta corrección **ya no se aplica de día**. El
+> umbral diurno de referencia de bosque dejó de ser absoluto: pasó a ser una
+> **anomalía fría relativa a la mediana de la propia ciudad** (−3 °C, §7.5), que
+> es inmune a la altitud por construcción y no necesita gradiente ninguno. La
+> corrección por altitud se conserva **solo para los umbrales nocturnos**, que
+> siguen siendo absolutos porque no son diferencias. El ajuste diurno queda
+> documentado aquí por trazabilidad de las versiones anteriores y sigue en el
+> código como respaldo (`config.ref_lst_min_plausible()`) para las ciudades con
+> menos de 8 años de dato, donde la mediana del sitio no es estimable.
 
 | Umbral | Base (tierra baja) | Ajuste | Piso duro |
 |---|---|---|---|
-| Referencia de bosque diurna (§7.5) | 27 °C | −6,5 °C/km sobre 150 m | 12 °C |
-| Piso de nube nocturno ASTER | 18 °C | ídem | 0 °C |
+| ~~Referencia de bosque diurna~~ | ~~27 °C~~ | **sustituido por anomalía relativa (§7.5)** | 12 °C |
+| Piso de nube nocturno ASTER | 18 °C | −6,5 °C/km sobre 150 m | 0 °C |
 | Rango de mediana de escena nocturna | 18–28 °C (ASTER) / 20–24 °C (ECOSTRESS) | ídem (se desplaza, conserva el ancho) | 0 °C |
 
 Efecto verificado: con el piso fijo de 18 °C, **Chachapoyas (2444 m) daba
@@ -1590,6 +1941,92 @@ criterio general se mantiene: el umbral debe representar el régimen térmico re
 de la ciudad, que la altitud explica en la montaña húmeda pero no en el valle
 seco. Contraste de control: en las ciudades montanas húmedas la corrección centra
 bien la ventana (Moyobamba 28 escenas aceptadas, Tarapoto 27, Chachapoyas 12).
+
+### 7.10. Cuántos años válidos hace falta, y a qué análisis alcanza cada ciudad
+
+El criterio de años válidos (§7.5) dice qué año entra. Esta sección dice **cuántos
+hacen falta**, y la respuesta no es una sola cifra: depende de qué pregunta se le
+haga a la serie. Un umbral único de «≥10 años» confunde el nivel multianual —que
+se estima bien con pocos años— con la comparación década a década, que no.
+
+**Las dos constantes del problema, medidas y no supuestas.** Sobre las series del
+estudio, la desviación estándar interanual del SUHI *sin tendencia* es
+**σ = 0.86 °C** (mediana entre ciudades) y la autocorrelación de orden 1 de los
+residuos de Theil-Sen, calculada solo sobre pares de años consecutivos, es
+**r₁ = +0.162**. La persistencia infla la varianza de una media por
+**f = (1+r₁)/(1−r₁) = 1.39**, de modo que el tamaño de muestra efectivo es
+`n_ef = n·(1−r₁)/(1+r₁)`.
+
+> **Corrección respecto de versiones anteriores.** La justificación previa del
+> «≥10 años» suponía σ ≈ 1.17 °C y años independientes. Ambos supuestos eran
+> inexactos y en direcciones opuestas: la σ real es menor (0.86) y la
+> persistencia penaliza (×1.39). Casi se cancelan —el error estándar con 10 años
+> sale 0.32 °C frente al objetivo de 0.37— así que **el umbral de 10 años
+> sobrevive, pero el argumento que lo sostenía era equivocado** y queda
+> sustituido por este.
+
+**Salto mínimo detectable entre dos bloques** de k₁ y k₂ años válidos, con
+α = 0.05 bilateral y potencia 0.80:
+
+`Δ_mín = 2.80 · σ · √f · √(1/k₁ + 1/k₂)`
+
+De ahí salen tres niveles de análisis, cada uno con su requisito y su potencia:
+
+| Nivel | Pregunta que responde | Requisito | Δ detectable | Ciudades |
+|---|---|---|---|---|
+| **C** | nivel multianual del SUHI y **tendencia de largo plazo** (Theil-Sen + Mann-Kendall sobre toda la serie) | ≥10 años válidos **y** ≥3 en cada década | — | **28** |
+| **B** | **cambio por bloques de 20 años** (1985–2005 vs 2006–2026) | ≥14 años válidos en cada bloque | ≈1.1 °C | **18** |
+| **A** | **cambio década a década** (cuatro décadas) | ≥8 años válidos en las cuatro | ≈1.4 °C | **3** |
+
+**El análisis década a década no es viable por ciudad, y es un resultado, no una
+limitación que se calla.** Solo 3 ciudades (La Merced, Tocache, Puerto Maldonado)
+reúnen 8 años válidos en las cuatro décadas, y el cuello de botella es siempre
+**1985–1994**: Landsat 5 con cobertura irregular de la Amazonía peruana. Pero
+incluso con la década *completa* (10 años) el salto mínimo detectable es de
+**1.27 °C**, mayor que el cambio decenal observado (~1.14 °C): una década de
+Landsat **no tiene potencia** para resolver el cambio decenal de una sola
+ciudad, por limpia que esté. Por eso el cambio temporal por ciudad se reporta en
+**bloques de 20 años** (nivel B), y las décadas solo sobre el **conjunto
+agrupado**, donde el ruido baja por √n y el salto detectable cae a ~0.24 °C.
+
+**Series de longitud desigual: el Mann-Kendall modificado, ya adoptado.** Tras
+el criterio vigente las series van de 17 a 42 años válidos, y el Mann-Kendall
+clásico supone años **independientes**: su varianza `Var₀(S) = n(n−1)(2n+5)/18`
+depende solo de n. Con la persistencia que estas series tienen (r₁ = +0.18
+mediano entre años consecutivos) esa varianza está subestimada, el estadístico
+z sale inflado y el contraste declara significativas tendencias que no lo son.
+
+Se adopta la corrección de **Hamed y Rao (1998)**, `Var*(S) = Var₀(S)·n/n*`,
+que es la vía de la literatura de tendencias de LST satelital (producto del
+Tibet, *Scientific Data* 6:43, 2019). Implementación en
+`mann_kendall_modificado.py`, aplicación en `build_tendencias_mk.py`,
+justificación completa en `TENDENCIAS_mann_kendall_modificado.md`.
+
+Dos consecuencias que hay que declarar:
+
+- **De las 10 tendencias significativas al nivel C quedan 7.** Pierden
+  significancia Aucayacu, Mazamari y Oxapampa, en las tres porque el IC95
+  corregido cruza el cero. El factor n/n* es > 1 en 14 de las 28 ciudades, con
+  mediana 1.22 y máximo 5.03 (Atalaya, siete retardos significativos — y aun
+  así su tendencia sobrevive, p = 0.018).
+- **La pendiente de Theil-Sen no cambia**; lo que cambia es el p y el intervalo
+  de confianza, cuyo ancho mediano es de 0.681 °C/década. Por debajo de ~0.7
+  °C/década estas series no distinguen, y esa es la cifra con la que hay que
+  comparar cualquier pendiente ajena.
+
+Los huecos de la serie obligan a una decisión: la fórmula de Hamed y Rao está
+derivada para series equiespaciadas. Se calculan las dos variantes honestas
+—retardo por posición (el método publicado, y el más conservador aquí) y
+factor f = (1+r₁)/(1−r₁) con r₁ medido solo entre años de calendario
+consecutivos (coherente con los umbrales de esta misma sección)— y se reporta
+la primera, con la segunda guardada como comprobación de robustez.
+
+**Lo que no se puede resolver con más años.** La SUHI de este protocolo es de
+**cielo claro**, y el SUHI de cielo claro sobrevalora el de todo tiempo; el
+exceso es máximo **de día, en verano y en regiones húmedas** (Zhou et al. 2024,
+*Geophysical Research Letters*, >600 ciudades) — las tres condiciones de este
+estudio. El nivel que se reporta es por tanto una **cota superior**, y eso no lo
+corrige ningún criterio de selección de años.
 
 ## 8. La unidad de análisis
 
@@ -4341,6 +4778,92 @@ esa distancia sea exactamente el estadístico pareado que se reporta, los dos
 extremos de cada barra proceden del mismo par de décadas: el de exceso mediano de
 esa ciudad.
 
+### 12.9. Categorización de las islas de calor (`build_categoria_islas.py`)
+
+Publicar la isla de calor en grados no dice si 6.8 °C es mucho o poco.
+Categorizar exige decidir antes **qué** se categoriza, y aquí se separan tres
+preguntas que la literatura suele fundir en una:
+
+| Eje | Variable | Qué responde |
+|---|---|---|
+| Intensidad | `SUHI_A` = mediana(impermeable) − mediana(bosque_ref) | cuánto se calienta la mancha urbana |
+| Exposición al extremo | `SUHI_C` = p95(impermeable) − mediana(bosque_ref) | cómo de caliente está la peor parte de la ciudad |
+| Condición ecológica | clases UTFVI (Zhang *et al.* 2006, `config.UTFVI_CLASSES`) | qué fracción del tejido está degradada |
+
+**Qué umbral se cita y cuál se deriva.** Las clases UTFVI son de la literatura y
+se usan sin tocar. La escala de **intensidad**, en cambio, se deriva de la propia
+muestra, y la razón es un resultado: las ciudades del estudio tienen SUHI mediano
+entre 4.6 y 8.4 °C, de modo que cualquier escala global al uso —calibrada en
+ciudades templadas con islas de 1 a 3 °C, y cuya clase más alta cierra en
+«> 4 °C»— las mete a todas en el mismo cajón. Eso ocurre porque la referencia de
+este estudio es **bosque húmedo intacto**, la línea base más fría posible, no
+porque estas ciudades sean anómalas. La escala relativa son los **cuartiles de
+las medianas por ciudad**, y se declara como lo que es: un orden entre ciudades
+amazónicas, no un grado absoluto. Es el mismo criterio que el resto de umbrales
+derivados del proyecto (§ `JUSTIFICACION_CRITERIOS.md`): cuando no hay umbral
+citable que discrimine, se deriva del dato y se dice cuál es.
+
+**Dominio de las clases UTFVI.** Las fracciones se calculan **dentro de la
+máscara impermeable del año**, no sobre el AOI completo. Sobre el AOI la clase
+«Excelente» ronda el 70 % —es bosque— y la categorización no distingue nada; la
+pregunta es qué parte del **tejido urbano** está degradada.
+
+**La escala UTFVI también se satura, y hay que decirlo.** Medido dentro de la
+máscara impermeable, las clases «Excelente», «Bueno» y «Normal» retienen entre el
+0.2 % (La Merced) y el 36 % (Rioja) del tejido según la ciudad; en 7 de las 12 la
+clase «El peor» se lleva ella sola más de la mitad, y es la clase *dominante* en
+9 de 12. El UTFVI se define contra la **media de la
+escena**, y aquí la escena es bosque: el tejido urbano se va entero al extremo
+superior de una escala pensada para ciudades cuyo entorno no es selva. Es **el
+mismo fenómeno que con la escala global de intensidad, y por la misma causa**.
+
+Dos consecuencias prácticas, ambas aplicadas:
+
+- La *clase dominante* no informa —sale «El peor» en 9 de 12 ciudades— y en su
+  lugar se publica la **fracción sin degradar** (clases 1–3), que sí discrimina:
+  va del 0.2 % al 36 %.
+- Donde la clase tope ya está en el 90 %, una tendencia próxima a cero **no es
+  estabilidad sino techo**. Esas ciudades se marcan en la tabla para que no se
+  lean como estables, y la tendencia solo se interpreta donde queda recorrido.
+
+**Universo y años.** Serie homogénea `resumen_anual_mapbiomas.csv` y solo años
+con flag útil: la categoría de una ciudad no puede depender de años descartados
+por física ni de un salto de máscara a mitad de serie.
+
+Salidas: `categoria_islas.csv` (una fila por ciudad), `categoria_islas.json`
+(más los umbrales usados) y `categoria_islas_utfvi.csv` (la serie por año). El
+script es **reanudable**: la parte cara son ~420 ráster UTFVI en el NAS, y la
+serie por año se cachea.
+
+### 12.10. El mapa en modo línea de tiempo (`build_mapa_timeline.py`)
+
+Los mapas del estudio dibujan **un número por ciudad**, la mediana de sus años
+válidos. Es lo correcto para el resumen, pero esconde lo que el trabajo mide: una
+ciudad que pasó de +3 a +7 °C y otra estable en +5 °C salen del mismo color. Este
+script mantiene el estilo de `fig_paper_suhi.py:fig_mapa` y lo despliega en el
+tiempo, con cuatro salidas que responden a preguntas distintas:
+
+- `timeline_suhi.gif` — un fotograma por año, con el ONI en el panel inferior.
+- `fig_timeline_contactos.png/.pdf` — los mismos fotogramas en rejilla, que es
+  lo único imprimible.
+- `fig_timeline_decadas.png/.pdf` — un panel por bloque decenal con su mediana;
+  promediar diez años quita el ruido interanual (±1.07 °C) que en el fotograma
+  anual tapa la tendencia. Los bloques extremos no son décadas completas y el
+  rótulo lo dice.
+- `fig_timeline_inventario.png/.pdf` — mapa de calor ciudad × año del **flag de
+  calidad**, en las dos series una sobre otra. No es del fenómeno sino **de lo
+  generado**: responde de un vistazo qué año falta, en qué ciudad y por qué, y
+  la diferencia entre los dos paneles es la deuda de cómputo de MapBiomas.
+
+**Dos decisiones que evitan que la animación engañe.** (a) Los 41 fotogramas
+comparten **vmin/vmax**, fijados con los percentiles 2 y 98 de toda la serie: con
+escala por fotograma un año frío se vería igual de rojo que uno cálido y la
+secuencia mentiría sobre la tendencia, que es justo lo que se quiere ver. (b) Un
+año sin dato válido **no se omite**: el punto se dibuja como anillo gris hueco y
+el rótulo dice cuántas ciudades aportan dato. Una animación en la que las
+ciudades aparecen y desaparecen sin aviso hace creer que la isla de calor se
+apagó, cuando lo que faltó fue la escena.
+
 ## 13. Descarga de productos (sin Google Drive)
 
 Cada producto se recorta al `AOI_fijo` en la nube y se descarga con
@@ -4383,6 +4906,8 @@ Google Drive ni `Export.image.toDrive`.
 | P9 | Reporte | json/csv/md/pdf | trazabilidad, calidad, figuras |
 | P10 | LST VIIRS anual | 1 km | día y noche (2012+); corroboración de MODIS |
 | P11 | LST nocturna fina | 70–90 m | ECOSTRESS (2018+) y ASTER climatológico (2000+), vía LP DAAC |
+| P12 | Categorización de islas | tabla | intensidad (cuartiles derivados), exposición al extremo (p95) y condición UTFVI del tejido |
+| P13 | Mapa en línea de tiempo | figura | serie anual, hoja de contactos, bloques decenales e inventario ciudad × año de lo generado |
 
 **Fuera de alcance (componentes de IA y afines):** downscaling LST con
 XGBoost, reconstrucción de huecos ECOSTRESS con CatBoost/TDI, interpretabilidad

@@ -14,9 +14,11 @@ import numpy as np
 import config
 
 ROOT = config.OUTPUT_DIR
-CITIES = ["iquitos", "pucallpa", "yurimaguas", "puerto_maldonado", "jaen",
-          "bagua_grande", "la_merced", "rioja", "tarapoto", "moyobamba",
-          "nueva_cajamarca", "satipo", "tocache", "tingo_maria", "chachapoyas"]
+# Universo del estudio leido de DISCO (config.ciudades_estudio). Antes era una
+# lista de 15 ciudades cableada a mano que incluia a Jaen, Bagua Grande y
+# Chachapoyas -las tres incumplen C1, region natural Selva- y que no recogia
+# ninguna de las 19 ampliaciones ya procesadas.
+CITIES = config.ciudades_estudio()
 NAME = {"puerto_maldonado": "Pto. Maldonado", "nueva_cajamarca": "N. Cajamarca",
         "bagua_grande": "Bagua Grande", "tingo_maria": "Tingo María",
         "la_merced": "La Merced"}
@@ -37,7 +39,7 @@ def landsat_stats(city):
     with open(fp, encoding="utf-8") as f:
         for r in csv.DictReader(f):
             v = fl(r.get("SUHI_A_expansion_C"))
-            if r.get("flag_calidad") == "publicable" and not np.isnan(v):
+            if r.get("flag_calidad") in config.FLAGS_UTILES and not np.isnan(v):
                 pub.append(v)
             if r.get("anio") == "2020" and not np.isnan(v):
                 y2020 = v

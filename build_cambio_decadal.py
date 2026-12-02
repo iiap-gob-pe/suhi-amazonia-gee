@@ -54,7 +54,11 @@ from scipy import stats as st
 
 import config
 from procedencia import sello
-from run_todas_ciudades import TODAS
+# El universo sale de disco, no de run_todas_ciudades.TODAS (los 15 que se
+# procesaron primero, tres de ellos NO amazonicos). Este analisis necesita
+# descomposicion_suhi.csv / resumen_anual_mapbiomas.csv -la serie HOMOGENEA-,
+# que solo existe para esas 15, asi que su universo son las 12 amazonicas.
+TODAS = config.ciudades_estudio("descomposicion_suhi.csv")
 
 print = functools.partial(print, flush=True)
 

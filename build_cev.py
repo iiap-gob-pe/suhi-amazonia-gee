@@ -77,7 +77,9 @@ from scipy import ndimage
 
 import config
 from procedencia import sello
-from run_todas_ciudades import TODAS
+# Universo del ESTUDIO, no la lista de procesamiento: las tres no
+# amazonicas quedan fuera de todo analisis e informe (config, 2026-11-30).
+TODAS = config.ciudades_estudio()
 
 print = functools.partial(print, flush=True)
 

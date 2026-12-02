@@ -27,13 +27,13 @@ import json
 import os
 
 import config
-from run_todas_ciudades import TODAS
+# Universo canonico desde disco (config.ciudades_estudio), que ya excluye a
+# Jaen, Bagua Grande y Chachapoyas por incumplir C1 (region natural Selva):
+# desde el 2026-11-30 no aparecen en ningun analisis ni informe final, asi que
+# aqui no hay nada que marcar ni excluir despues.
+TODAS = config.ciudades_estudio("resumen_anual_mapbiomas.csv")
 
 ROOT = config.OUTPUT_DIR
-
-# Fuera del promedio amazonico: Chachapoyas es ciudad ANDINA (~2444 m, matriz
-# montana, no cumple C1) y se retiene solo como referencia comparativa (§2).
-NO_AMAZONICAS = {"chachapoyas"}
 
 
 def _read_json(fp):
@@ -182,14 +182,6 @@ def main():
         row["px1km_bos"] = npx.get("bosque_ref")
         if eco.get("forest_px") is not None and eco["forest_px"] < 500:
             banderas.append("ref_bosque_debil_eco")
-        # Referencia NO HOMOLOGABLE (§4.5 valle seco; §2 caso andino): estas
-        # ciudades miden el contraste frente a un bioma distinto del bosque humedo
-        # amazonico, asi que su SUHI NO se promedia ni se compara directamente con
-        # el resto. La bandera es la salida legible por maquina de esa regla.
-        if city in config.DRY_VALLEY_CITIES:
-            banderas.append("referencia_no_homologable:bosque_seco")
-        if city in NO_AMAZONICAS:
-            banderas.append("referencia_no_homologable:andina")
 
         # --- COHERENCIA FISICA ENTRE SENSORES (§10.6) ----------------------
         # (a) De dia, el sensor de 1 km DEBE dar menos que el de 30 m: el pixel
@@ -247,9 +239,10 @@ def main():
     # Se calcula SOLO sobre las ciudades homologables: excluir las de bosque seco
     # (§4.5) y la andina (§2) no es un descarte de datos, es la condicion para que
     # el promedio signifique algo — cada una mide el contraste frente a otro bioma.
-    homolog = [r for r in filas
-               if r["ciudad"] not in config.DRY_VALLEY_CITIES | NO_AMAZONICAS]
-    excl = sorted(set(config.DRY_VALLEY_CITIES) | NO_AMAZONICAS)
+    # Todas las filas pertenecen ya al universo amazonico (ver TODAS), de modo
+    # que el agregado se calcula sobre el conjunto completo.
+    homolog = list(filas)
+    excl = []
 
     def _med(rs, k):
         v = sorted(r[k] for r in rs if r[k] is not None)

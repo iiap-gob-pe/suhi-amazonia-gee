@@ -26,9 +26,13 @@ import matplotlib.pyplot as plt
 import config
 
 ROOT = config.OUTPUT_DIR
-CITIES = ["iquitos", "pucallpa", "yurimaguas", "puerto_maldonado", "jaen", "bagua_grande",
-          "la_merced", "rioja", "tarapoto", "moyobamba", "nueva_cajamarca", "satipo",
-          "tocache", "tingo_maria", "chachapoyas"]
+# Universo del estudio leido de DISCO (config.ciudades_estudio). Antes era una
+# lista de 15 ciudades cableada a mano que incluia a Jaen, Bagua Grande y
+# Chachapoyas -las tres incumplen C1, region natural Selva- y que no recogia
+# ninguna de las 19 ampliaciones ya procesadas.
+# Los drivers necesitan drivers_cobertura.csv (areas de impermeable y bosque),
+# que solo existe para las 15 primeras: universo = las 12 amazonicas.
+CITIES = config.ciudades_estudio("drivers_cobertura.csv")
 
 
 def imperm_area_ha(city, year):
@@ -50,7 +54,7 @@ def load_city(city):
         return []
     recs = []
     for r in csv.DictReader(open(fp, encoding="utf-8")):
-        if r.get("flag_calidad") != "publicable":
+        if r.get("flag_calidad") not in config.FLAGS_UTILES:
             continue
         try:
             y = int(r["anio"]); suhi = float(r["SUHI_A_expansion_C"]); ref = float(r["ref_bosque_LST_C"])
@@ -134,7 +138,8 @@ def main():
                 va="top", fontsize=8, color="#444")
         for s in ("top", "right"): ax.spines[s].set_visible(False)
         ax.grid(True, color="#eee", lw=0.6)
-    fig.suptitle("Drivers del SUHI (anomalías por ciudad, 15 ciudades, 2016-2025)",
+    fig.suptitle("Drivers del SUHI (anomalias por ciudad, %d ciudades, 2016-2025)"
+                 % len(CITIES),
                  fontsize=11, fontweight="bold")
     outdir = os.path.join(ROOT, "figuras_paper")
     for ext in ("png", "pdf"):

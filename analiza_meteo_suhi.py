@@ -18,9 +18,11 @@ import numpy as np
 from scipy import stats
 
 ROOT = r"X:\Islas_calor\Data\Data_islas_calor_metdologia_2026_gee"
-CIUDADES = ["iquitos", "pucallpa", "yurimaguas", "puerto_maldonado", "jaen",
-            "bagua_grande", "la_merced", "rioja", "tarapoto", "moyobamba",
-            "nueva_cajamarca", "satipo", "tocache", "tingo_maria", "chachapoyas"]
+import config
+# Universo del estudio leido de disco (config.ciudades_estudio): antes era una
+# lista de 15 copiada a mano que incluia a Jaen, Bagua Grande y Chachapoyas, las
+# tres NO amazonicas, que desde el 2026-11-30 quedan fuera de todo analisis.
+CIUDADES = config.ciudades_estudio()
 
 # variable -> (etiqueta, signo esperado sobre la SUHI)
 VARS = {

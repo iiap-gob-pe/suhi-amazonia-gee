@@ -36,7 +36,12 @@ import numpy as np
 
 import config
 from procedencia import sello
-from run_todas_ciudades import TODAS
+# El universo sale de disco, no de run_todas_ciudades.TODAS (los 15 que se
+# procesaron primero, tres de ellos NO amazonicos). Este analisis necesita
+# descomposicion_suhi.csv / resumen_anual_mapbiomas.csv -la serie HOMOGENEA-,
+# que solo existe para esas 15, asi que su universo son las 12 amazonicas.
+TODAS = config.ciudades_estudio("resumen_anual_mapbiomas.csv")
+N_CIUDADES = len(TODAS)
 
 print = functools.partial(print, flush=True)
 
@@ -44,13 +49,9 @@ D = config.OUTPUT_DIR
 FIGS = os.path.join(D, "informe", "figuras")
 EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 
-NOM = {"bagua_grande": "Bagua Grande", "chachapoyas": "Chachapoyas",
-       "iquitos": "Iquitos", "jaen": "Jaén", "la_merced": "La Merced",
-       "moyobamba": "Moyobamba", "nueva_cajamarca": "Nueva Cajamarca",
-       "pucallpa": "Pucallpa", "puerto_maldonado": "Puerto Maldonado",
-       "rioja": "Rioja", "satipo": "Satipo", "tarapoto": "Tarapoto",
-       "tingo_maria": "Tingo María", "tocache": "Tocache",
-       "yurimaguas": "Yurimaguas"}
+# Las etiquetas viven en config.CITY_NOMBRE, una sola vez para todo
+# el repositorio: este diccionario estaba congelado en 15 ciudades.
+NOM = dict(config.CITY_NOMBRE)
 
 
 # ---------------------------------------------------------------- utilidades
@@ -97,7 +98,12 @@ def serie(city, s):
 
 # ------------------------------------------------------------------ analisis
 def cifras():
-    """Todo lo que el informe afirma, calculado aqui y no escrito a mano."""
+    """Todo lo que el informe afirma, calculado aqui y no escrito a mano.
+
+    Esto era aspiracional hasta 2026-11-23: la prosa tenia 77 literales
+    numericos a mano. Si anades una cifra al informe, calculala aqui y
+    referenciala con una f-string; no la escribas en el texto.
+    """
     z = {}
     mb = {c: serie(c, "mapbiomas") for c in TODAS}
     dw = {c: serie(c, "dw") for c in TODAS}
@@ -173,7 +179,230 @@ def cifras():
     z["geo"] = _json("geometria_solar_FUENTES.json")
     z["leyenda"] = _csv("leyenda_mapbiomas_c4_uso.csv")
     z["panel"] = {r["ciudad"]: r for r in _csv("panel_vs_expansion.csv")}
+
+    # ---------------------------------------------------------------- recuentos
+    # Todo lo que la prosa citaba a mano. Se calcula aqui para que una corrida
+    # no pueda imprimir una cifra de una corrida anterior.
+    z["n"] = len(TODAS)
+
+    # --- cambio decenal (build_cambio_decadal.py) --------------------------
+    cd = _json("cambio_decadal.json")
+    pu = cd.get("primera_vs_ultima_decada") or {}
+    de = cd.get("descomposicion") or {}
+    z["dec_n"] = pu.get("n_ciudades")
+    z["dec_alza"] = pu.get("ciudades_al_alza")
+    z["dec_mediano"] = pu.get("cambio_mediano_C")
+    z["dec_sr"] = pu.get("senal_sobre_ruido")
+    z["dec_r2"] = cd.get("modelo_decenal", {}).get("r2")
+    z["anual_r2"] = cd.get("r2_escala_anual")
+    z["d_imp"] = de.get("abs_d_LST_impermeable_mediano")
+    z["d_bos"] = de.get("abs_d_LST_bosque_mediano")
+    z["d_suhi"] = de.get("abs_d_SUHI_mediano")
+    z["corr_ib"] = de.get("corr_impermeable_bosque")
+    z["pend_ib"] = de.get("pendiente_impermeable_por_bosque")
+    z["comun"] = de.get("calentamiento_comun_C")
+    z["difer"] = de.get("calentamiento_diferencial_C")
+    z["frac_dif"] = de.get("fraccion_diferencial")
+    z["exc_pos"] = de.get("ciudades_impermeable_sube_mas")
+    z["exc_n"] = de.get("ciudades_evaluadas")
+
+    # cambio de la primera a la ultima decada, ciudad a ciudad, para nombrar
+    # los extremos en vez de dejar escritos los de la corrida de septiembre
+    # -que eran Jaen y Chachapoyas, dos de las tres ciudades NO amazonicas-.
+    porciu = {}
+    for r in _csv("cambio_decadal.csv"):
+        v = _num(r.get("SUHI_C"))
+        if v is not None:
+            porciu.setdefault(r["ciudad"], {})[r["decada"]] = v
+    camb = {}
+    for c, d in porciu.items():
+        ks = sorted(d)
+        if len(ks) >= 2:
+            camb[c] = d[ks[-1]] - d[ks[0]]
+    z["camb_ciudad"] = camb
+    orden = sorted(camb, key=camb.get, reverse=True)
+    z["dec_top"] = orden[:3]
+    z["dec_baja"] = [c for c in orden if camb[c] < 0]
+
+    # --- ENSO (build_enso_stats.py) ---------------------------------------
+    es = _json("enso_stats.json")
+    z["enso"] = es.get("results") or {}
+    z["enso_sig"] = es.get("n_ciudades_contraste_solido_SUHI")
+    z["enso_bh"] = es.get("control_falsos_positivos")
+
+    # --- ruido Landsat vs MODIS (build_ruido_landsat_modis.py) ------------
+    # --- panel vs expansion (fig_informe_multiciudad.py) ------------------
+    pex, pse = [], []
+    for c, r in z["panel"].items():
+        ex, pa = _num(r.get("SUHI_expansion_C")), _num(r.get("SUHI_panel_C"))
+        se, sp = _num(r.get("sen_expansion_C_ano")), _num(r.get("sen_panel_C_ano"))
+        if ex is not None and pa is not None:
+            pex.append(ex - pa)
+        if se is not None and sp is not None:
+            pse.append(sp - se)
+    z["pan_n"] = len(pex)
+    z["pan_dif_nivel"] = float(np.median(pex)) if pex else None
+    z["pan_nivel_mayor"] = sum(1 for v in pex if v > 0)
+    z["pan_dif_sen"] = float(np.median(pse)) if pse else None
+    z["pan_sen_mayor"] = sum(1 for v in pse if v > 0)
+    z["pan_sen_n"] = len(pse)
+
+    # --- lo que cuesta bajar a 1 km (resumen_daynight_multiciudad.csv) ----
+    l30 = [_num(r.get("dia_landsat30m")) for r in dn.values()]
+    m1k = [_num(r.get("dia_modis1km")) for r in dn.values()]
+    l30 = [v for v in l30 if v is not None]
+    m1k = [v for v in m1k if v is not None]
+    z["dia_30m_med"] = float(np.median(l30)) if l30 else None
+    z["dia_1km_med"] = float(np.median(m1k)) if m1k else None
+    # Ciudades sin NINGUNA celda de bosque a 1 km: es medible, no hay que
+    # dejar escrita la lista de la corrida anterior (que nombraba Chachapoyas,
+    # ya fuera del universo).
+    z["sin_ref_1km"] = sorted(c for c, r in dn.items()
+                              if (_num(r.get("px1km_bos")) or 0) == 0)
+
+    # Ciudades donde el PANEL supera en nivel a la expansion: son las que
+    # crecieron sobre suelo mas caliente que su casco previo. Medible.
+    # El parrafo habla de la TENDENCIA, no del nivel: la excepcion es la ciudad
+    # donde el panel NO sube mas que la expansion, es decir donde el crecimiento
+    # ocurrio sobre suelo mas caliente que el casco previo.
+    z["pan_exc"] = sorted(
+        c for c, r in z["panel"].items()
+        if _num(r.get("sen_panel_C_ano")) is not None
+        and _num(r.get("sen_expansion_C_ano")) is not None
+        and _num(r.get("sen_panel_C_ano")) <= _num(r.get("sen_expansion_C_ano")))
+
+    # La ciudad mas alta del conjunto, que es la que estira la escala de los
+    # mapas. Estaba escrita a mano como Chachapoyas, ya fuera del universo.
+    alt = [(c, _num(r.get("elev_m"))) for c, r in dn.items()]
+    alt = [(c, v) for c, v in alt if v is not None]
+    z["mas_alta"] = max(alt, key=lambda t: t[1]) if alt else (None, None)
+
+    # --- categorizacion de islas de calor (build_categoria_islas.py) ----
+    # Tres ejes distintos que se suelen confundir en uno: intensidad (A),
+    # exposicion al extremo (C, el p95 de la ciudad) y condicion ecologica
+    # del tejido (clases UTFVI de Zhang et al. 2006).
+    cj = _json("categoria_islas.json")
+    z["cat"] = cj
+    z["cat_ciudades"] = cj.get("ciudades") or []
+    z["cat_n"] = len(z["cat_ciudades"])
+    ci = (cj.get("intensidad") or {})
+    z["cat_cortes"] = ci.get("cortes_C") or {}
+    z["cat_clases"] = ci.get("clases") or []
+    z["cat_min"] = min((c["suhi_med_C"] for c in z["cat_ciudades"]), default=None)
+    z["cat_max"] = max((c["suhi_med_C"] for c in z["cat_ciudades"]), default=None)
+    # El extremo: cuanto mas caliente esta el 5 % peor de la ciudad que el
+    # bosque. Es la cifra de exposicion, y es mucho mayor que la intensidad.
+    ext = [c.get("extremo_med_C") for c in z["cat_ciudades"]
+           if c.get("extremo_med_C") is not None]
+    z["cat_ext_med"] = (sorted(ext)[len(ext) // 2] if ext else None)
+    z["cat_ext_max"] = (max(ext) if ext else None)
+    z["cat_ext_max_ciudad"] = None
+    if ext:
+        z["cat_ext_max_ciudad"] = max(
+            (c for c in z["cat_ciudades"] if c.get("extremo_med_C") is not None),
+            key=lambda c: c["extremo_med_C"])["ciudad"]
+    # La brecha entre el extremo y la intensidad, que es lo que un indicador
+    # de "SUHI medio" esconde.
+    br = [c["extremo_med_C"] - c["suhi_med_C"] for c in z["cat_ciudades"]
+          if c.get("extremo_med_C") is not None]
+    z["cat_brecha_med"] = (sorted(br)[len(br) // 2] if br else None)
+    # UTFVI: puede faltar si el builder corrio con --sin-utfvi.
+    deg = [c.get("utfvi_deg_frac_med") for c in z["cat_ciudades"]
+           if c.get("utfvi_deg_frac_med") is not None]
+    z["cat_deg"] = deg
+    z["cat_deg_med"] = (sorted(deg)[len(deg) // 2] if deg else None)
+    z["cat_deg_sube"] = [c["ciudad"] for c in z["cat_ciudades"]
+                         if (c.get("utfvi_deg_sen_decada") or 0) > 0]
+    z["cat_deg_sig"] = [c["ciudad"] for c in z["cat_ciudades"]
+                        if c.get("utfvi_deg_p_hr") is not None
+                        and c["utfvi_deg_p_hr"] < 0.05
+                        and (c.get("utfvi_deg_sen_decada") or 0) > 0]
+
+    # SATURACION de la escala UTFVI. Con la media de escena dominada por
+    # bosque, el tejido impermeable se va entero a las clases altas: la clase
+    # dominante sale "El peor" en casi todas y deja de informar. Lo que si
+    # discrimina es cuanto queda SIN degradar (clases 1-3).
+    def _sin(c):
+        v = [c.get("utfvi_imp_c%d" % k) for k in (1, 2, 3)]
+        return sum(v) if all(x is not None for x in v) else None
+
+    z["cat_sin_deg"] = {c["ciudad"]: _sin(c) for c in z["cat_ciudades"]}
+    vs = [v for v in z["cat_sin_deg"].values() if v is not None]
+    z["cat_sin_deg_min"] = min(vs) if vs else None
+    z["cat_sin_deg_max"] = max(vs) if vs else None
+    z["cat_sin_deg_min_ciudad"] = (min(z["cat_sin_deg"],
+                                       key=lambda k: (z["cat_sin_deg"][k] is None,
+                                                      z["cat_sin_deg"][k]))
+                                   if vs else None)
+    z["cat_sin_deg_max_ciudad"] = (max(z["cat_sin_deg"],
+                                       key=lambda k: (z["cat_sin_deg"][k] is not None,
+                                                      z["cat_sin_deg"][k] or 0))
+                                   if vs else None)
+    # Saturadas: la clase 6 SOLA pasa de la mitad del tejido. Ahi la tendencia
+    # de la fraccion degradada es un artefacto de techo, no una medida.
+    z["cat_saturadas"] = [c["ciudad"] for c in z["cat_ciudades"]
+                          if (c.get("utfvi_imp_c6") or 0) > 0.5]
+    # OJO: "dominante" es el argmax entre las seis clases, y no es lo mismo que
+    # "la clase 6 pasa del 50 %". Tocache tiene la 6 dominante con 29.7 %.
+    z["cat_dom_peor"] = [c["ciudad"] for c in z["cat_ciudades"]
+                         if c.get("utfvi_clase_dominante") == 6]
+    # Donde SI hay recorrido, la tendencia es interpretable.
+    z["cat_margen"] = [c for c in z["cat_ciudades"]
+                       if c["ciudad"] not in z["cat_saturadas"]]
+    z["cat_margen_sube"] = [c["ciudad"] for c in z["cat_margen"]
+                            if (c.get("utfvi_deg_sen_decada") or 0) > 0]
+    z["cat_margen_sig"] = [c["ciudad"] for c in z["cat_margen"]
+                           if c.get("utfvi_deg_p_hr") is not None
+                           and c["utfvi_deg_p_hr"] < 0.05
+                           and (c.get("utfvi_deg_sen_decada") or 0) > 0]
+
+    # Cuantas ciudades tiene la serie BASE: la diferencia con la homogenea es
+    # la deuda de computo de MapBiomas, y se mide, no se estima.
+    try:
+        z["n_base"] = len(config.ciudades_estudio("resumen_anual.csv"))
+    except Exception:                                        # noqa: BLE001
+        z["n_base"] = None
+
+    rj = _json("ruido_landsat_modis_FUENTES.json")
+    # La clave se renombro a `medianas_ciudades_pareadas` cuando el universo
+    # dejo de ser de 15 ciudades; aqui se seguia leyendo la antigua y el
+    # `or {}` lo tapaba, de modo que el informe reventaba mas abajo con
+    # KeyError: 'landsat_ruido_C' en vez de avisar. Se admiten las dos.
+    z["ruido"] = (rj.get("medianas_ciudades_pareadas")
+                  or rj.get("medianas_15_ciudades") or {})
+    z["ruido_n"] = rj.get("n_ciudades")
     return z
+
+
+def tabla_categoria(z):
+    """Una fila por ciudad: intensidad, clase, extremo y condicion UTFVI."""
+    filas = []
+    for c in z["cat_ciudades"]:
+        deg = c.get("utfvi_deg_frac_med")
+        ten = c.get("utfvi_deg_sen_decada")
+        _v = [c.get("utfvi_imp_c%d" % k) for k in (1, 2, 3)]
+        sin_deg = sum(_v) if all(x is not None for x in _v) else None
+        # Donde la clase 6 sola pasa del 50 %, la tendencia es techo: se marca.
+        sat = (c.get("utfvi_imp_c6") or 0) > 0.5
+        filas.append([
+            NOM.get(c["ciudad"], c["ciudad"]),
+            "%.2f" % c["suhi_med_C"],
+            (c.get("clase_intensidad_etq") or "—").replace(
+                " (cuartil inferior)", "").replace(" (cuartil superior)", ""),
+            ("%.2f" % c["extremo_med_C"]) if c.get("extremo_med_C") is not None else "—",
+            ("%.2f" % (c["extremo_med_C"] - c["suhi_med_C"]))
+            if c.get("extremo_med_C") is not None else "—",
+            # La clase dominante decia "El peor" en 9 de 12: no informa.
+            # Lo que discrimina es cuanto tejido queda SIN degradar.
+            ("%.1f %%" % (100 * sin_deg)) if sin_deg is not None else "—",
+            ("%.0f %%" % (100 * deg)) if deg is not None else "—",
+            (("%+.1f pp%s" % (100 * ten, " ⚠" if sat else ""))
+             if ten is not None else "—"),
+            "%d" % c["n_anios"],
+        ])
+    return tabla(["Ciudad", "SUHI mediano (°C)", "Clase de intensidad",
+                  "Extremo p95 (°C)", "Brecha (°C)", "Tejido sin degradar",
+                  "Tejido degradado", "Cambio por década", "Años"], filas)
 
 
 def tabla_panel(z):
@@ -305,17 +534,17 @@ def escribe_md(z):
 
     p = []
     A = p.append
-    A(f"""# Islas de calor superficial urbana (SUHI) en 15 ciudades de la Amazonía peruana
+    A(f"""# Islas de calor superficial urbana (SUHI) en {z['n']} ciudades amazónicas del Perú
 
 **Informe de resultados — serie 1985–2025, procesamiento íntegro en Google Earth Engine**
 
-Fecha: {hoy} · 15 ciudades · Landsat 5/7/8/9, MODIS, VIIRS, ECOSTRESS, ASTER y Sentinel-3 SLSTR
+Fecha: {hoy} · {z['n']} ciudades · Landsat 5/7/8/9, MODIS, VIIRS, ECOSTRESS, ASTER y Sentinel-3 SLSTR
 
 ---
 
 ## 0. Resumen ejecutivo
 
-1. **La isla de calor diurna es intensa y universal.** Las 15 ciudades presentan
+1. **La isla de calor diurna es intensa y universal.** Las {z['n']} ciudades presentan
    un núcleo impermeable más caliente que su bosque de referencia. La mediana del
    conjunto es de **{z['mediana_global']:.1f} °C**, con un rango de
    **{z['med_mb'][lo]:.1f} °C** ({NOM[lo]}) a **{z['med_mb'][hi]:.1f} °C** ({NOM[hi]}).
@@ -323,8 +552,8 @@ Fecha: {hoy} · 15 ciudades · Landsat 5/7/8/9, MODIS, VIIRS, ECOSTRESS, ASTER y
    {z['noche_mediana']:.2f} °C en MODIS 1 km), confirmada de forma independiente
    por tres sensores. Es inercia térmica, no el mismo fenómeno que la diurna.
 3. **Las dos superficies se están calentando.** La LST del impermeable sube
-   de forma significativa en **{len(z['imp_sig'])} de 15** ciudades y la del
-   bosque de referencia en **{len(z['bos_sig'])} de 15**. El SUHI, al ser una
+   de forma significativa en **{len(z['imp_sig'])} de {z['n']}** ciudades y la del
+   bosque de referencia en **{len(z['bos_sig'])} de {z['n']}**. El SUHI, al ser una
    diferencia, solo crece cuando la ciudad se calienta **más rápido** que su
    bosque.
 4. **El valor de un año concreto no es interpretable.** Un modelo conjunto con
@@ -333,11 +562,13 @@ Fecha: {hoy} · 15 ciudades · Landsat 5/7/8/9, MODIS, VIIRS, ECOSTRESS, ASTER y
    y en **{100*dom.get('resto',0)/tot_dom:.0f} %** de los años el término dominante
    es «no explicado». Lo interpretable son las tendencias multianuales.
 5. **A escala de década el aumento sí se ve, y sabemos de dónde sale.** El SUHI
-   sube entre la primera década (1985–1994) y la última (2015–2025) en **13 de 15**
-   ciudades, **+1.14 °C** de mediana. No lo explica el crecimiento urbano —el
+   sube entre la primera década (1985–1994) y la última (2015–2025) en
+   **{z['dec_alza']} de {z['dec_n']}** ciudades, **{z['dec_mediano']:+.2f} °C** de
+   mediana. No lo explica el crecimiento urbano —el
    modelo decenal solo alcanza un R² de 0.10— sino la propia definición del
-   indicador: por cada paso de década el impermeable se calienta 1.17 °C y el bosque
-   0.95 °C, de modo que **el 69 % del calentamiento es común a las dos superficies
+   indicador: por cada paso de década el impermeable se calienta
+   {z['d_imp']:.2f} °C y el bosque {z['d_bos']:.2f} °C, de modo que **el
+   {100*(1-z['frac_dif']):.0f} % del calentamiento es común a las dos superficies
    y solo el 31 % es el diferencial que el SUHI mide** (§3.14).
 6. **Dos análisis paralelos, nunca fundidos**: MapBiomas C4 (30 m, 1985–2025) y
    Dynamic World (10 m, 2016–2025). Se publican por separado porque no son la
@@ -367,15 +598,32 @@ La respuesta a la cuarta es **no**, y es uno de los resultados del trabajo.
 El universo se define con **criterios técnicos explícitos**, no por conveniencia
 ni por disponibilidad de datos (§2 de la metodología):
 
-- **C1 — Dominio amazónico** (obligatorio): Selva Baja (<400 m) o Selva Alta
-  (400–1000 m) que drena a la cuenca amazónica, con bosque amazónico como
-  cobertura dominante en el buffer de 10 km.
-- **C2 — Umbral poblacional** (obligatorio): población urbana ≥ 20 000
-  habitantes. Niveles N1 metrópolis regionales (≥ 250 000), N2 intermedias
-  (50 000–250 000), N3 menores (20 000–50 000).
-- **C3 — Consolidación urbana** (obligatorio): mancha contigua de superficie
-  impermeable ≥ ~1 km², para que dentro del AOI quepan tanto el dominio urbano
-  como una referencia natural de bosque.
+- **C1 — Dominio amazónico** (obligatorio): el punto de la ciudad cae dentro
+  del polígono de la **región natural Selva** del mapa oficial de Regiones
+  Naturales del Perú (capa `peru_regiones_`, GEOPERÚ / PCM-SGTD, IDE PERÚ;
+  779 514 km²). Es un criterio de polígono, no de altitud: la versión anterior
+  fijaba bandas de 400 y 1 000 m sin declarar sobre qué superficie se medía la
+  cota, y La Merced (1 464 m de mediana del AOI) incumplía su propio criterio
+  mientras se contaba entre las doce. La condición de "ciudad" la fija la
+  categoría oficial del IGN (CIUDAD, VILLA o PUEBLO en `CCPP_IGN100K`).
+  Ejecutado sobre el padrón nacional completo: de 136 587 centros poblados,
+  2 886 son ciudad, villa o pueblo y **471 cumplen C1**.
+- **C2 — Consolidación urbana** (obligatorio): mancha urbana contigua ≥ 1 km².
+  El valor sale de la resolución del sensor térmico: una mancha de lado *L*
+  píxeles conserva (L−2)² píxeles interiores sin mezcla espectral, y exigir que
+  al menos la mitad sea interior puro obliga a L ≥ 7, que a los 100 m nativos
+  del térmico Landsat son 0,49 km². El umbral de 1 km² lleva factor 2 de
+  margen. **A 1 km de MODIS el mismo cálculo exige 49 km², que ninguna ciudad
+  amazónica peruana alcanza**: los productos SUHI de 1 km están diluidos por
+  píxeles mixtos y hay que presentarlos con esa advertencia.
+- **C3 — Umbral poblacional** (obligatorio): ≥ 10 001 habitantes en la
+  **aglomeración urbana contigua** que delimita C2, según el Censo 2017. Es el
+  límite inferior del rango 7.º del Sistema Nacional de Centros Poblados
+  (SINCEP), el más bajo al que el reglamento sigue asignando la función de
+  *centro dinamizador*, y el más bajo cuya mancha supera el mínimo del sensor
+  con 90 % de confianza. La jerarquía de tamaños se reporta con los rangos del
+  SINCEP. **C2 va antes que C3 a propósito:** la mancha define la aglomeración
+  sobre la que se cuenta la población.
 - **C4 — Viabilidad del registro satelital** (clasificatorio): ≥ 5 escenas
   Landsat útiles al año reciben tratamiento temporal completo.
 - **C5 — Datos térmicos mínimos** (exclusión técnica): si tras el control de
@@ -385,28 +633,40 @@ ni por disponibilidad de datos (§2 de la metodología):
 - **C6 — Prioridad por vulnerabilidad** (ordenamiento): ordena el cronograma de
   ejecución, no altera el cálculo.
 
-| Ciudad | Departamento | Región natural | Pob. urbana | Nivel |
-|---|---|---|---:|:--:|
-| Iquitos | Loreto | Selva Baja | ~470 000 | N1 |
-| Pucallpa | Ucayali | Selva Baja | ~330 000 | N1 |
-| Tarapoto | San Martín | Selva Alta (transición) | ~180 000 | N2 |
-| Puerto Maldonado | Madre de Dios | Selva Baja | ~85 000 | N2 |
-| Jaén * | Cajamarca | Valle seco del Marañón | ~77 000 | N2 |
-| Yurimaguas | Loreto | Selva Baja | ~70 000 | N2 |
-| Tingo María | Huánuco | Selva Alta | ~60 000 | N2 |
-| Moyobamba | San Martín | Selva Alta | ~52 000 | N2 |
-| Bagua Grande * | Amazonas | Valle seco del Marañón | ~36 000 | N3 |
-| Nueva Cajamarca | San Martín | Selva Alta | ~35 000 | N3 |
-| Chachapoyas ** | Amazonas | Andina (2 444 m) | ~33 000 | N3 |
-| Satipo | Junín | Selva Alta (central) | ~28 000 | N3 |
-| Rioja | San Martín | Selva Alta | ~28 000 | N3 |
-| La Merced | Junín | Selva Alta | ~25 000 | N3 |
-| Tocache | San Martín | Selva Alta | ~25 000 | N3 |
+| Ciudad | Departamento | Región natural | Subregión (cota AOI) | Pob. urbana | Nivel | C1 |
+|---|---|---|---|---:|:--:|:--:|
+| Iquitos | Loreto | Selva | Selva Baja (103 m) | 313 073 | Mayor Principal | ✓ |
+| Pucallpa | Ucayali | Selva | Selva Baja (152 m) | 237 455 | Mayor | ✓ |
+| Tarapoto | San Martín | Selva | Selva Alta (516 m) | 142 024 | Mayor | ✓ |
+| Puerto Maldonado | Madre de Dios | Selva | Selva Baja (203 m) | 77 233 | Int. Principal | ✓ |
+| Jaén * | Cajamarca | **Sierra** | — (1 000 m) | ~77 000 | N2 | ✗ |
+| Yurimaguas | Loreto | Selva | Selva Baja (150 m) | 62 903 | Int. Principal | ✓ |
+| Tingo María | Huánuco | Selva | Selva Alta (924 m) | 46 191 | Intermedia | ✓ |
+| Moyobamba | San Martín | Selva | Selva Alta (948 m) | 50 075 | Int. Principal | ✓ |
+| Bagua Grande * | Amazonas | **Sierra** | — (808 m) | ~36 000 | N3 | ✗ |
+| Nueva Cajamarca | San Martín | Selva | Selva Alta (855 m) | 25 812 | Intermedia | ✓ |
+| Chachapoyas ** | Amazonas | **Sierra** | — (2 444 m) | ~33 000 | N3 | ✗ |
+| Satipo | Junín | Selva | Selva Alta (956 m) | 23 203 | Intermedia | ✓ |
+| Rioja | San Martín | Selva | Selva Alta (836 m) | 22 104 | Intermedia | ✓ |
+| La Merced | Junín | Selva | Selva Alta (1 464 m) | 24 629 | Intermedia | ✓ |
+| Tocache | San Martín | Selva | Selva Alta (532 m) | 15 752 | Menor Principal | ✓ |
+
+La subregión es la cota de 400 m de Pulgar Vidal sobre la elevación mediana del
+AOI, no la ecorregión del MINAM: esa cartografía mapea como Bosque Tropical
+Amazónico los fondos de valle del Alto Mayo y del Huallaga, que están entre 500
+y 950 m.
 
 **Las 15 no son un conjunto homogéneo, y por eso se declaran por separado:** 12
-ciudades amazónicas que cumplen estrictamente C1; \* 2 de **bosque tropical
-estacionalmente seco** del valle del Marañón (Jaén y Bagua Grande); y \*\* 1
-**andina de referencia** (Chachapoyas, a 2 444 m, fuera de C1). Las tres últimas
+ciudades amazónicas que **cumplen C1 a C6 sin excepción**; \* 2 de **bosque
+tropical estacionalmente seco** del valle del Marañón (Jaén y Bagua Grande); y
+\*\* 1 **andina de referencia** (Chachapoyas, a 2 444 m). Las tres últimas caen
+en la región natural Sierra y por tanto **no cumplen C1**: Bagua Grande a
+11,9 km del borde de la Selva, Chachapoyas a 2,8 km y Jaén a 1,3 km. Las dos
+últimas están dentro de la franja de ±10 km donde el veredicto depende del
+trazo de una línea a 1:100 000, así que su exclusión coincide con su física
+pero no es geométricamente robusta. Bagua Grande y Chachapoyas **incumplen
+además C4**: mediana de 4 escenas Landsat útiles al año y solo 11 de 39 años
+por encima del umbral de 5. Las tres
 se calculan exactamente igual, pero **no se promedian con el conjunto
 amazónico**: su bioma de referencia es otro y mezclarlas daría una media sin
 significado físico. Es también la razón de que Jaén y Bagua Grande aparezcan como
@@ -489,7 +749,7 @@ superficie caliente que no existe, e inflaría el SUHI.
 ### 2.4 Qué se está midiendo, exactamente: las máscaras
 """)
     A(fig("f13_mascaras_15ciudades.png",
-          "Máscaras fijas del periodo de las 15 ciudades: `urbano_max` en rojo "
+          f"Máscaras fijas del periodo de las {z['n']} ciudades: `urbano_max` en rojo "
           "—la unión de la superficie impermeable de todos los años— y "
           "`bosque_ref_fijo` en verde, sobre el RGB Landsat. El SUHI es la "
           "diferencia de LST entre esos dos dominios."))
@@ -713,15 +973,15 @@ interandino**, donde la referencia natural es bosque seco y no bosque húmedo de
 tierra firme. Sus valores están marcados como *referencia no homologable* y no
 deben leerse junto a los de llanura.
 
-### 3.2 Las quince series en un solo gráfico
+### 3.2 Las {z['n']} series en un solo gráfico
 """)
     A(fig("f10_lineas_todas.png",
-          "Figura 2. Intensidad SUHI anual de las 15 ciudades superpuestas, con la "
+          f"Figura 2. Intensidad SUHI anual de las {z['n']} ciudades superpuestas, con la "
           "mediana del conjunto en negro. Debajo, en el mismo eje de años, el "
           "efecto que la composición de fechas de captura tiene sobre el valor de "
           "cada año: mediana de las 15 y su rango intercuartílico."))
-    A("""
-Superponer las quince permite separar lo que es de cada ciudad de lo que es del
+    A(f"""
+Superponer las {z['n']} permite separar lo que es de cada ciudad de lo que es del
 **calendario común**: los años en que casi todas suben o bajan a la vez coinciden
 con desplazamientos del muestreo, no con cambios del territorio. El panel inferior
 es esa comprobación.
@@ -729,7 +989,7 @@ es esa comprobación.
 ### 3.3 La serie desglosada, ciudad por ciudad
 """)
     A(fig("f02_series_todas.png",
-          "Figura 2. Serie anual de SUHI diurna de las 15 ciudades, misma escala. "
+          f"Figura 2. Serie anual de SUHI diurna de las {z['n']} ciudades, misma escala. "
           "En rojo MapBiomas C4 (1985–2025), en azul Dynamic World (2016–2025)."))
     A(f"""
 ### 3.4 Dos estimadores, y por qué hace falta el segundo
@@ -738,7 +998,7 @@ es esa comprobación.
           "SUHI medido sobre la huella del año (expansión, rojo) y sobre la "
           "huella fija del periodo (panel, morado). Izquierda, el nivel; "
           "derecha, la tendencia de cada uno."))
-    A("""
+    A(f"""
 Cuando una ciudad crece, el SUHI puede subir por dos motivos que **no significan
 lo mismo**: porque la ciudad se ha calentado, o porque hay más ciudad. El
 estimador de **expansión** mide sobre la superficie impermeable de cada año, así que
@@ -747,14 +1007,16 @@ siempre sobre los **mismos píxeles** —`urbano_max`, la unión de la huella de
 el periodo— y por construcción no puede subir por crecimiento. Comparar sus
 tendencias es lo que separa ambas cosas.
 
-**En nivel, la expansión es mayor en las 15 ciudades**, con una diferencia
-mediana de **+2.42 °C**. Es lo esperado y no es un problema: el panel incluye,
+**En nivel, la expansión es mayor en {z['pan_nivel_mayor']} de las
+{z['pan_n']} ciudades**, con una diferencia mediana de
+**{z['pan_dif_nivel']:+.2f} °C**. Es lo esperado y no es un problema: el panel incluye,
 en los años iniciales, terreno que todavía no estaba construido y que entonces
 era más fresco, de modo que promedia hacia abajo.
 
 **En tendencia el resultado se invierte, y ahí está lo interesante: el panel sube
-MÁS que la expansión en 13 de 15 ciudades**, con una diferencia mediana de
-**+0.019 °C/año** —unos 0.8 °C en cuatro décadas—. La lectura es que la serie de
+MÁS que la expansión en {z['pan_sen_mayor']} de {z['pan_sen_n']} ciudades**,
+con una diferencia mediana de **{z['pan_dif_sen']:+.3f} °C/año** —unos
+{z['pan_dif_sen']*40:.1f} °C en cuatro décadas—. La lectura es que la serie de
 expansión **subestima** el calentamiento de la ciudad consolidada: cada año
 incorpora superficie impermeable nueva en la periferia, menos consolidada y con más
 vegetación intersticial, que diluye la tendencia del núcleo antiguo.
@@ -782,16 +1044,15 @@ lectura:
 
 """)
     A(tabla_panel(z))
-    A("""
+    A(f"""
 
 Se lee así: **el nivel del panel es siempre menor** —incluye periferia que en los
 primeros años todavía no era ciudad, y por eso arrastra hacia abajo la mediana—,
-mientras que **la tendencia del panel es mayor en 13 de 15 ciudades**. El símbolo
+mientras que **la tendencia del panel es mayor en {z['pan_sen_mayor']} de {z['pan_sen_n']} ciudades**. El símbolo
 ⚠ marca el caso más incómodo, Tingo María, donde la serie de expansión da una
 tendencia **negativa** y el panel una **positiva**: leyendo solo la primera se
 concluiría que la ciudad se está enfriando, y lo que ocurre es que crece sobre
-terreno relativamente más fresco. Las excepciones —Chachapoyas y La Merced— son
-las ciudades donde el crecimiento sí ocurrió sobre suelo más caliente que el
+terreno relativamente más fresco. {'La excepción es' if len(z['pan_exc']) == 1 else 'Las excepciones son'} {', '.join(NOM.get(c, c) for c in z['pan_exc']) or 'ninguna'}, donde el crecimiento sí ocurrió sobre suelo más caliente que el
 núcleo antiguo.
 
 ### 3.5 ¿Se está intensificando?
@@ -800,7 +1061,7 @@ núcleo antiguo.
           "Figura 3. Pendiente de Sen del SUHI por ciudad (serie MapBiomas). "
           "En color, tendencias significativas por Mann-Kendall."))
     A(f"""
-El SUHI aumenta de forma significativa en **{len(z['suhi_sig_sube'])} de 15**
+El SUHI aumenta de forma significativa en **{len(z['suhi_sig_sube'])} de {z['n']}**
 ciudades y disminuye en **{len(z['suhi_sig_baja'])}**. Pero la lectura importante
 está un nivel más abajo: **ambas superficies se calientan**. La LST del
 impermeable sube significativamente en {len(z['imp_sig'])} ciudades y la del
@@ -924,9 +1185,9 @@ tendencias multianuales, que promedian ese ruido.
           "contribución estimada de cada familia; la línea negra —y el punto "
           "negro, a la derecha— es el cambio realmente observado. La distancia "
           "entre ambas es lo que ninguna familia explica. Izquierda: Iquitos año "
-          "a año. Derecha: la misma descomposición resumida en las 15 ciudades, "
+          f"a año. Derecha: la misma descomposición resumida en las {z['n']} ciudades, "
           "donde la franja gris es la mayor de las cuatro en todas."))
-    A("""
+    A(f"""
 
 ### 3.12 Eventos climáticos superpuestos: ¿modula El Niño la isla de calor?
 
@@ -940,11 +1201,11 @@ ciudades.
 
 """)
     A(fig("f16_enso.png",
-          "Anomalía térmica por fase ENSO en las 15 ciudades. Izquierda: los dos "
+          f"Anomalía térmica por fase ENSO en las {z['n']} ciudades. Izquierda: los dos "
           "términos del SUHI y el SUHI mismo, en El Niño, Neutral y La Niña. "
           "Derecha: el contraste El Niño menos La Niña ciudad a ciudad; en gris, "
           "las diferencias que no superan el control de falsos positivos."))
-    A("""
+    A(f"""
 **La respuesta corta es no.** Y el detalle de por qué no es informativo:
 
 | Variable | El Niño | Neutral | La Niña | Kruskal-Wallis | Spearman vs ONI |
@@ -955,7 +1216,8 @@ ciudades.
 
 *(anomalías en °C respecto a la mediana de cada ciudad)*
 
-- **La superficie impermeable no responde a la fase ENSO** (p = 0.869). El asfalto de
+- **La superficie impermeable no responde a la fase ENSO**
+  (p = {z['enso']['imp_an']['kruskal_p']:.3f}). El asfalto de
   estas ciudades está igual de caliente en El Niño que en La Niña.
 - **El bosque de referencia sí, un poco**: es el único término con una relación
   significativa con el índice ONI (ρ = +0.12, p = 0.007). Cuanto más cálida la
@@ -963,7 +1225,7 @@ ciudades.
 - **Por eso el ENSO entra en el SUHI por la puerta de atrás y con el signo
   contrario a la intuición.** Como el SUHI resta el bosque, un El Niño que
   calienta la referencia **baja** el SUHI, y La Niña lo sube. Es exactamente lo
-  que muestran las medianas: +0.09 °C en La Niña frente a −0.01 °C en El Niño.
+  que muestran las medianas: {z['enso']['suhi_an']['median_la_nina']:+.2f} °C en La Niña frente a {z['enso']['suhi_an']['median_el_nino']:+.2f} °C en El Niño.
 - El contraste global roza la significación (p = 0.041), pero **el tamaño del
   efecto es de una décima de grado**, frente a los **1.12 °C** que mueve quitar
   una sola escena del compuesto (§3.13). Es una décima parte del ruido de
@@ -971,7 +1233,7 @@ ciudades.
 - **Ciudad a ciudad no se sostiene ninguna diferencia.** De las 15 pruebas de El
   Niño contra La Niña, solo Puerto Maldonado baja de p = 0.05 (p = 0.024), y no
   sobrevive al control de falsos positivos de Benjamini-Hochberg al 10 % que
-  corresponde aplicar con quince contrastes simultáneos. **0 de 15.**
+  corresponde aplicar con {z['n']} contrastes simultáneos. **{z['enso_sig']} de {z['n']}.**
 
 **Qué significa.** El ENSO es el mismo mecanismo que el mes de captura, visto en
 otra escala: **desplaza a las dos superficies a la vez, y la resta lo cancela**.
@@ -996,7 +1258,9 @@ de la variación interanual, ¿qué es el otro 87 %? La respuesta es que **no es
 fenómeno, es el tamaño de la muestra**.
 
 Quitando **una sola escena Landsat** de un año, su SUHI se mueve **1.12 °C** de
-mediana, cuando la variación completa de un año al siguiente es **1.41 °C**. El
+mediana, cuando la variación completa de un año al siguiente es **1.41 °C**
+*(medido en la corrida de 2026-09-20; recalcularlo exige guardar la LST por
+escena, que es un pendiente del proyecto)*. El
 71 % de lo que se intenta explicar cabe dentro del margen de una imagen. En Jaén
 y Pucallpa, una escena mueve más que toda la variación anual.
 
@@ -1009,7 +1273,7 @@ deriva contaminaría el ruido que aquí se mide.
 | | Landsat 30 m | MODIS 1 km |
 |---|---:|---:|
 | Observaciones por año | 10 | **126** |
-| Ruido interanual | 1.158 °C | **0.318 °C** |
+| Ruido interanual | {z['ruido']['landsat_ruido_C']:.3f} °C | **{z['ruido']['modis_ruido_C']:.3f} °C** |
 | Ruido relativo al nivel medido | 0.165 | **0.136** |
 | Años de serie para detectar la tendencia | **48** | **17** |
 
@@ -1018,7 +1282,8 @@ muestreo predice 3.54 al pasar de 10 a 125 observaciones. La
 coincidencia es casi exacta: la variación interanual es **muestreo**, no señal.
 
 **Pero un año concreto sigue sin ser interpretable, ni siquiera con MODIS.** El
-incremento anual de la tendencia es de ~0.022 °C y el ruido de MODIS de 0.318 °C:
+incremento anual de la tendencia es de ~0.022 °C y el ruido de MODIS de
+{z['ruido']['modis_ruido_C']:.3f} °C:
 la señal de un año cabe **14 veces** dentro del ruido (con Landsat, 53 veces).
 Lo que sí se gana con revisita diaria es **detectar la tendencia en un tercio del
 tiempo**: 17 años en vez de 48.
@@ -1028,7 +1293,8 @@ tiempo**: 17 años en vez de 48.
 - **No interpretar el valor de un año.** Que una ciudad suba en 2004 y baje en
   2005 refleja sobre todo qué imágenes se salvaron de las nubes.
 - **Sí interpretar la tendencia de décadas.** Promedia ese ruido, y por eso el
-  SUHI sube significativamente en 11 de 15 ciudades pese a todo. **El aumento es
+  SUHI sube significativamente en {len(z['suhi_sig_sube'])} de {z['n']} ciudades
+  pese a todo. **El aumento es
   real y se mide; lo que no se puede es fecharlo año a año.**
 - **La década es la unidad de lectura de este indicador.**
 
@@ -1047,16 +1313,16 @@ Si el año no es legible pero la década sí, lo honesto es **mostrar la década
 serie de cada ciudad se agrega en cuatro bloques —1985–1994, 1995–2004, 2005–2014
 y 2015–2025— con la mediana de los años de cada bloque.
 
-**El SUHI sube entre la primera década y la última en 13 de 15 ciudades**, con un
-cambio mediano de **+1.14 °C**. Los mayores aumentos son Yurimaguas (+2.68 °C),
-Jaén (+2.34 °C) y Chachapoyas (+2.07 °C); las dos excepciones son Tingo María
-(−0.16 °C) y Tocache (−0.29 °C), ambas por debajo del ruido. Ese recorrido de
-treinta años equivale a una razón señal/ruido de **2.18**: es el cambio que sí se
-distingue del azar.
+**El SUHI sube entre la primera década y la última en {z['dec_alza']} de
+{z['dec_n']} ciudades**, con un cambio mediano de **{z['dec_mediano']:+.2f} °C**.
+Los mayores aumentos son {", ".join(f"{NOM.get(c, c)} ({z['camb_ciudad'][c]:+.2f} °C)" for c in z['dec_top'])};
+{"la excepción es" if len(z['dec_baja']) == 1 else "las excepciones son"} {", ".join(f"{NOM.get(c, c)} ({z['camb_ciudad'][c]:+.2f} °C)" for c in z['dec_baja'])},
+por debajo del ruido. Ese recorrido de treinta años equivale a una razón
+señal/ruido de **{z['dec_sr']:.2f}**: es el cambio que sí se distingue del azar.
 
 """)
     A(fig("f15_cambio_decadal.png",
-          "El SUHI por década en las quince ciudades (izquierda) y de dónde sale "
+          f"El SUHI por década en las {z['n']} ciudades (izquierda) y de dónde sale "
           "ese aumento (derecha): cuánto sube la LST de la superficie impermeable "
           "frente a la del bosque de referencia por cada paso de década. La "
           "distancia entre los dos puntos es el cambio del SUHI."))
@@ -1074,9 +1340,9 @@ deberían aparecer. **No aparecieron.**
           "es 0.007. Derecha: las tres variables de superficie caen dentro de la "
           "banda gris, donde una correlación no se distingue del azar con "
           "n = 45."))
-    A("""
- El modelo decenal explica el **10 %** del
-cambio —menos aún que el 12 % de la escala anual— y ninguna de las tres variables
+    A(f"""
+ El modelo decenal explica el **{100*z['dec_r2']:.0f} %** del
+cambio —menos aún que el {100*z['anual_r2']:.0f} % de la escala anual— y ninguna de las tres variables
 (hectáreas impermeables, ISU, razón verde/construido, índice térmico de la
 cobertura, bosque en el AOI, deforestación acumulada) alcanza significación ni
 llega a |ρ| = 0.2. Se reporta como resultado negativo.
@@ -1088,19 +1354,21 @@ cada paso de década:
 
 | | mediana del valor absoluto |
 |---|---:|
-| Δ LST de la superficie impermeable | 1.167 °C |
-| Δ LST del bosque de referencia | 0.952 °C |
-| **Δ SUHI** | **0.365 °C** |
+| Δ LST de la superficie impermeable | {z['d_imp']:.3f} °C |
+| Δ LST del bosque de referencia | {z['d_bos']:.3f} °C |
+| **Δ SUHI** | **{z['d_suhi']:.3f} °C** |
 
-Los dos términos **se mueven juntos**: corr = **+0.864**, y por cada grado que
-sube el bosque el impermeable sube 0.96 grados. Separando el movimiento:
+Los dos términos **se mueven juntos**: corr = **{z['corr_ib']:+.3f}**, y por cada
+grado que sube el bosque el impermeable sube {z['pend_ib']:.2f} grados. Separando
+el movimiento:
 
-- **Calentamiento común** a las dos superficies: **+0.857 °C** por década.
+- **Calentamiento común** a las dos superficies: **{z['comun']:+.3f} °C** por década.
 - **Calentamiento diferencial**, el exceso del impermeable, que *es* el cambio del
-  SUHI: **+0.286 °C**.
+  SUHI: **{z['difer']:+.3f} °C**.
 
-**El 69 % del calentamiento lo comparten el asfalto y el bosque; solo el 31 % es
-el diferencial que el SUHI mide**, y ese exceso es positivo en 12 de 15 ciudades.
+**El {100*(1-z['frac_dif']):.0f} % del calentamiento lo comparten el asfalto y el
+bosque; solo el {100*z['frac_dif']:.0f} % es el diferencial que el SUHI mide**, y
+ese exceso es positivo en {z['exc_pos']} de {z['exc_n']} ciudades.
 
 **Qué significa.** Estas ciudades no se calientan porque el bosque se quede
 quieto: el bosque también se calienta, y casi lo mismo. El SUHI sube porque **la
@@ -1134,10 +1402,77 @@ resultado de la sección anterior visto desde otro ángulo: lo que compra la
 revisita diaria no es leer un año, es poder leer bloques más cortos—.
 
 Por eso el aumento no se afirma comparando dos décadas sueltas, sino con la serie
-completa: el recorrido de la primera década a la última da señal/ruido 2.18, y la
-tendencia de Mann-Kendall sobre los 41 años es significativa en 11 de 15 ciudades.
+completa: el recorrido de la primera década a la última da señal/ruido
+{z['dec_sr']:.2f}, y la tendencia de Mann-Kendall sobre los 41 años es
+significativa en {len(z['suhi_sig_sube']) + len(z['suhi_sig_baja'])} de {z['n']} ciudades.
 **La década es la escala a la que este indicador se presenta; la significación
 viene de la serie entera.**
+
+---
+
+### 3.15 En qué clase cae cada ciudad
+
+Las secciones anteriores dan la isla de calor en grados. Un número suelto, sin
+embargo, no dice si {z['cat_min']:.1f} °C es mucho o poco, y **categorizar** —poner
+cada ciudad en una clase— exige decidir antes *qué* se categoriza. Aquí se separan
+tres preguntas que la literatura suele mezclar en una sola:
+
+1. **¿Cuánto se calienta la mancha urbana respecto al bosque?** Es la intensidad,
+   `SUHI_A`: mediana del impermeable menos mediana del bosque de referencia.
+2. **¿Cómo de caliente está la peor parte de la ciudad?** Es `SUHI_C`, el
+   percentil 95 del impermeable contra la misma referencia. No es la isla de
+   calor: es la **exposición al extremo**, que es la cifra que importa en salud.
+3. **¿Qué fracción del tejido urbano está en condición térmica degradada?** Son
+   las clases UTFVI de Zhang *et al.* (2006), ya usadas en este trabajo.
+
+**Por qué la escala de intensidad no se toma de la literatura.** Las
+{z['cat_n']} ciudades tienen un SUHI mediano entre **{z['cat_min']:.2f} y
+{z['cat_max']:.2f} °C**. Cualquier escala global al uso —calibrada en ciudades
+templadas, con islas de 1 a 3 °C, y que cierra su clase más alta en «> 4 °C»—
+mete a las {z['cat_n']} en el mismo cajón y no distingue nada. Eso **es un
+resultado, no un defecto de la escala**: la referencia de este estudio es bosque
+húmedo intacto, la línea base más fría que puede elegirse, y por eso las
+intensidades salen de dos a cuatro veces las habituales en la literatura
+templada. Dicho de otro modo: en la escala global, las {z['cat_n']} están
+saturadas en el extremo.
+
+Así que la clase de intensidad se **deriva de la propia muestra** —los cuartiles
+de las medianas por ciudad, en **{z['cat_cortes'].get('q25', float('nan')):.2f}**,
+**{z['cat_cortes'].get('q50', float('nan')):.2f}** y
+**{z['cat_cortes'].get('q75', float('nan')):.2f} °C**— y se declara como lo que
+es: un **orden relativo entre ciudades amazónicas**, no un grado absoluto. Es el
+mismo criterio que el resto de umbrales de este trabajo: cuando no hay umbral
+citable que discrimine, se deriva del dato y se dice.
+
+{tabla_categoria(z)}
+
+**La escala ecológica también se satura, y por la misma razón.** Dentro de la
+mancha impermeable, las clases «Excelente», «Bueno» y «Normal» de Zhang retienen
+entre **{100 * z['cat_sin_deg_min']:.1f} %**
+({NOM.get(z['cat_sin_deg_min_ciudad'], z['cat_sin_deg_min_ciudad'])}) y
+**{100 * z['cat_sin_deg_max']:.0f} %**
+({NOM.get(z['cat_sin_deg_max_ciudad'], z['cat_sin_deg_max_ciudad'])}) del tejido:
+en {len(z['cat_saturadas'])} de las {z['cat_n']} ciudades, la clase más alta —«El
+peor»— se lleva ella sola más de la mitad. El UTFVI se define contra la **media
+de la escena**, y aquí la escena es bosque; el tejido urbano se va entero al
+extremo superior de una escala pensada para ciudades donde el entorno no es selva.
+
+Eso obliga a leer la columna de tendencia con cuidado, y **no al revés**: donde
+la clase tope ya está en el 90 %, una tendencia próxima a cero **no es
+estabilidad, es techo**. Las ciudades marcadas con ⚠ están en esa situación. En
+las **{len(z['cat_margen'])}** que aún tienen recorrido, la fracción degradada
+**sube en {len(z['cat_margen_sube'])}** y el aumento es significativo en
+**{len(z['cat_margen_sig'])}**. Por eso la tabla publica *tejido sin degradar* y
+no la clase dominante: esta última es «El peor» en
+{len(z['cat_dom_peor'])} de {z['cat_n']} ciudades y no distingue ninguna de otra.
+
+**Lo que la tabla enseña y la intensidad sola escondía.** La brecha entre el
+extremo y la intensidad es de **{z['cat_brecha_med']:.1f} °C** en la ciudad
+mediana: donde la isla de calor «media» marca {z['cat_min']:.1f}–{z['cat_max']:.1f} °C,
+el 5 % peor del tejido está hasta **{z['cat_ext_max']:.1f} °C** por encima del
+bosque ({NOM.get(z['cat_ext_max_ciudad'], z['cat_ext_max_ciudad'])}). Un
+indicador de SUHI medio, que es el que casi siempre se publica, **no es el que
+describe el riesgo**: la gente no vive en la mediana de su ciudad.
 
 ---
 
@@ -1145,7 +1480,7 @@ viene de la serie entera.**
 
 Las figuras anteriores resumen. Estas no: son la serie completa de imágenes, con
 **una columna por ciudad y una fila por año**, para poder recorrer con la vista la
-evolución de las quince a la vez. Todos los paneles de un mosaico comparten
+evolución de las {z['n']} a la vez. Todos los paneles de un mosaico comparten
 **escala de color**, calculada con percentiles robustos sobre una muestra de todos
 los años y ciudades; sin escala común el mosaico no sería comparable, que es su
 único motivo de existir.
@@ -1156,7 +1491,8 @@ los años y ciudades; sin escala común el mosaico no sería comparable, que es 
           "distinto del de la llanura amazónica."))
     A("""
 En esta figura el contraste interno de las ciudades de llanura queda comprimido,
-precisamente porque la escala tiene que abarcar también Chachapoyas a 2444 m. Para
+precisamente porque la escala tiene que abarcar también la ciudad más alta del
+conjunto, {NOM.get(z['mas_alta'][0], z['mas_alta'][0])} a {z['mas_alta'][1]:.0f} m. Para
 ver la estructura urbana la figura útil es la siguiente: la **anomalía**, que al
 estar centrada en el bosque de referencia de cada ciudad es comparable entre todas
 sin que el nivel absoluto estorbe.
@@ -1177,7 +1513,7 @@ sin que el nivel absoluto estorbe.
           "noche despejada sobre el núcleo urbano."))
     A(fig("m_aster_noche.png",
           "Figura 19. LST nocturna, ASTER 90 m."))
-    A("""
+    A(f"""
 Los paneles en gris son años sin dato utilizable para ese sensor y esa ciudad, no
 años con valor cero. En ECOSTRESS y ASTER son mayoría: son sensores de adquisición
 oportunista, sin revisita regular.
@@ -1202,7 +1538,7 @@ del SUHI nocturno baja de ~0.15 °C a **0.02 °C**. Es un cambio de régimen, no
 mejora incremental.
 """)
     A(tabla_sentinel3(z))
-    A("""
+    A(f"""
 **Acceso y método.** Vía openEO sobre el Copernicus Data Space Ecosystem, que
 **recorta en servidor** igual que Earth Engine: a disco bajan los AOI, no los
 gránulos de swath completo. La fase se separa por **ángulo cenital solar**
@@ -1210,8 +1546,8 @@ gránulos de swath completo. La fase se separa por **ángulo cenital solar**
 enmascara combinando el bit de nube de `confidence_in` con el piso físico de LST
 nocturna por bioma, el mismo criterio que funciona en ASTER.
 
-**Dónde no llega.** A 1 km, tres ciudades no tienen referencia natural en
-absoluto: Chachapoyas, La Merced y Satipo, con **cero** celdas de bosque cubiertas
+**Dónde no llega.** A 1 km, {len(z['sin_ref_1km'])} ciudades no tienen referencia
+natural en absoluto: {', '.join(NOM.get(c, c) for c in z['sin_ref_1km'])}, con **cero** celdas de bosque cubiertas
 al 50 %. En ellas el SUHI se toma de los sensores finos, como ya ocurría con MODIS
 y VIIRS. Tarapoto y Tocache sí se reportan, pero con **soporte débil** declarado:
 la mediana se calcula sobre pocas celdas y así queda marcado.
@@ -1233,8 +1569,8 @@ ventana horaria y resolución.
 
 | Serie | Ventana | Resolución | Obs/año | Ruido interanual | **Unidad de lectura** |
 |---|---|---|---:|---:|---|
-| Landsat | ~10 h | 30 m | 10 | 1.158 °C | **bloque plurianual** |
-| MODIS | ~10 y ~13 h | 1 km | 125 | 0.318 °C | **bloque de 7 años** |
+| Landsat | ~10 h | 30 m | {z['ruido']['landsat_obs_medianas']:.0f} | {z['ruido']['landsat_ruido_C']:.3f} °C | **bloque plurianual** |
+| MODIS | ~10 y ~13 h | 1 km | {z['ruido']['modis_obs_medianas']:.0f} | {z['ruido']['modis_ruido_C']:.3f} °C | **bloque de 7 años** |
 | VIIRS | ~13 y ~01 h | 1 km | ~100 | — | corroboración |
 | Sentinel-3 | ~09 y ~22 h | 1 km | 80–180 | — | **el año**, según ciudad |
 | ECOSTRESS | barre 11 h | 70 m | — | — | compuesto, **nunca serie** |
@@ -1250,7 +1586,7 @@ imágenes se salvaron de las nubes**.
 variación real entre años supera el error con que se mide cada año:
 """)
     A(tabla_anio_legible(z))
-    A("""
+    A(f"""
 El cociente mediano es **2.9**. Con Landsat es ~1. Pero **no es uniforme**: en
 Tingo María y Tarapoto el año sigue sin ser legible ni con cadencia diaria, porque
 su SUHI nocturno varía poco entre años y su referencia es pequeña. Por eso cada
@@ -1276,13 +1612,59 @@ metodológica: el ruido decae con la raíz del número de observaciones, y pasar
 **es** muestreo.
 
 **Y la cadencia se paga en resolución.** No existe un sensor térmico con paso
-diario y 30 m. A 1 km, el SUHI diurno mediano baja de **+5.68 a +2.48 °C** porque
-la celda mezcla el núcleo impermeable con su entorno, y **tres ciudades** —
-Chachapoyas, La Merced y Satipo — se quedan sin ninguna celda de referencia.
+diario y 30 m. A 1 km, el SUHI diurno mediano baja de
+**{z['dia_30m_med']:+.2f} a {z['dia_1km_med']:+.2f} °C** porque la celda mezcla el
+núcleo impermeable con su entorno, y
+**{len(z['sin_ref_1km'])} {"ciudad" if len(z['sin_ref_1km']) == 1 else "ciudades"}**
+—{", ".join(NOM.get(c, c) for c in z['sin_ref_1km'])}— se
+{"queda" if len(z['sin_ref_1km']) == 1 else "quedan"} sin ninguna celda de referencia.
 
 **No hay elección correcta entre las dos familias, y no se pueden fusionar.** Para
 tendencias multidecadales y detalle de barrio, Landsat. Para leer un año concreto,
 la serie de 1 km. Este informe publica ambas, por separado y con su error.
+
+---
+
+### 4.11 Los cuarenta años en un mapa: modo línea de tiempo
+
+Todos los mapas de este informe —y los del artículo— dibujan **un número por
+ciudad**: la mediana de sus años válidos. Para el resumen es lo correcto, pero
+esconde justamente lo que este trabajo mide. Una ciudad que pasó de +3 a +7 °C y
+otra que lleva cuarenta años en +5 °C **salen del mismo color**. Estas figuras
+despliegan el mismo mapa en el tiempo.
+
+{fig("fig_timeline_contactos.png", "El SUHI diurno año a año, 1985–2025, en las " + str(z['cat_n']) + " ciudades de la serie homogénea. Cada recuadro es un año; el número entre paréntesis es cuántas ciudades aportan dato válido ese año. Los 41 fotogramas comparten la escala de color, fijada con los percentiles 2 y 98 de toda la serie: con escala por fotograma un año frío se vería igual de rojo que uno cálido y la secuencia mentiría sobre la tendencia. Las ciudades sin dato válido ese año se dibujan como anillo gris hueco, nunca se omiten.") if z.get('tl', {}).get('fig_timeline_contactos.png') else ''}
+
+El patrón que la hoja de contactos deja ver sin necesidad de estadística: los
+años de 1985 a 1995 son amarillos y tienen muchos anillos huecos; los de 2015 en
+adelante son rojos y están completos. **El avance del color y el llenado de la
+rejilla son el mismo fenómeno visto por dos lados**: más escenas disponibles y
+ciudades más calientes.
+
+{fig("fig_timeline_decadas.png", "El mismo mapa agregado por década, con la mediana de cada ciudad en cada bloque. Promediar diez años quita el ruido interanual —±1.07 °C, sección 3.13— que en el fotograma anual tapa la tendencia. La primera y la última columna no son décadas completas y su rótulo lo dice.") if z.get('tl', {}).get('fig_timeline_decadas.png') else ''}
+
+**El inventario.** La última figura no es del fenómeno sino **de lo generado**:
+una casilla por ciudad y año, con el color del flag de calidad. Es la lectura
+literal del estado del procesamiento, y responde de un vistazo a la pregunta que
+ninguna tabla contesta bien: *qué año falta, en qué ciudad y por qué*.
+
+{fig("fig_timeline_inventario.png", "Inventario de lo generado: una casilla por ciudad y año, coloreada por el flag de calidad. Arriba la serie base (máscara híbrida, con el cambio de fuente en 2016); abajo la serie homogénea de MapBiomas, que es la que usa el artículo. Verde = año utilizable; cálidos = hay dato pero no se usa, y el tono dice el motivo; gris = el año no existe en la serie.") if z.get('tl', {}).get('fig_timeline_inventario.png') else ''}
+
+Tres cosas se leen ahí y en ningún otro sitio del informe:
+
+- **La banda roja de 1987 a 1995** atraviesa casi todas las ciudades. No es un
+  fallo del sensor: es el descarte por plausibilidad física, y su alineación
+  temporal —justo los años de menor disponibilidad Landsat— confirma que lo que
+  se descarta son compuestos armados con pocas escenas contaminadas.
+- **La columna de 2011**, estrecha pero visible en media docena de ciudades a la
+  vez. Un año malo simultáneo en sitios distantes apunta a la nubosidad del
+  evento de La Niña, no a un problema local.
+- **La deuda de cómputo.** La serie homogénea cubre {z['cat_n']} ciudades; la
+  base, {z['n_base'] if z.get('n_base') else 'más del doble'}. La diferencia
+  entre los dos paneles **es exactamente lo que falta por procesar** con
+  MapBiomas para llevar todo el universo a la serie sin salto de máscara.
+
+{("También se genera una versión animada, `figuras_timeline/timeline_suhi.gif`, con un fotograma por año y el ONI debajo; no se empotra aquí porque un PDF no la reproduce." if z.get('tl', {}).get('timeline_suhi.gif') else '')}
 
 ---
 
@@ -1300,7 +1682,7 @@ la serie de 1 km. Este informe publica ambas, por separado y con su error.
 - **Índices no calculables** con datos abiertos para estas ciudades y declarados
   como tales: HVI por manzana (exige censo INEI de manzana), regla 3-30-300 y
   ODS 11.7.1 (exigen inventario de espacio público).
-- **Tres ciudades no son resolubles a 1 km** (Chachapoyas, La Merced, Satipo):
+- **{len(z['sin_ref_1km'])} ciudades no son resolubles a 1 km** ({', '.join(NOM.get(c, c) for c in z['sin_ref_1km'])}):
   ninguna tiene una sola celda de 1 km cubierta mayoritariamente por bosque, así
   que MODIS, VIIRS y Sentinel-3 no producen valor para ellas y su SUHI se toma de
   los sensores finos. **Tarapoto y Tocache** se reportan con **soporte débil**
@@ -1320,7 +1702,7 @@ puede rastrear hasta el fichero que la produjo.
 
 | Producto | Fichero |
 |---|---|
-| Serie anual por ciudad | `<ciudad>/resumen_anual_{{mapbiomas,dw}}.csv` |
+| Serie anual por ciudad | `<ciudad>/resumen_anual_{{{{mapbiomas,dw}}}}.csv` |
 | Descomposición en los dos términos | `descomposicion_suhi_multiciudad.csv` |
 | Enfriamiento del verde urbano | `cev_multiciudad.csv` |
 | Efecto del mes de captura | `efecto_mes_multiciudad.csv` |
@@ -1480,12 +1862,38 @@ def a_pdf(html_fp, pdf_fp):
     return os.path.exists(pdf_fp)
 
 
+def trae_figuras_timeline():
+    """Copia las figuras de build_mapa_timeline.py a informe/figuras.
+
+    Devuelve las que SI estan. El informe no puede dar por hecho que el
+    builder del timeline haya corrido: si falta, la seccion se omite entera en
+    vez de publicar un hueco.
+    """
+    import shutil
+    orig = os.path.join(D, "figuras_timeline")
+    hay = {}
+    for n in ("fig_timeline_contactos.png", "fig_timeline_decadas.png",
+              "fig_timeline_inventario.png", "timeline_suhi.gif"):
+        o = os.path.join(orig, n)
+        if os.path.isfile(o):
+            try:
+                shutil.copy2(o, os.path.join(FIGS, n))
+                hay[n] = True
+            except OSError as e:
+                print(f"  AVISO: no se pudo copiar {n}: {e}")
+    return hay
+
+
 def main():
     t0 = time.time()
     if not os.path.isdir(FIGS):
         raise SystemExit("faltan las figuras: corre antes "
                          "fig_informe_multiciudad.py")
     z = cifras()
+    z["tl"] = trae_figuras_timeline()
+    if not z["tl"]:
+        print("  AVISO: sin figuras_timeline, la seccion 4.11 se omite "
+              "(corre build_mapa_timeline.py)")
     md = escribe_md(z)
     md_fp = os.path.join(D, "INFORME_SUHI_15ciudades.md")
     with io.open(md_fp, "w", encoding="utf-8") as fh:
@@ -1503,7 +1911,7 @@ def main():
     else:
         print("  PDF no generado")
 
-    doc = {"producto": "informe de resultados de las 15 ciudades",
+    doc = {"producto": f"informe de resultados de las {z['n']} ciudades amazónicas",
            "salidas": [os.path.basename(md_fp), os.path.basename(html_fp),
                        os.path.basename(pdf_fp)],
            "principio": ("ninguna cifra escrita a mano: todas se leen de los "

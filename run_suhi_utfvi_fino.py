@@ -65,10 +65,26 @@ def _save(fp, arr, ref_ds, band_names, dtype="float32", nodata=-9999):
         print(f"   (OJO: {os.path.basename(fp)} bloqueado -> {os.path.basename(target)})")
 
 
+RX_IMPERMEABLE_ANUAL = re.compile(r"mask_impermeable_(\d{4})\.tif$")
+
+
 def _impermeable_panel(cdir):
     """Panel impermeable = union (max) de mask_impermeable_<ano>.tif. Cachea a
-    mask_impermeable_max.tif (grilla del primero). Devuelve la ruta o None."""
-    fps = sorted(glob.glob(os.path.join(cdir, "*", "mask_impermeable_*.tif")))
+    mask_impermeable_max.tif (grilla del primero). Devuelve la ruta o None.
+
+    OJO con el patron. El glob `mask_impermeable_*.tif` capturaba tambien
+    `mask_impermeable_mb_<ano>.tif`, la version MapBiomas de 30 m, que lleva
+    sufijo precisamente para NO confundirse con el numerador canonico. Mientras
+    las mascaras `_mb` no existieron el error fue inocuo; en cuanto existen, el
+    panel se infla con una fuente distinta y a otra resolucion. Se exige ahora
+    que el nombre acabe en cuatro digitos y la extension, que es lo que
+    distingue al canonico. En 1985-2015 ese canonico ES MapBiomas, porque
+    Dynamic World no existe y `build_mapbiomas_series` lo copia a ese nombre:
+    eso es deliberado y no contradice la regla.
+    """
+    fps = sorted(f for f in glob.glob(os.path.join(cdir, "*",
+                                                   "mask_impermeable_*.tif"))
+                 if RX_IMPERMEABLE_ANUAL.search(os.path.basename(f)))
     if not fps:
         return None
     out = os.path.join(cdir, "mask_impermeable_max.tif")

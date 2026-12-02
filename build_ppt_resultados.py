@@ -33,7 +33,9 @@ from pptx.dml.color import RGBColor
 from pptx.util import Emu, Inches, Pt
 
 import config
-from run_todas_ciudades import TODAS
+# Universo del estudio, no la lista de procesamiento: las no amazonicas
+# quedan fuera de toda lamina de resultados (ver config, 2026-11-30).
+TODAS = config.ciudades_estudio()
 
 print = functools.partial(print, flush=True)
 

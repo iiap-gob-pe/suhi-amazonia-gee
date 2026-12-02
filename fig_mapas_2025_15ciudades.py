@@ -1,11 +1,15 @@
 # -*- coding: utf-8 -*-
-"""Mapas 2025 de LST Landsat y de SUHI para las 15 ciudades amazonicas.
+"""Mapas 2025 de LST Landsat y de SUHI para las ciudades amazonicas.
 
-Dos figuras de anexo, rejilla 3 x 5:
+Dos figuras de anexo, rejilla de cinco columnas y tantas filas como hagan falta:
   figuras_paper/fig_mapas_2025_LST_15ciudades.png
   figuras_paper/fig_mapas_2025_SUHI_15ciudades.png
 
-Escala comun a las 15 ciudades en cada figura, para que sean comparables entre si.
+Las tres ciudades NO amazonicas (Jaen, Bagua Grande, Chachapoyas) quedaron fuera
+el 2026-11-30: no entran en ningun analisis ni figura del estudio, y la escala
+comun dejaria de significar lo mismo si se mezclara un regimen andino.
+
+Escala comun a todas las ciudades en cada figura, para que sean comparables.
 Requiere el entorno del proyecto (rasterio): .conda/envs/islas2026_gee
 """
 from __future__ import annotations
@@ -18,11 +22,13 @@ import matplotlib.pyplot as plt
 import matplotlib.patheffects as pe
 from matplotlib.colors import TwoSlopeNorm
 
+import config
+
 ROOT = r"X:\Islas_calor\Data\Data_islas_calor_metdologia_2026_gee"
 ANIO = 2025
 BG = "#F7F7F5"
 
-CIUDADES = [
+_CANDIDATAS = [
     ("iquitos", "Iquitos"), ("pucallpa", "Pucallpa"), ("yurimaguas", "Yurimaguas"),
     ("puerto_maldonado", "Pto. Maldonado"), ("tarapoto", "Tarapoto"),
     ("moyobamba", "Moyobamba"), ("rioja", "Rioja"), ("nueva_cajamarca", "N. Cajamarca"),
@@ -30,18 +36,22 @@ CIUDADES = [
     ("la_merced", "La Merced"), ("satipo", "Satipo"), ("tocache", "Tocache"),
     ("tingo_maria", "Tingo María"), ("chachapoyas", "Chachapoyas"),
 ]
+# El filtro es el del universo del estudio, no una lista aparte.
+CIUDADES = [(s, n) for s, n in _CANDIDATAS if config.es_amazonica(s)]
+NCOL = 5
+NFIL = -(-len(CIUDADES) // NCOL)
 
 VARS = {
     "LST": dict(fichero="LST_landsat", cmap="inferno", divergente=False,
                 etiqueta=f"LST diurna Landsat {ANIO} (°C)",
-                titulo=f"Temperatura superficial diurna {ANIO} — 15 ciudades amazónicas",
+                titulo=f"Temperatura superficial diurna {ANIO} — ciudades amazónicas",
                 fuente=("Fuente — Landsat 8 OLI/TIRS y 9 OLI-2/TIRS-2, Collection 2 Nivel 2 (banda térmica ST_B10, "
-                        "30 m), compuesto anual 2025 en Google Earth Engine.\nEscala común a las 15 ciudades "
+                        "30 m), compuesto anual 2025 en Google Earth Engine.\nEscala común a todas las ciudades "
                         "(percentiles 2–98 agregados); las diferencias de nivel entre paneles son reales, no de "
                         "realce.")),
     "SUHI": dict(fichero="SUHI_anomalia", cmap="RdBu_r", divergente=True,
                  etiqueta=f"SUHI {ANIO} · LST − mediana del bosque (°C)",
-                 titulo=f"Isla de calor superficial {ANIO} — 15 ciudades amazónicas",
+                 titulo=f"Isla de calor superficial {ANIO} — ciudades amazónicas",
                  fuente=("Fuente — SUHI = LST del píxel − mediana de la LST del bosque de referencia del mismo año, "
                          "sobre el compuesto Landsat 2025 (30 m, Google Earth Engine); máscara urbana y de bosque: "
                          "Google Dynamic World V1 (2025).\nEscala divergente común centrada en 0. El azul dominante "
@@ -82,7 +92,7 @@ def construir(clave):
         norm = None
         print(f"{clave}: escala {vmin:.1f} a {vmax:.1f} °C")
 
-    fig, axes = plt.subplots(3, 5, figsize=(13.6, 8.6), dpi=170)
+    fig, axes = plt.subplots(NFIL, NCOL, figsize=(13.6, 2.87 * NFIL), dpi=170)
     fig.patch.set_facecolor(BG)
     im = None
     for ax, (slug, nombre) in zip(axes.ravel(), CIUDADES):
@@ -99,7 +109,9 @@ def construir(clave):
 
     fig.subplots_adjust(left=0.012, right=0.90, top=0.915, bottom=0.075,
                         wspace=0.05, hspace=0.14)
-    p0, p1 = axes[2, 4].get_position(), axes[0, 4].get_position()
+    for ax in axes.ravel()[len(CIUDADES):]:
+        ax.set_visible(False)
+    p0, p1 = axes[NFIL - 1, NCOL - 1].get_position(), axes[0, NCOL - 1].get_position()
     cax = fig.add_axes([0.915, p0.y0, 0.013, p1.y1 - p0.y0])
     cb = fig.colorbar(im, cax=cax)
     cb.set_label(cfg["etiqueta"], fontsize=9, color="#57686C")

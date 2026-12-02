@@ -11,10 +11,22 @@ Decisiones metodologicas (coherentes con v4.6):
     LOCAL (postproc.clean_urban_file), igual que con DW.
   - Las mascaras FIJAS del periodo (urbano_max panel y bosque_ref_fijo) siguen
     siendo las derivadas de DW 2016-2025: el panel es por definicion un conjunto
-    fijo de pixeles para toda la serie, y el bosque de referencia estable
-    2016-2025 fue bosque tambien en 1985-2015 (la deforestacion amazonica es
-    esencialmente unidireccional). Asi los metodos A/C "panel" y la referencia
-    son comparables a lo largo de TODA la serie 1985-2025.
+    fijo de pixeles para toda la serie. Asi los metodos A/C "panel" y la
+    referencia son comparables a lo largo de TODA la serie 1985-2025.
+
+    OJO: aqui se afirmaba que el bosque de referencia de 2016-2025 "fue bosque
+    tambien en 1985-2015 porque la deforestacion amazonica es esencialmente
+    unidireccional". Eso se MIDIO el 2026-11-30 contra MapBiomas C4, pixel a
+    pixel, y es FALSO como enunciado general (ver
+    `PERSISTENCIA_referencia_forestal.md` y `analiza_persistencia_ref_bosque.py`):
+    solo el 34 % de los pixeles de la referencia es bosque admisible en TODOS
+    los anos, y el fallo dominante es GANANCIA por regeneracion sobre antiguo
+    mosaico agropecuario, concentrada en selva alta central (Oxapampa 31 %,
+    Mazamari 30 %, La Merced 28 %). En la llanura si se cumple (Iquitos 3 %).
+    Consecuencia medida: restringir la referencia a los pixeles persistentes la
+    enfria 0,45 C y SUBE la SUHI 0,53 C de mediana -las cifras absolutas son
+    cotas inferiores-, mientras la TENDENCIA es indiferente (Sen se mueve
+    +0,002 C/decada, correlacion 0,955, ninguna ciudad cambia de signo).
   - El salto de fuente de mascara (MapBiomas -> DW) en 2016 afecta solo a los
     metodos "expansion"; para cuantificar el offset se descarga tambien el label
     MapBiomas de los anos modernos (<= 2025).

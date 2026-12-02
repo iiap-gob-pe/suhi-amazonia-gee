@@ -13,6 +13,26 @@ mascaras fijas). Para 1985-2015 la mascara mask_urbano_t ya ES MapBiomas y solo
 se copia al nombre _mb; para 2016-2025 se deriva de mb_label (clase 24) y se
 limpia con la misma morfologia (postproc.clean_urban_file).
 
+REFERENCIA ANUAL (decision del 2026-12-01)
+------------------------------------------
+El denominador tambien es MapBiomas del ano t: `mask_bosque_ref_anual_<ano>.tif`,
+que produce `build_bosque_ref_anual.py`. Antes era la mascara congelada de
+Dynamic World 2016-2025 (`mask_bosque_ref_fijo.tif`), proyectada hacia atras
+sobre un supuesto de deforestacion unidireccional que se midio y es falso: solo
+el 34 % de sus pixeles es bosque en todos los anos y en siete ciudades no es
+bosque ni al principio de la serie (Tocache 27 % -> 12 %). Con esto la serie es
+homogenea en las DOS mascaras, no solo en la urbana, que era el proposito.
+
+La congelada queda como historico del proyecto. Efecto medido en las 31
+ciudades: el NIVEL de SUHI sube 0,14 C de mediana por ciudad -hasta 0,94 C en
+Tocache-, la referencia se enfria 0,30 C al medir bosque de verdad, y la
+TENDENCIA es mayormente robusta (r = 0,902 entre pendientes de Sen, cambio
+mediano -0,005 C/decada; el numero de significativas no cambia, 18 de 30, pero
+seis ciudades cruzan el umbral y cuatro cambian de signo con pendientes
+proximas a cero).
+
+Requiere haber corrido antes `build_bosque_ref_anual.py` para la ciudad.
+
 Salidas: resumen_anual_mapbiomas.csv, reporte_calidad_mapbiomas.json,
 mask_urbano_t_mb_<ano>.tif y mask_impermeable_mb_<ano>.tif por ano, y una figura
 de comparacion fig_comparacion_fuentes.png (los dos analisis paralelos de §9.1:
@@ -167,7 +187,12 @@ def main():
     CIUDAD_TITULO = opts.ciudad.replace("_", " ").title()
     out_root = config.city_output_dir(opts.ciudad)
     urbmax = os.path.join(out_root, "mask_urbano_max.tif")
-    bos = os.path.join(out_root, "mask_bosque_ref_fijo.tif")
+    # El denominador es la referencia ANUAL de MapBiomas, una por ano (ver
+    # encabezado y build_bosque_ref_anual.py). La congelada ya no se usa.
+    if not os.path.isfile(os.path.join(out_root, "bosque_ref_anual.json")):
+        raise SystemExit(
+            f"[{opts.ciudad}] falta la referencia anual. Corre primero:\n"
+            f"  python build_bosque_ref_anual.py --ciudades {opts.ciudad}")
     n_esc, dw_a = read_scene_counts(out_root)
 
     # Umbral fisico de ref_bosque AJUSTADO POR ALTITUD: se lee la elevacion mediana
@@ -195,6 +220,10 @@ def main():
         if not (os.path.exists(lst) and os.path.exists(mb_label)):
             print(f"  {year}: falta LST o mb_label -> omitido")
             continue
+        bos = os.path.join(out_root, f"mask_bosque_ref_anual_{year}.tif")
+        if not os.path.exists(bos):
+            print(f"  {year}: falta mask_bosque_ref_anual_{year}.tif -> omitido")
+            continue
         urb = build_mb_urban(ydir, year, mb_label)          # urbano_t (envolvente rellena)
         imp = build_impermeable(ydir, year, mb_label)       # impermeable_t (numerador)
         cov_u = PP.coverage_local(lst, urb)
@@ -211,6 +240,8 @@ def main():
             "cobertura_urbano": cov_u, "cobertura_bosque": cov_f,
             "flag_calidad": flag, "suhi": suhi,
             "fuente_mascara_urbana": "mapbiomas_c4",
+            "fuente_referencia_bosque": "mapbiomas_c4_anual",
+            "n_px_bosque_ref": suhi.get("n_px_bosque"),
         })
         if suhi.get("A_expansion") is not None:
             pure_a[year] = suhi["A_expansion"]
@@ -219,12 +250,20 @@ def main():
 
     # CSV homogeneo
     csv_path = os.path.join(out_root, "resumen_anual_mapbiomas.csv")
+    # La serie con referencia CONGELADA es el historico del proyecto: se guarda
+    # una sola vez, la primera vez que se reescribe con la referencia anual, para
+    # que el cambio de definicion sea auditable y no haya que recalcularla.
+    hist = csv_path + ".ref_congelada"
+    if os.path.isfile(csv_path) and not os.path.isfile(hist):
+        shutil.copyfile(csv_path, hist)
+        print(f"  historico guardado: {os.path.basename(hist)}")
     with open(csv_path, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["anio", "n_escenas_landsat", "cobertura_urbano",
                     "cobertura_bosque", "flag_calidad", "SUHI_A_expansion_C",
                     "SUHI_C_expansion_C", "ref_bosque_LST_C",
-                    "fuente_mascara_urbana"] + COLS_ESCENAS)
+                    "fuente_mascara_urbana", "fuente_referencia_bosque",
+                    "n_px_bosque_ref"] + COLS_ESCENAS)
         comp = composicion_temporal(out_root)
         for y in per_year:
             s = y["suhi"] or {}
@@ -233,12 +272,22 @@ def main():
                         _r(y["cobertura_urbano"]), _r(y["cobertura_bosque"]),
                         y["flag_calidad"], _r(s.get("A_expansion")),
                         _r(s.get("C_expansion")), _r(s.get("ref_forest_median_C")),
-                        "mapbiomas_c4"] + [ct.get(k, "") for k in COLS_ESCENAS])
+                        "mapbiomas_c4", "mapbiomas_c4_anual",
+                        s.get("n_px_bosque")]
+                       + [ct.get(k, "") for k in COLS_ESCENAS])
     # JSON con panel + metodo D (para analisis_historico)
     json_path = os.path.join(out_root, "reporte_calidad_mapbiomas.json")
     with open(json_path, "w", encoding="utf-8") as f:
         json.dump({"ciudad": opts.ciudad,
-                   "serie": "pura MapBiomas Peru C4 (clase 24) 1985-2025",
+                   "serie": ("pura MapBiomas Peru C4 1985-2025: numerador "
+                             "clase 24 y referencia forestal ANUAL clases 3+6"),
+                   "referencia_bosque": {
+                       "fuente": "mapbiomas_c4_anual",
+                       "mascara": "mask_bosque_ref_anual_<ano>.tif",
+                       "generador": "build_bosque_ref_anual.py",
+                       "retirada": ("mask_bosque_ref_fijo.tif (Dynamic World "
+                                    "2016-2025) queda como historico del "
+                                    "proyecto; ver decision del 2026-12-01")},
                    "anios": per_year}, f, ensure_ascii=False, indent=2)
 
     _fig_comparacion(out_root, dw_a, pure_a, per_year)

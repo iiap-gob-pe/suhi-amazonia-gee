@@ -1,0 +1,209 @@
+# Enfoque del artículo: qué afirmación lo ordena y por qué esa y no otra
+
+Documento de decisión editorial, no de método. Acompaña a
+`METODOLOGIA_articulo_diurno.md`, que fija qué sensores entran, y responde la
+pregunta que esa variante deja abierta: con Landsat y MODIS, treinta y una
+ciudades y cuarenta y un años de serie, qué tipo de artículo conviene escribir.
+
+Fecha: 2026-11-30. Decide el título y el orden de los resultados de
+`MANUSCRITO_RAET_v5_universo31.md`.
+
+---
+
+## 1. Por qué la pregunta del enfoque no es de estilo
+
+Un conjunto de resultados admite varios artículos, y el que se escribe queda
+determinado por la afirmación que se pone en el centro, porque esa afirmación
+decide qué resultados son evidencia, cuáles son contexto y cuáles son
+advertencias metodológicas. El trabajo tiene en este momento seis resultados
+sólidos y de naturaleza heterogénea: una isla de calor diurna grande y presente
+en todas las ciudades, una refutación de la hipótesis de la expansión urbana,
+una descomposición que muestra que el bosque de referencia también se calienta,
+un análisis de sensibilidad de la definición de esa referencia, una dependencia
+de escala que llega a ser de existencia y no solo de magnitud, y dos artefactos
+instrumentales documentados. Los seis son publicables; no los seis pueden ser el
+titular.
+
+El riesgo de no decidir es concreto y ya se manifestó: el título anterior
+enumeraba tres aportaciones unidas por un punto y coma —definición de la unidad
+de análisis, descomposición del indicador y detección de artefactos
+instrumentales—, y una enumeración no es un argumento. Un lector no puede
+reconstruir de ella qué se afirma sobre las ciudades amazónicas, y un revisor la
+lee como señal de que el trabajo no sabe cuál es su resultado. Hay además un
+problema de caducidad: la tercera aportación del título se apoyaba en parte en
+sensores que la variante metodológica retira, y uno de los tres artefactos
+anunciados resultó no serlo, porque la deriva orbital de Terra y Aqua se
+compensa en el compuesto de dos plataformas.
+
+---
+
+## 2. Los cuatro enfoques posibles, con su respaldo en el corpus
+
+### 2.1. El enfoque metodológico-instrumental
+
+Es el del manuscrito actual. La afirmación central sería que la unidad de
+análisis debe declararse explícitamente y que, cuando se declara, aparecen
+artefactos que se venían interpretando como señal física. Tiene a su favor que
+*Revista de Teledetección* es una revista de método y acoge bien ese registro, y
+que el artefacto principal —la discontinuidad de −0,30 °C en la SUHI coincidente
+con la transición Landsat 7→8, con el mismo signo en veintitrés de treinta
+ciudades y p = 0,005— es un resultado genuino y contraintuitivo, porque invierte
+la regla heredada de que los estadísticos de diferencia son inmunes a los
+cambios de sensor.
+
+En contra tiene tres cosas. La primera es que el aparato de los tres ejes de la
+unidad de análisis se construyó para seis sensores y cuatro ventanas horarias;
+con dos sensores queda sobredimensionado, y un revisor señalará con razón que
+declarar hora, resolución y tramo de agregación para Landsat y MODIS no exige un
+marco. La segunda es que de los tres artefactos anunciados quedan dos, y el que
+cae lo hace precisamente por la verificación que el propio trabajo introdujo. La
+tercera, y la decisiva, es que un artículo cuyo resultado principal es
+metodológico no dice nada sobre la Amazonía, y la Amazonía es el único lugar
+donde estos datos existen.
+
+### 2.2. El enfoque regional descriptivo
+
+La afirmación sería que se dispone de la primera reconstrucción multidécada y
+multiciudad de la isla de calor superficial para la Amazonía peruana. El corpus
+respalda el hueco: Zhou et al. (2019) y las revisiones tropicales recientes
+documentan que la evidencia proviene de zonas templadas y megaciudades, y el
+único antecedente peruano directo, Ángeles Suazo et al. (2019), es de una sola
+ciudad —Iquitos— medida a 0,05°, unos 5,6 km.
+
+El problema es de densidad del género. La primera evaluación de la isla de calor
+de una región con Landsat es, en 2026, el formato más frecuente de la
+literatura, y el propio corpus contiene decenas de ejemplares. La novedad
+descansaría entonces solo en la geografía, lo que basta para que el artículo sea
+aceptado y no basta para que sea citado. Y desperdicia los resultados fuertes,
+que no son descriptivos sino de refutación y de sensibilidad.
+
+### 2.3. El enfoque de la referencia
+
+La afirmación sería que en la Amazonía la referencia contra la que se mide la
+isla de calor no es inerte: se calienta, y ese calentamiento decide qué significa
+el indicador. Es el enfoque mejor respaldado por el corpus, y conviene notar
+cuánto. La carpeta temática de la referencia es la más poblada de las ocho, con
+veinticuatro entradas, y contiene las dos críticas más citadas en este punto:
+Stewart (2011), que al revisar unos ciento noventa estudios documenta que
+«rural» se usa sin definición física reproducible, y Liu y He (2023), que sobre
+doscientas ochenta y una ciudades chinas muestran que la elección de referencia
+altera la magnitud y hasta el signo de la tendencia. Ese último trabajo compara
+siete métodos de delimitación, de modo que existe un precedente de formato y una
+comparación obligada y evidente.
+
+La evidencia en mano es inusualmente completa para esta pregunta. El bosque de
+referencia se calienta, y la conclusión sobrevive a restringirlo a la definición
+más estricta, con +0,77 °C por década sobre treinta y dos ciudades-año. La
+descomposición del cambio decenal reparte el sesenta y nueve por ciento al
+término común de las dos superficies y el treinta y uno al diferencial. Las dos
+superficies se calientan acopladas, con correlaciones de 0,88 dentro de cada era
+instrumental, y la impermeable amplifica el forzamiento compartido por un factor
+de 1,5 a 1,7. Y el análisis de sensibilidad de la propia definición está hecho:
+el desacuerdo entre Dynamic World y MapBiomas en bosque inundable es
+térmicamente nulo, mientras que el mosaico agropecuario aporta +0,96 °C, de
+donde se sigue que la SUHI publicada es una subestimación y no una cifra
+inflada, que es la dirección que conviene poder declarar.
+
+### 2.4. El enfoque de la escala
+
+La afirmación sería que una literatura construida a un kilómetro no puede ver
+las ciudades tropicales de tamaño medio. La evidencia es nítida: de las treinta y
+una ciudades amazónicas, trece no alcanzan el mínimo de celdas en el dominio
+urbano y ocho tienen cero celdas de bosque a un kilómetro, de modo que la
+dependencia de escala no es solo de magnitud sino de existencia del indicador. Y
+donde el indicador existe, la magnitud cambia de régimen: la mediana de la SUHI
+diurna de MODIS es de +2,28 °C frente al rango de +3,25 a +8,36 °C de Landsat.
+Este enfoque tiene la virtud de hacer que MODIS sea una pieza portante y no
+decorativa.
+
+Su límite es que argumenta más sobre los instrumentos ajenos que sobre la
+Amazonía, y que parte de la evidencia es recuento geométrico de celdas, que un
+revisor puede leer como consecuencia obvia del tamaño del píxel. Funciona mejor
+como segundo eje que como columna.
+
+---
+
+## 3. El enfoque que se adopta
+
+Se adopta la referencia y la escala como los dos ejes de una sola afirmación,
+que es la siguiente: **lo que mide la isla de calor superficial de una ciudad
+amazónica depende más de contra qué y a qué escala se la mide que del
+crecimiento de la propia ciudad.** La elección se funda en que ese enunciado
+ordena los seis resultados sin dejar ninguno fuera y sin convertir ninguno en
+titular impostado, y en que es una afirmación positiva sobre el fenómeno y no un
+inventario de precauciones.
+
+El orden de los resultados se sigue de ahí. Primero la base descriptiva, que
+conserva el valor regional del enfoque 2.2 sin pedirle que sostenga el artículo:
+la isla de calor diurna existe y es grande en las treinta y una ciudades, de
++3,25 a +8,36 °C. Segundo, el cierre de la hipótesis convencional: la expansión
+del área impermeable, de 1,5 a 9,6 veces, explica el 0,1 % de la varianza de la
+tendencia entre ciudades, y el modelo de panel de doscientas setenta y ocho
+observaciones da un coeficiente de 0,105 frente a 0,264 del término forestal con
+un R² de 0,104 que no permite atribución. Tercero, la razón por la que la
+hipótesis falla, que es el primer eje: el bosque de referencia también se
+calienta, y el reparto del sesenta y nueve por ciento común frente al treinta y
+uno diferencial muestra que el indicador mide contraste y no calentamiento.
+Cuarto, el análisis de sensibilidad de la definición de la referencia, que es la
+respuesta directa a Stewart y a Liu y He. Quinto, el segundo eje: la escala, con
+las dieciocho ciudades que resuelven el kilómetro, las ocho sin bosque
+resoluble, el cambio de régimen de la magnitud y el resultado negativo de la
+fase nocturna, que a un kilómetro no es consistentemente positiva entre
+ciudades. Sexto y último, en método y no en resultados, los dos artefactos
+instrumentales que quedan, presentados como las condiciones que hacen creíbles
+los cinco anteriores y no como aportación independiente.
+
+La cola cálida intraurbana —el percentil 95 supera a la mediana en 4,1 °C en la
+ciudad típica y en 9,5 °C en Iquitos— encuentra su sitio natural en este orden
+como tercer eje menor de la misma afirmación, porque es la dependencia del
+indicador respecto del estadístico de agregación elegido, igual que los otros
+dos lo son respecto de la referencia y de la resolución.
+
+---
+
+## 4. El título
+
+El título queda sin subtítulo, por decisión del 2026-11-30, y nombra la
+afirmación en lugar de enumerar aportaciones. Se adopta en castellano
+«Dependencia de la isla de calor superficial de la referencia forestal y de la
+escala de observación en treinta y una ciudades de la Amazonía peruana,
+1985-2025», y en inglés «Dependence of the surface urban heat island on the
+forest reference and on observation scale in thirty-one Peruvian Amazon cities,
+1985-2025». Es una frase nominal y no una oración declarativa, lo que lo
+mantiene dentro del registro habitual de la revista, y conserva los dos ejes, el
+universo y el periodo.
+
+Se consideraron y se descartan tres variantes, que quedan registradas por si la
+revista pide acortar. La primera, «Isla de calor superficial frente a bosque
+estable en treinta y una ciudades de la Amazonía peruana, 1985-2025», es más
+breve y nombra la referencia, pero pierde el eje de la escala y vuelve al
+registro descriptivo del enfoque 2.2. La segunda, «Cuatro décadas de isla de
+calor superficial en ciudades de la Amazonía peruana medida contra bosque
+estable a 30 m y 1 km», conserva los dos ejes de forma concreta pero sustituye
+la afirmación por la instrumentación. La tercera, en forma de oración —«La
+referencia forestal y la escala de observación determinan la isla de calor
+superficial medida en las ciudades amazónicas»—, es la más clara de todas y la
+menos acorde con el estilo de la revista.
+
+Las palabras clave se ajustan en consecuencia: «unidad de análisis» sale y entra
+«escala de observación», mientras «referencia forestal» pasa al primer lugar de
+las tres sustantivas.
+
+---
+
+## 5. Qué queda pendiente de este cambio
+
+El título, la línea de cita y las palabras clave ya están aplicados sobre
+`MANUSCRITO_RAET_v5_universo31.md`. El resumen, el abstract y los *highlights*
+todavía están escritos para el enfoque 2.1 y para seis sensores, y se reescriben
+en la misma pasada que el recorte de alcance que especifica el apartado 7 de
+`METODOLOGIA_articulo_diurno.md`, porque las dos revisiones tocan los mismos
+párrafos y hacerlas por separado duplica el trabajo y arriesga dejar cifras
+descolgadas. En particular, el resumen debe dejar de abrir por la
+subrepresentación tropical —que es contexto y pertenece a la introducción— y
+abrir por la afirmación del apartado 3.
+
+La introducción necesita un párrafo nuevo que plantee la pregunta en los
+términos del enfoque adoptado, y la discusión necesita que su primer apartado
+sea la comparación explícita con Liu y He (2023), que es ahora el interlocutor
+principal del artículo y no una cita de apoyo.

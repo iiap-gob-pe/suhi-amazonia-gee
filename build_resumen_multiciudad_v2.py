@@ -12,9 +12,11 @@ import numpy as np
 import config
 
 ROOT = config.OUTPUT_DIR
-CITIES = ["iquitos", "pucallpa", "yurimaguas", "puerto_maldonado", "jaen", "bagua_grande",
-          "la_merced", "rioja", "tarapoto", "moyobamba", "nueva_cajamarca", "satipo",
-          "tocache", "tingo_maria", "chachapoyas"]
+# Universo del estudio leido de DISCO (config.ciudades_estudio). Antes era una
+# lista de 15 ciudades cableada a mano que incluia a Jaen, Bagua Grande y
+# Chachapoyas -las tres incumplen C1, region natural Selva- y que no recogia
+# ninguna de las 19 ampliaciones ya procesadas.
+CITIES = config.ciudades_estudio("resumen_anual_mapbiomas.csv")
 
 
 def series_mean(city, fname, y0=None, y1=None):
@@ -23,7 +25,7 @@ def series_mean(city, fname, y0=None, y1=None):
         return (None, None, 0)
     suhi, ref = [], []
     for r in csv.DictReader(open(fp, encoding="utf-8")):
-        if r.get("flag_calidad") != "publicable":
+        if r.get("flag_calidad") not in config.FLAGS_UTILES:
             continue
         y = int(r["anio"])
         if (y0 and y < y0) or (y1 and y > y1):

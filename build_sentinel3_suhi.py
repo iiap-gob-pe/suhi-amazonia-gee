@@ -167,7 +167,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ciudades", nargs="+")
     args = ap.parse_args()
-    from run_todas_ciudades import TODAS
+    # Universo del ESTUDIO, no la lista de procesamiento: las tres no
+    # amazonicas quedan fuera de todo analisis e informe (config, 2026-11-30).
+    TODAS = config.ciudades_estudio()
     ciudades = args.ciudades or TODAS
 
     reps = []

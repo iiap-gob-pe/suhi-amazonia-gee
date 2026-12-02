@@ -52,26 +52,28 @@ import rasterio
 
 import config
 from procedencia import sello
-from run_todas_ciudades import TODAS
+# Universo del estudio, no la lista de procesamiento: las no amazonicas
+# quedan fuera de toda figura e informe final (ver config, 2026-11-30).
+TODAS = config.ciudades_estudio()
 
 print = functools.partial(print, flush=True)
 
 OUT = os.path.join(config.OUTPUT_DIR, "informe", "figuras")
-NOM = {"bagua_grande": "Bagua\nGrande", "chachapoyas": "Chacha-\npoyas",
-       "iquitos": "Iquitos", "jaen": "Jaén", "la_merced": "La\nMerced",
-       "moyobamba": "Moyo-\nbamba", "nueva_cajamarca": "Nueva\nCajamarca",
-       "pucallpa": "Pucallpa", "puerto_maldonado": "Puerto\nMaldonado",
-       "rioja": "Rioja", "satipo": "Satipo", "tarapoto": "Tarapoto",
-       "tingo_maria": "Tingo\nMaría", "tocache": "Tocache",
-       "yurimaguas": "Yuri-\nmaguas"}
+# Las etiquetas salen de config.CITY_NOMBRE; aqui solo se parten en dos lineas,
+# porque las columnas del mosaico son estrechas. El diccionario anterior estaba
+# congelado en 15 ciudades y ninguna de las 19 nuevas tenia etiqueta.
+def _dos_lineas(nombre):
+    if len(nombre) <= 9 or " " not in nombre:
+        return nombre
+    izq, _, der = nombre.partition(" ")
+    return "%s\n%s" % (izq, der)
 
-NOM_1L = {"bagua_grande": "Bagua Grande", "chachapoyas": "Chachapoyas",
-          "iquitos": "Iquitos", "jaen": "Jaén", "la_merced": "La Merced",
-          "moyobamba": "Moyobamba", "nueva_cajamarca": "Nueva Cajamarca",
-          "pucallpa": "Pucallpa", "puerto_maldonado": "Puerto Maldonado",
-          "rioja": "Rioja", "satipo": "Satipo", "tarapoto": "Tarapoto",
-          "tingo_maria": "Tingo María", "tocache": "Tocache",
-          "yurimaguas": "Yurimaguas"}
+
+NOM = {c: _dos_lineas(n) for c, n in config.CITY_NOMBRE.items()}
+
+# Las etiquetas viven en config.CITY_NOMBRE, una sola vez para todo
+# el repositorio: este diccionario estaba congelado en 15 ciudades.
+NOM_1L = dict(config.CITY_NOMBRE)
 
 LADO = 110          # pixeles por panel tras la reduccion
 N_MUESTRA = 60      # rasters muestreados para fijar la escala de color

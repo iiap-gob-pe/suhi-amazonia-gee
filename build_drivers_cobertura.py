@@ -64,7 +64,9 @@ from scipy import stats
 
 import config
 from procedencia import sello
-from run_todas_ciudades import TODAS
+# Universo del ESTUDIO, no la lista de procesamiento: las tres no
+# amazonicas quedan fuera de todo analisis e informe (config, 2026-11-30).
+TODAS = config.ciudades_estudio()
 
 print = functools.partial(print, flush=True)
 
@@ -144,7 +146,10 @@ def _suhi_csv(fp, col="SUHI_A_expansion_C"):
         return out
     with open(fp, encoding="utf-8") as fh:
         for r in csv.DictReader(fh):
-            if (r.get("flag_calidad") or "").strip() != "publicable":
+            # config.FLAGS_UTILES, no solo "publicable": un ano `valido` paso
+            # los controles fisicos y de cobertura minima, y exigir publicable
+            # borraba ciudades completas (Oxapampa no tiene ningun publicable).
+            if (r.get("flag_calidad") or "").strip() not in config.FLAGS_UTILES:
                 continue
             v = r.get(col)
             if v not in (None, ""):

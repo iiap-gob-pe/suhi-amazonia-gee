@@ -17,9 +17,13 @@ import numpy as np
 import config
 
 ROOT = config.OUTPUT_DIR
-CITIES = ["iquitos", "pucallpa", "yurimaguas", "puerto_maldonado", "jaen",
-          "bagua_grande", "tarapoto", "moyobamba", "rioja", "nueva_cajamarca",
-          "satipo", "tocache", "la_merced", "tingo_maria", "chachapoyas"]
+# Universo del estudio leido de DISCO (config.ciudades_estudio). Antes era una
+# lista de 15 ciudades cableada a mano que incluia a Jaen, Bagua Grande y
+# Chachapoyas -las tres incumplen C1, region natural Selva- y que no recogia
+# ninguna de las 19 ampliaciones ya procesadas.
+# Esta tabla usa la serie HOMOGENEA MapBiomas, que solo existe para las 15
+# primeras ciudades, asi que su universo son las 12 amazonicas de entre ellas.
+CITIES = config.ciudades_estudio("resumen_anual_mapbiomas.csv")
 SUBREG = {"iquitos": "loreto_ucayali", "pucallpa": "loreto_ucayali",
           "yurimaguas": "loreto_ucayali", "puerto_maldonado": "selva_sur",
           "jaen": "selva_alta_norte", "bagua_grande": "selva_alta_norte",

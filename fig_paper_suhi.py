@@ -210,15 +210,15 @@ def fig_scatter(data):
     for x in d:
         ax.annotate(nm(x["city"]), (x["refbos"], x["day"]), textcoords="offset points",
                     xytext=(5, 3), fontsize=6, color="#555555")
-    # ajuste y r SIN Chachapoyas (outlier andino: bosque frío de altura, régimen distinto)
-    dfit = [x for x in d if x["city"] != "chachapoyas"]
-    xs = np.array([x["refbos"] for x in dfit]); ys = np.array([x["day"] for x in dfit])
+    # El ajuste es sobre el universo completo: ya no hay ciudad andina que
+    # excluir, porque Chachapoyas no entra en la tabla maestra (2026-11-30).
+    xs = np.array([x["refbos"] for x in d]); ys = np.array([x["day"] for x in d])
     b, a = np.polyfit(xs, ys, 1)
     xf = np.linspace(xs.min(), xs.max(), 50)
     r = np.corrcoef(xs, ys)[0, 1]
     ax.plot(xf, a + b * xf, color="#666666", linewidth=1.2, linestyle="--", zorder=2)
-    ax.text(0.04, 0.94, f"r = {r:.2f}\n(sin Chachapoyas,\noutlier andino)",
-            transform=ax.transAxes, fontsize=7.5, color="#444444", va="top")
+    ax.text(0.04, 0.94, f"r = {r:.2f}", transform=ax.transAxes,
+            fontsize=7.5, color="#444444", va="top")
     ax.set_xlabel("Temperatura del bosque de referencia (°C)")
     ax.set_ylabel("SUHI diurna (°C)")
     ax.set_title("La SUHI crece con la temperatura de la matriz de bosque")

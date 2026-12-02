@@ -64,7 +64,10 @@ from scipy import stats
 
 import config
 from procedencia import sello
-from run_todas_ciudades import TODAS
+# Universo canonico desde disco (config.ciudades_estudio): la serie
+# HOMOGENEA MapBiomas solo existe para las 15 primeras, y de ellas se
+# excluyen Jaen, Bagua Grande y Chachapoyas por incumplir C1.
+TODAS = config.ciudades_estudio("resumen_anual_mapbiomas.csv")
 
 print = functools.partial(print, flush=True)
 
@@ -105,14 +108,23 @@ def _num(v):
 
 
 def serie_terminos(root, fn):
-    """{anio: (LST_urb, LST_bos, SUHI)} sobre anios publicables."""
+    """{anio: (LST_urb, LST_bos, SUHI)} sobre anios UTILES (config.FLAGS_UTILES).
+
+    Antes exigia `flag_calidad == "publicable"` y eso dejaba fuera ciudades
+    enteras: Oxapampa tiene 35 anios `valido` y ninguno `publicable` -su
+    cobertura queda entre COVERAGE_MIN y COVERAGE_PUBLISHABLE todos los anos-,
+    de modo que su serie salia vacia y la ciudad se omitia sin que la omision
+    se notara en ninguna cifra agregada. `valido` significa que el ano paso los
+    controles fisicos y de cobertura minima; excluirlo de las tendencias es
+    confundir "medido sobre menos area" con "no medido".
+    """
     fp = os.path.join(root, fn)
     out = {}
     if not os.path.isfile(fp):
         return out
     with open(fp, encoding="utf-8") as fh:
         for r in csv.DictReader(fh):
-            if (r.get("flag_calidad") or "").strip() != "publicable":
+            if (r.get("flag_calidad") or "").strip() not in config.FLAGS_UTILES:
                 continue
             s, b = _num(r.get("SUHI_A_expansion_C")), _num(r.get("ref_bosque_LST_C"))
             if s is None or b is None:

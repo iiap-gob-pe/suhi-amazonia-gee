@@ -25,9 +25,11 @@ _MPL = tuple(int(x) for x in mpl.__version__.split(".")[:2])
 import config
 
 ROOT = config.OUTPUT_DIR
-CITIES = ["iquitos","pucallpa","yurimaguas","puerto_maldonado","jaen","bagua_grande",
-          "la_merced","rioja","tarapoto","moyobamba","nueva_cajamarca","satipo",
-          "tocache","tingo_maria","chachapoyas"]
+# Universo del estudio leido de DISCO (config.ciudades_estudio). Antes era una
+# lista de 15 ciudades cableada a mano que incluia a Jaen, Bagua Grande y
+# Chachapoyas -las tres incumplen C1, region natural Selva- y que no recogia
+# ninguna de las 19 ampliaciones ya procesadas.
+CITIES = config.ciudades_estudio("resumen_anual_mapbiomas.csv")
 
 
 def phase_and_oni(year):
@@ -45,7 +47,7 @@ def load():
             continue
         rows = []
         for r in csv.DictReader(open(fp, encoding="utf-8")):
-            if r.get("flag_calidad") != "publicable":
+            if r.get("flag_calidad") not in config.FLAGS_UTILES:
                 continue
             try:
                 yr = int(r["anio"]); suhi = float(r["SUHI_A_expansion_C"])
@@ -96,7 +98,8 @@ def por_ciudad(recs):
 
     Con ~30 anos por ciudad repartidos en tres fases, cada prueba individual tiene
     poca potencia: se reporta el contraste El Nino - La Nina y su p, y se controla
-    la tasa de falsos positivos sobre las 15 pruebas con Benjamini-Hochberg al
+    la tasa de falsos positivos sobre las N pruebas (una por ciudad) con
+    Benjamini-Hochberg al
     10 %, igual que en el efecto del mes (§12.5).
     """
     filas = []
@@ -185,7 +188,8 @@ def main():
            "n_records": len(recs), "results": res,
            "por_ciudad": filas,
            "n_ciudades_contraste_solido_SUHI": n_sol,
-           "control_falsos_positivos": "Benjamini-Hochberg 10 % sobre 15 pruebas",
+           "control_falsos_positivos": ("Benjamini-Hochberg 10 %% sobre %d pruebas"
+                                       % len(CITIES)),
            "lectura": ("la fase ENSO no modula el SUHI de forma utilizable: mueve "
                        "las dos superficies en el mismo sentido y la resta lo "
                        "cancela, igual que el mes de captura (§12.5)")}

@@ -39,19 +39,18 @@ import numpy as np
 
 import config
 from procedencia import sello
-from run_todas_ciudades import TODAS
+# Universo canonico desde disco (ver config.ciudades_estudio): las figuras
+# usan la serie HOMOGENEA MapBiomas, que solo existe para las 15 primeras
+# ciudades, y de ellas se excluyen las tres no amazonicas (C1).
+TODAS = config.ciudades_estudio("resumen_anual_mapbiomas.csv")
 
 print = functools.partial(print, flush=True)
 
 D = config.OUTPUT_DIR
 OUT = os.path.join(D, "informe", "figuras")
-NOM = {"bagua_grande": "Bagua Grande", "chachapoyas": "Chachapoyas",
-       "iquitos": "Iquitos", "jaen": "Jaén", "la_merced": "La Merced",
-       "moyobamba": "Moyobamba", "nueva_cajamarca": "N. Cajamarca",
-       "pucallpa": "Pucallpa", "puerto_maldonado": "Pto. Maldonado",
-       "rioja": "Rioja", "satipo": "Satipo", "tarapoto": "Tarapoto",
-       "tingo_maria": "Tingo María", "tocache": "Tocache",
-       "yurimaguas": "Yurimaguas"}
+# Las etiquetas viven en config.CITY_NOMBRE, una sola vez para todo
+# el repositorio: este diccionario estaba congelado en 15 ciudades.
+NOM = dict(config.CITY_NOMBRE)
 C_MB, C_DW = "#c0392b", "#2874a6"
 MESES = ["ene", "feb", "mar", "abr", "may", "jun",
          "jul", "ago", "sep", "oct", "nov", "dic"]

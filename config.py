@@ -197,8 +197,142 @@ CITY_SUBREGION = {
     "satipo": "selva_alta_central",
     # selva sur (Madre de Dios)
     "puerto_maldonado": "selva_sur",
+    # --- ampliacion a las 31 aglomeraciones que pasan C2+C3+C4 -------------
+    # Requena, Atalaya y Juanjui corrieron antes de estar registradas, con
+    # DEFAULT_SUBREGION. No las afecto: loreto_ucayali y selva_alta_norte
+    # tienen los MISMOS meses (jun-sep), y las tres caen en uno de los dos.
+    # Para las de Junin, Pasco, Huanuco y Cusco si cambia, y por eso se
+    # registran antes de procesarlas.
+    "requena": "loreto_ucayali", "atalaya": "loreto_ucayali",
+    "nauta": "loreto_ucayali", "contamana": "loreto_ucayali",
+    "aguaytia": "loreto_ucayali",
+    "juanjui": "selva_alta_norte", "soritor": "selva_alta_norte",
+    "bellavista": "selva_alta_norte", "lamas": "selva_alta_norte",
+    "segunda_jerusalen": "selva_alta_norte",
+    "aucayacu": "selva_alta_central", "pichanaqui": "selva_alta_central",
+    "pangoa": "selva_alta_central", "mazamari": "selva_alta_central",
+    "san_ramon": "selva_alta_central", "villa_rica": "selva_alta_central",
+    "oxapampa": "selva_alta_central",
+    # Cusco no tenia precedente. Quillabamba (-12.86) y Pichari (-12.52)
+    # estan a la latitud de Puerto Maldonado (-12.60) y al sur de Satipo
+    # (-11.25), asi que les toca la seca del sur, mas larga (may-oct).
+    "quillabamba": "selva_sur", "pichari": "selva_sur",
 }
 DEFAULT_SUBREGION = "loreto_ucayali"
+
+# ---------------------------------------------------------------------------
+# Ciudades de REFERENCIA, no amazonicas (excluidas del universo del estudio)
+# ---------------------------------------------------------------------------
+# Las tres incumplen C1 (region natural Selva): ver
+# PROPUESTA_definicion_ciudad_amazonica.md y DECISIONES_universo_criterios.md.
+#   - bagua_grande : ecorregion Bosque Seco Ecuatorial, FUERA de Selva Alta/Baja
+#   - chachapoyas  : 2 444 m, por encima del techo de 1 000 m de C1; vecina Puna
+#   - jaen         : 1 000 m justo en el umbral y a 6,2 km del Bosque Seco
+# DECISION del 2026-11-30: quedan FUERA DE TODO lo que mira al articulo. No
+# entran en ninguna estadistica multiciudad (medias por subregion, tendencias
+# agregadas, cambio decadal), ni en ninguna tabla, figura o informe final, ni
+# como fila de contraste. Antes se publicaban "como contraste" y eso obligaba a
+# explicar en cada salida por que una ciudad andina o de bosque seco aparecia
+# junto a las amazonicas; el universo del estudio es uno y se declara una vez.
+# Sus productos por ciudad siguen en disco -se procesaron- y la trazabilidad de
+# por que salen esta en DECISIONES_universo_criterios.md; simplemente ningun
+# consumidor del estudio los lee. Toda muestra debe filtrar con `es_amazonica()`
+# o, mejor, tomar el universo de `ciudades_estudio()`.
+CIUDADES_REFERENCIA_NO_AMAZONICA = ("bagua_grande", "chachapoyas", "jaen")
+
+
+def es_amazonica(ciudad):
+    """True si la ciudad entra en el universo amazonico del estudio (C1)."""
+    return str(ciudad).strip().lower() not in CIUDADES_REFERENCIA_NO_AMAZONICA
+
+
+# Los anos UTILIZABLES. Definicion unica para todo el proyecto: la comparten
+# reflag_fisico.py, analisis_historico.py (FLAGS_UTILES), build_tabla_viva.py y
+# build_tendencias_mk.py. Toda muestra estadistica debe filtrar con esta.
+FLAGS_UTILES = ("publicable", "valido")
+
+
+# ---------------------------------------------------------------------------
+# Nombres para mostrar
+# ---------------------------------------------------------------------------
+# Habia SEIS diccionarios de etiquetas repartidos por el repositorio, todos
+# congelados en las 15 ciudades con las que empezo el estudio. Cuando el
+# universo paso a 31 nadie los amplio, asi que `build_informe_15ciudades.py`
+# reventaba con KeyError: 'lamas' en cuanto recorria el universo de verdad. El
+# mapa vive aqui una sola vez; `nombre_ciudad` nunca falla, porque para un slug
+# que no este declarado deriva una etiqueta legible en vez de romper.
+CITY_NOMBRE = {
+    "aguaytia": "Aguaytía",
+    "atalaya": "Atalaya",
+    "aucayacu": "Aucayacu",
+    "bagua_grande": "Bagua Grande",
+    "bellavista": "Bellavista",
+    "chachapoyas": "Chachapoyas",
+    "contamana": "Contamana",
+    "iquitos": "Iquitos",
+    "jaen": "Jaén",
+    "juanjui": "Juanjuí",
+    "la_merced": "La Merced",
+    "lamas": "Lamas",
+    "mazamari": "Mazamari",
+    "moyobamba": "Moyobamba",
+    "nauta": "Nauta",
+    "nueva_cajamarca": "Nueva Cajamarca",
+    "oxapampa": "Oxapampa",
+    "pangoa": "Pangoa",
+    "pichanaqui": "Pichanaqui",
+    "pichari": "Pichari",
+    "pucallpa": "Pucallpa",
+    "puerto_maldonado": "Puerto Maldonado",
+    "quillabamba": "Quillabamba",
+    "requena": "Requena",
+    "rioja": "Rioja",
+    "san_ramon": "San Ramón",
+    "satipo": "Satipo",
+    "segunda_jerusalen": "Segunda Jerusalén",
+    "soritor": "Soritor",
+    "tarapoto": "Tarapoto",
+    "tingo_maria": "Tingo María",
+    "tocache": "Tocache",
+    "villa_rica": "Villa Rica",
+    "yurimaguas": "Yurimaguas",
+}
+
+
+def nombre_ciudad(slug):
+    """Etiqueta para mostrar. Nunca lanza: deriva del slug si no esta mapeada."""
+    s = str(slug).strip().lower()
+    if s in CITY_NOMBRE:
+        return CITY_NOMBRE[s]
+    return s.replace("_", " ").title()
+
+
+def ciudades_estudio(serie="resumen_anual.csv", solo_amazonicas=True):
+    """Universo del estudio leido de DISCO, no cableado a mano.
+
+    Habia DOCE listas de 15 ciudades copiadas a mano por el repositorio, de
+    cuando el estudio tenia 15 ciudades y tres de ellas no eran amazonicas.
+    Cualquier ampliacion o exclusion obligaba a tocar las doce, y en la
+    practica no se tocaban: por eso las tablas del paper seguian contando
+    15 ciudades cuando ya habia 34 procesadas.
+
+    `serie` es el CSV por ciudad que el llamador necesita, y es lo que de
+    verdad acota el universo: `resumen_anual.csv` existe para las 34, pero
+    `resumen_anual_mapbiomas.csv` -la serie HOMOGENEA 1985-2025- solo para las
+    15 primeras, asi que un analisis que la use no puede abarcar mas que esas.
+    """
+    import os
+    raiz = OUTPUT_DIR
+    out = []
+    for c in sorted(os.listdir(raiz)):
+        if c.startswith(("_", ".")):
+            continue
+        if not os.path.isfile(os.path.join(raiz, c, serie)):
+            continue
+        if solo_amazonicas and not es_amazonica(c):
+            continue
+        out.append(c)
+    return out
 
 # ---------------------------------------------------------------------------
 # Control de cobertura valida sobre las mascaras (criterio C5, 4.1.7)
@@ -257,6 +391,61 @@ def ref_lst_min_plausible(elev_m):
         return REF_LST_MIN_PLAUSIBLE_C
     ajustado = REF_LST_MIN_PLAUSIBLE_C - LST_LAPSE_RATE_C_PER_M * max(0.0, elev_m - REF_ELEV_BASELINE_M)
     return max(REF_LST_MIN_FLOOR_C, ajustado)
+
+
+# --- CRITERIO VIGENTE: anomalia fria RELATIVA AL PROPIO SITIO ----------------
+# Lo anterior (umbral absoluto, corregido por altitud) se conserva arriba por
+# trazabilidad pero YA NO ES EL CRITERIO. Se sustituyo por dos razones medidas:
+#
+# 1. No media nube, media ALTITUD. La correlacion de Spearman entre la LST del
+#    bosque de referencia y el porcentaje de anos descartados es -0.96: las
+#    ciudades altas perdian la serie entera (Oxapampa 100 %, Villa Rica 97 %)
+#    por estar frias, no por estar nubladas. La correccion por lapse rate
+#    mitigaba el sintoma en las ciudades con elevacion conocida, no la causa.
+#
+# 2. Cribaba por la componente equivocada. El SUHI es una DIFERENCIA dentro de
+#    la misma escena, y de ahi viene su robustez: Li et al. 2023 (Remote Sensing
+#    of Environment 295:113650), 511 ciudades, reconstruyendo >250 000 escenas
+#    Landsat, reporta un error de LST de ~3 C y aun asi un error mucho menor en
+#    el SUHI y su tendencia, "probably because the Is calculation (i.e., the
+#    difference between urban and rural mean LSTs) significantly offsets the
+#    influence of weather systems". Filtrar por el NIVEL ABSOLUTO de la
+#    referencia rural elimina justo lo que la resta ya cancela sola.
+#
+# La nube residual no se manifiesta como un nivel bajo en terminos absolutos,
+# sino como una ANOMALIA FRIA del sitio respecto de si mismo. Eso es lo que se
+# mide ahora. El umbral se fija en 3 C: ~3.5 veces la sd interanual medida
+# (sigma = 0.86 C sobre las 31 series, sin tendencia), de modo que la
+# variabilidad climatica legitima no activa el descarte.
+#
+# El piso duro REF_LST_MIN_FLOOR_C se mantiene: una anomalia relativa no atrapa
+# una serie contaminada de punta a punta, y 12 C de LST diurna no es bosque
+# despejado a ninguna altitud.
+REF_LST_ANOM_MAX_C = 3.0     # anomalia fria maxima respecto de la mediana del sitio
+
+
+def ref_lst_min_relativo(refs):
+    """Umbral de LST de bosque de una ciudad, a partir de SU PROPIA serie.
+
+    `refs` es el iterable de LST medianas de bosque de referencia de todos los
+    anos con dato. Devuelve mediana - REF_LST_ANOM_MAX_C, con el piso duro
+    aplicado, o None si no hay datos suficientes para estimar la mediana.
+
+    Se usa la MEDIANA y no la media porque los anos contaminados son justamente
+    cola fria: la mediana no se desplaza con ellos mientras sean minoria.
+    """
+    v = sorted(float(r) for r in refs
+               if r is not None and float(r) == float(r))
+    if len(v) < MIN_ANIOS_UMBRAL_RELATIVO:
+        return None
+    n = len(v)
+    med = v[n // 2] if n % 2 else 0.5 * (v[n // 2 - 1] + v[n // 2])
+    return max(REF_LST_MIN_FLOOR_C, med - REF_LST_ANOM_MAX_C)
+
+
+# Por debajo de esta cantidad de anos con dato la mediana del sitio no es
+# estimable con sentido y se cae al umbral absoluto corregido por altitud.
+MIN_ANIOS_UMBRAL_RELATIVO = 8
 
 
 # --- Umbrales NOCTURNOS (ASTER/ECOSTRESS), tambien ajustados por altitud -----
@@ -413,7 +602,16 @@ def scene_lst_med_min(elev_m):
 # mediana zonal sea interpretable. Por debajo, el nucleo urbano o la referencia de
 # bosque no estan resueltos por el sensor grueso: el valor se marca como debil
 # (o la ciudad como no resoluble si es 0) en vez de reportarse como si tal cosa.
-MIN_PX_1KM = 10
+# Bajado de 10 a 5 el 2026-11-30. El valor de 10 contradecia la regla escrita
+# justo encima -"el valor se marca como debil (o la ciudad como no resoluble si
+# es 0)"-, porque anulaba la serie de toda ciudad con 1-9 celdas en lugar de
+# marcarla. Medido: con 10 resuelven 10 ciudades amazonicas y con 5 resuelven 18,
+# y las 8 que entran lo hacen por el dominio URBANO (manchas de menos de 10 km2
+# contiguos al 50 % de cobertura), no por la referencia. Se baja el minimo de
+# celdas y NO la fraccion FRAC_1KM_*: aceptar celdas cubiertas al 30 % mezclaria
+# ciudad y entorno en el mismo pixel, diluyendo justo el contraste de escala que
+# el trabajo mide. Las ciudades con 5-9 celdas se reportan marcadas.
+MIN_PX_1KM = 5
 
 # FRACCION DE AREA minima de una celda del sensor grueso (1 km) cubierta por cada
 # mascara para que la celda cuente. Es el criterio que 10.1 declara; hasta la

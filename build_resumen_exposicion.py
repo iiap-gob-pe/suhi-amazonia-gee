@@ -18,10 +18,11 @@ import os
 import statistics as st
 
 import config
-from run_todas_ciudades import TODAS
+# Universo del estudio, no la lista de procesamiento: las no amazonicas
+# (Chachapoyas, Bagua Grande, Jaen) quedan fuera de todo informe final.
+TODAS = config.ciudades_estudio()
 
 ROOT = config.OUTPUT_DIR
-NO_AMAZONICAS = {"chachapoyas"}
 
 
 def _leer(fp):
@@ -120,9 +121,9 @@ def main():
             f"{f(r.get('pob_gpw'), 0)} | {f(r.get('pct_imp_ghs_pop'), 1)} | "
             f"{f(r.get('anom_pond_ghs_pop_C'))} | {f(r.get('pct_estres_ghs_pop'), 1)} |")
 
-    homolog = [r for r in filas
-               if r["ciudad"] not in config.DRY_VALLEY_CITIES | NO_AMAZONICAS]
-    lines += ["", f"## Agregado amazónico ({len(homolog)} ciudades homologables)", "",
+    # Todas las filas son ya del universo amazonico: no hay nada que excluir.
+    homolog = list(filas)
+    lines += ["", f"## Agregado amazónico ({len(homolog)} ciudades)", "",
               "| Métrica | Mediana |", "|---|---|"]
     for etq, k in [("Exceso LST día (°C)", "exceso_dia_C"),
                    ("Exceso LST noche (°C)", "exceso_noche_C"),

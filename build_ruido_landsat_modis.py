@@ -49,7 +49,10 @@ import numpy as np
 
 import config
 from procedencia import sello
-from run_todas_ciudades import TODAS
+# Universo canonico desde disco (config.ciudades_estudio): la comparacion
+# usa la serie HOMOGENEA MapBiomas, que solo existe para las 15 primeras,
+# y de ellas se excluyen Jaen, Bagua Grande y Chachapoyas por incumplir C1.
+TODAS = config.ciudades_estudio("resumen_anual_mapbiomas.csv")
 
 print = functools.partial(print, flush=True)
 
@@ -78,10 +81,28 @@ def serie_landsat(city):
 
 
 def serie_modis(city):
-    """{anio: (SUHI diurna, n observaciones)} de MODIS 1 km."""
-    fp = os.path.join(config.city_output_dir(city), "lst_fina",
-                      "modis_suhi_utfvi_series.csv")
+    """{anio: (SUHI diurna, n observaciones)} de MODIS 1 km.
+
+    Se respeta la DECLARACION del pipeline. `run_modis_suhi_utfvi_series.py`
+    marca `estado = "no_resoluble_1km"` en el JSON hermano cuando la ciudad no
+    conserva ninguna celda de 1 km urbana o forestal, y en ese caso sale sin
+    reescribir el CSV, de modo que puede quedar en disco un CSV ANTIGUO con
+    valores que el propio pipeline considera invalidos. Leerlo sin mirar el
+    JSON metia La Merced y Satipo -cero celdas forestales- en el ruido de MODIS
+    y por tanto en sigma y en la longitud minima de bloque.
+    """
+    root = os.path.join(config.city_output_dir(city), "lst_fina")
+    fp = os.path.join(root, "modis_suhi_utfvi_series.csv")
+    jp = os.path.join(root, "modis_suhi_utfvi_series.json")
     out = {}
+    if os.path.isfile(jp):
+        try:
+            with io.open(jp, encoding="utf-8") as fh:
+                if json.load(fh).get("estado") == "no_resoluble_1km":
+                    print(f"  [{city}] declarada no resoluble a 1 km -> excluida")
+                    return out
+        except (ValueError, OSError):
+            pass
     if not os.path.isfile(fp):
         return out
     for r in csv.DictReader(io.open(fp, encoding="utf-8")):
@@ -176,7 +197,8 @@ def main():
                 "landsat_ruido_C", "modis_ruido_C",
                 "landsat_ruido_rel", "modis_ruido_rel",
                 "landsat_anios_para_detectar", "modis_anios_para_detectar")}
-    print("\n=== MEDIANAS DE LAS 15 ===")
+    print("\n=== MEDIANAS DE LAS %d CIUDADES CON LAS DOS SERIES ==="
+          % len(filas))
     print(f"  observaciones por año : Landsat {resumen['landsat_obs_medianas']:.0f}"
           f"   MODIS {resumen['modis_obs_medianas']:.0f}")
     print(f"  ruido interanual (°C) : Landsat {resumen['landsat_ruido_C']:.3f}"
@@ -191,7 +213,7 @@ def main():
            "pregunta": ("si la variacion interanual del SUHI es ruido de "
                         "muestreo, componer con un sensor de revisita diaria "
                         "debe reducirla; si fuese el fenomeno, no"),
-           "medianas_15_ciudades": {k: (round(v, 4) if v is not None else None)
+           "medianas_ciudades_pareadas": {k: (round(v, 4) if v is not None else None)
                                     for k, v in resumen.items()},
            "criterio_deteccion": ("anos de serie para que |pendiente| supere dos "
                                   "errores tipicos, con error tipico "

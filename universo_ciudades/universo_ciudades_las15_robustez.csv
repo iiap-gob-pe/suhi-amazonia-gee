@@ -1,0 +1,16 @@
+ciudad,ecorregion,veredicto,km_al_borde,ecorregion_vecina,km_a_vecina
+Nueva Cajamarca,Bosque Tropical Amazonico,Selva Baja,0.7,Selva Alta (Yungas),0.7
+Moyobamba,Bosque Tropical Amazonico,Selva Baja,1.2,Selva Alta (Yungas),1.2
+Tocache,Bosque Tropical Amazonico,Selva Baja,2.1,Selva Alta (Yungas),2.1
+Satipo,Bosque Tropical Amazonico,Selva Baja,4.0,Selva Alta (Yungas),4.0
+Rioja,Bosque Tropical Amazonico,Selva Baja,5.8,Selva Alta (Yungas),5.8
+Jaen,Selva Alta (Yungas),Selva Alta,6.2,Bosque Seco Ecuatorial,6.2
+Bagua Grande,Bosque Seco Ecuatorial,FUERA,6.5,Selva Alta (Yungas),6.5
+Puerto Maldonado,Bosque Tropical Amazonico,Selva Baja,11.6,Selva Alta (Yungas),112.5
+La Merced,Selva Alta (Yungas),Selva Alta,15.1,Puna,15.1
+Chachapoyas,Selva Alta (Yungas),Selva Alta,19.1,Puna,19.1
+Tarapoto,Selva Alta (Yungas),Selva Alta,19.9,Bosque Tropical Amazonico,19.9
+Tingo Maria,Selva Alta (Yungas),Selva Alta,22.3,Bosque Tropical Amazonico,1.8
+Yurimaguas,Bosque Tropical Amazonico,Selva Baja,41.7,Selva Alta (Yungas),41.7
+Pucallpa,Bosque Tropical Amazonico,Selva Baja,71.7,Selva Alta (Yungas),71.7
+Iquitos,Bosque Tropical Amazonico,Selva Baja,147.5,Selva Alta (Yungas),417.9

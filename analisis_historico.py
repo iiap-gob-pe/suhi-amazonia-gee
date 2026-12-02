@@ -34,6 +34,7 @@ from matplotlib import cm
 from matplotlib.colors import TwoSlopeNorm, ListedColormap, BoundaryNorm
 
 import config
+from mann_kendall_modificado import mann_kendall_mod
 
 # Paleta coherente
 C_A = "#d1495b"      # SUHI A (rojo)
@@ -70,10 +71,10 @@ def enso_phase_of(year: int) -> str:
 
 
 def enso_composite(rows) -> Dict[str, Dict[str, float]]:
-    """Media de SUHI A y de LST de bosque por fase ENSO, solo anios publicables."""
+    """Media de SUHI A y de LST de bosque por fase ENSO, anios utilizables."""
     acc: Dict[str, Dict[str, list]] = {}
     for r in rows:
-        if r["flag"] != "publicable":
+        if r["flag"] not in FLAGS_UTILES:
             continue
         ph = enso_phase_of(r["anio"])
         d = acc.setdefault(ph, {"suhi_a": [], "ref": [], "anios": []})
@@ -155,21 +156,54 @@ def sen_slope(years: np.ndarray, vals: np.ndarray) -> float:
 
 
 def mann_kendall(years: np.ndarray, vals: np.ndarray) -> Dict:
+    """Mann-Kendall MODIFICADO por autocorrelacion (Hamed y Rao 1998).
+
+    El clasico supone anos independientes -su varianza depende solo de n- y en
+    estas series eso es falso: con r1 = +0.18 mediano entre anos consecutivos,
+    la varianza sale subestimada y el contraste declara significativas
+    tendencias que no lo son. Sobre las 28 ciudades de nivel C, de 10
+    significativas quedan 7. Ver TENDENCIAS_mann_kendall_modificado.md.
+
+    Se conservan las claves `tau`, `p`, `sen` y `n` porque las consumen una
+    docena de llamadores (etiquetas de figuras, texto interpretativo, tablas);
+    `p` es ya el corregido. Las nuevas -`p_clasico`, `f`, `ic_lo`, `ic_hi`-
+    permiten declarar en el informe de cuanto fue la correccion.
+    """
     m = np.isfinite(vals)
     y, v = years[m], vals[m]
     if len(v) < 4:
-        return {"tau": None, "p": None, "sen": None, "n": int(len(v))}
-    tau, p = stats.kendalltau(y, v)
-    return {"tau": float(tau), "p": float(p), "sen": sen_slope(y, v), "n": int(len(v))}
+        return {"tau": None, "p": None, "sen": None, "n": int(len(v)),
+                "p_clasico": None, "f": None, "ic_lo": None, "ic_hi": None}
+    mk = mann_kendall_mod(y, v, min_n=4)
+    if mk["sen_C_anio"] is None:
+        return {"tau": None, "p": None, "sen": None, "n": int(len(v)),
+                "p_clasico": None, "f": None, "ic_lo": None, "ic_hi": None}
+    return {"tau": mk["tau"], "p": mk["p_hr"], "sen": mk["sen_C_anio"],
+            "n": int(len(v)), "p_clasico": mk["p_clasico"], "f": mk["f_hr"],
+            "ic_lo": mk["ic_hr_lo_C_decada"] / 10.0,
+            "ic_hi": mk["ic_hr_hi_C_decada"] / 10.0}
 
 
 def trend_label(mk: Dict, unidad: str) -> str:
+    """Frase de tendencia con el IC y, si hubo correccion, su magnitud.
+
+    El intervalo se incluye siempre porque es lo que distingue "no
+    significativa" de "sin informacion": una pendiente con IC de -0.01 a +0.01
+    y otra con IC de -2 a +2 no dicen lo mismo aunque las dos den p > 0.05.
+    """
     if mk["p"] is None:
         return "serie insuficiente"
     signif = "significativa" if mk["p"] < 0.05 else "no significativa (p>=0.05)"
     signo = "ascendente" if (mk["sen"] or 0) > 0 else "descendente"
-    return (f"{signo} {mk['sen']:+.3f} {unidad} (Sen), "
-            f"tau={mk['tau']:+.2f}, p={mk['p']:.3f} -> {signif}")
+    ic = ""
+    if mk.get("ic_lo") is not None and np.isfinite(mk["ic_lo"]):
+        ic = f" [IC95 {mk['ic_lo']:+.3f} a {mk['ic_hi']:+.3f}]"
+    corr = ""
+    if mk.get("f") and mk["f"] > 1.001:
+        corr = (f"; MK modificado n/n*={mk['f']:.2f}, "
+                f"p clasico era {mk['p_clasico']:.3f}")
+    return (f"{signo} {mk['sen']:+.3f} {unidad} (Sen){ic}, "
+            f"tau={mk['tau']:+.2f}, p={mk['p']:.3f} -> {signif}{corr}")
 
 
 
@@ -517,6 +551,12 @@ def tabla_drivers_cobertura(corr, claves):
 # ---------------------------------------------------------------------------
 # Lectura de datos
 # ---------------------------------------------------------------------------
+# Los anos UTILIZABLES del estudio. Es la misma definicion que usan
+# reflag_fisico.py, build_tabla_viva.py y build_tendencias_mk.py: toda muestra
+# estadistica de este modulo sale de aqui, para que el informe por ciudad no
+# pueda contradecir a las tablas del estudio.
+FLAGS_UTILES = ("publicable", "valido")
+
 EXCLUDE_FLAGS = {"descartado_cobertura", "insuficiente_escenas", "sin_escenas",
                  "descartado_fisica",
                  # ninguna escena del año supera el cribado fisico (§7.2):
@@ -615,7 +655,7 @@ def d_by_class_mean(out_root: str) -> Dict[str, float]:
     rep = json.load(open(p, encoding="utf-8"))
     acc: Dict[str, List[float]] = {}
     for y in rep.get("anios", []):
-        if (y.get("flag_calidad") or "") != "publicable":
+        if (y.get("flag_calidad") or "") not in FLAGS_UTILES:
             continue
         d = (y.get("suhi") or {}).get("D_by_class") or {}
         for k, v in d.items():
@@ -1709,6 +1749,104 @@ def fig_maps(out_root, rows, fig_dir, kind):
     return out
 
 
+def fig_bosque_ref(out_root, rows, fig_dir):
+    """Capas del bosque de REFERENCIA ANUAL (MapBiomas del ano t).
+
+    Es la figura que faltaba para poder auditar el denominador de la SUHI a
+    simple vista. La referencia dejo de ser una mascara congelada el 2026-12-01
+    (ver build_bosque_ref_anual.py): ahora cambia cada ano, y por tanto hay que
+    poder ver CUANTO cambia y DONDE, porque de eso depende si una tendencia es
+    termica o solo del conjunto de pixeles.
+
+    Cuatro paneles: la referencia del primer ano y del ultimo sobre el RGB, el
+    mapa de persistencia (en cuantos anos del periodo cada pixel del dominio fue
+    referencia) y la serie del tamano de la referencia junto a su LST.
+    """
+    from rasterio.enums import Resampling
+
+    fdom = os.path.join(out_root, "mask_bosque_ref_dominio.tif")
+    if not os.path.exists(fdom):
+        return None
+    anios = [r["anio"] for r in rows]
+    disp = [y for y in anios
+            if os.path.exists(os.path.join(out_root,
+                                           f"mask_bosque_ref_anual_{y}.tif"))]
+    if len(disp) < 2:
+        return None
+    y0, y1 = disp[0], disp[-1]
+
+    rgb_p = os.path.join(out_root, str(y1), f"RGB_landsat_{y1}.tif")
+    if not os.path.exists(rgb_p):
+        return None
+    with rasterio.open(rgb_p) as ds:
+        rgb = np.transpose(ds.read([1, 2, 3]).astype("float32"), (1, 2, 0))
+        H, W = ds.shape
+    rgb = np.clip(rgb / 0.3, 0, 1)
+
+    def leer(fp):
+        with rasterio.open(fp) as ds:
+            return ds.read(1, out_shape=(H, W),
+                           resampling=Resampling.nearest) == 1
+
+    dom = leer(fdom)
+    cuenta = np.zeros((H, W), dtype="int16")
+    for y in disp:
+        cuenta += leer(os.path.join(out_root,
+                                    f"mask_bosque_ref_anual_{y}.tif"))
+    m0 = leer(os.path.join(out_root, f"mask_bosque_ref_anual_{y0}.tif"))
+    m1 = leer(os.path.join(out_root, f"mask_bosque_ref_anual_{y1}.tif"))
+
+    fig, ax = plt.subplots(2, 2, figsize=(12.5, 12.5))
+    for a, m, y in ((ax[0, 0], m0, y0), (ax[0, 1], m1, y1)):
+        a.imshow(rgb)
+        ov = np.zeros((H, W, 4))
+        ov[dom & ~m] = [0.85, 0.75, 0.25, 0.35]   # dominio sin bosque ese ano
+        ov[m] = [0.10, 0.60, 0.20, 0.70]          # referencia del ano
+        a.imshow(ov)
+        a.set_title("Referencia %d — %d px (%.0f %% del dominio)"
+                    % (y, int(m.sum()),
+                       100.0 * m.sum() / max(1, dom.sum())), fontsize=10)
+        a.axis("off")
+
+    a = ax[1, 0]
+    vis = np.where(dom, cuenta, np.nan).astype("float32")
+    im = a.imshow(vis, cmap="YlGn", vmin=0, vmax=len(disp))
+    a.set_title("Persistencia: años como referencia (de %d)" % len(disp),
+                fontsize=10)
+    a.axis("off")
+    fig.colorbar(im, ax=a, fraction=0.046, pad=0.03)
+
+    a = ax[1, 1]
+    # El recuento por ano lo deja el generador en el JSON: no se releen rasters.
+    por = {}
+    fj = os.path.join(out_root, "bosque_ref_anual.json")
+    if os.path.exists(fj):
+        with open(fj, encoding="utf-8") as f:
+            por = {int(x["anio"]): int(x["n_px"])
+                   for x in json.load(f).get("anios", [])}
+    npx = [por.get(y, 0) for y in disp]
+    a.plot(disp, [n / 1000.0 for n in npx], "o-", color="#1b7837", ms=3,
+           label="tamaño de la referencia")
+    a.set_ylabel("miles de píxeles", color="#1b7837")
+    a.tick_params(axis="y", labelcolor="#1b7837")
+    a.set_xlabel("año")
+    refs = {r["anio"]: r.get("ref") for r in rows}
+    b = a.twinx()
+    yy = [y for y in disp if refs.get(y) is not None]
+    b.plot(yy, [refs[y] for y in yy], "s--", color="#b2182b", ms=3,
+           label="LST de la referencia")
+    b.set_ylabel("LST de la referencia (°C)", color="#b2182b")
+    b.tick_params(axis="y", labelcolor="#b2182b")
+    a.set_title("Tamaño y temperatura de la referencia", fontsize=10)
+    a.grid(alpha=0.3)
+
+    fig.suptitle("Bosque de referencia anual (MapBiomas C4, clases 3+6)",
+                 fontsize=12)
+    out = os.path.join(fig_dir, "fig_bosque_referencia.png")
+    fig.savefig(out, dpi=105, bbox_inches="tight"); plt.close(fig)
+    return out
+
+
 def fig_urban_growth(out_root, rows, fig_dir):
     y0, y1 = rows[0]["anio"], rows[-1]["anio"]
     rgb_p = os.path.join(out_root, str(y1), f"RGB_landsat_{y1}.tif")
@@ -1780,9 +1918,12 @@ def _enso_paragraph(enso):
 def build_html(out_root, ciudad, rows, areas, mk_a, mk_c, mk_ref, mk_u,
                figs, dcls, panel=None, mk_ap=None, excluded=None, enso=None):
     yr = [r["anio"] for r in rows]
-    # estadisticas descriptivas solo sobre anios publicables (>=90 % cobertura)
-    a = [r["suhi_a"] for r in rows if r["flag"] == "publicable"]
-    c_pub = [r["suhi_c"] for r in rows if r["flag"] == "publicable"]
+    # Estadisticas descriptivas sobre los anos UTILIZABLES. Antes eran solo los
+    # 'publicable' (>=90 % de cobertura), lo que dejaba la sintesis VACIA -y el
+    # informe caido- en una ciudad sin ningun ano de cobertura alta, que es
+    # exactamente el caso de Oxapampa: sus 36 anos son todos 'valido'.
+    a = [r["suhi_a"] for r in rows if r["flag"] in FLAGS_UTILES]
+    c_pub = [r["suhi_c"] for r in rows if r["flag"] in FLAGS_UTILES]
     periodo = f"{yr[0]}–{yr[-1]}"
     # metadatos del AOI / fuente urbana para el anexo metodologico
     crs = config.CRS_OUT
@@ -1869,7 +2010,7 @@ def build_html(out_root, ciudad, rows, areas, mk_a, mk_c, mk_ref, mk_u,
         my0, my1 = ms[0]["anio"], ms[-1]["anio"]
         modis_sec = f"""
 <h2>2c. Ciclo día/noche — MODIS 1 km ({my0}–{my1})</h2>
-{img(figs.get('modis'), f"Figura 4b. SUHI MODIS diurno y nocturno anual ({my0}–{my1}). El pase Landsat solo cubre el día (~10:30); MODIS añade la fase NOCTURNA (~22:30–01:30). Marcadores huecos = años de muestreo escaso (2000–2002, Terra-solo, baja confianza).")}
+{img(figs.get('modis'), f"Figura 4c. SUHI MODIS diurno y nocturno anual ({my0}–{my1}). El pase Landsat solo cubre el día (~10:30); MODIS añade la fase NOCTURNA (~22:30–01:30). Marcadores huecos = años de muestreo escaso (2000–2002, Terra-solo, baja confianza).")}
 <p>La serie MODIS 1 km cubre las <b>dos fases</b> que Landsat no puede: el SUHI
 <b>diurno</b> promedia <b>{md_day:.1f} °C</b> ({trend_label(mk_md, '°C/año')}) y el
 <b>nocturno</b> <b>{md_night:.2f} °C</b> ({trend_label(mk_mn, '°C/año')}). La isla de
@@ -1896,7 +2037,7 @@ por dilución del núcleo urbano en el píxel grueso.</p>"""
                 f"<td><b>{med:+.2f} °C</b></td></tr>")
         if finos:
             modis_sec += f"""
-{img(figs.get('multi'), "Figura 4c. Temperatura superficial observada por cada sensor en un mismo año, a su resolución nativa. Las escalas de día y de noche son independientes: de noche la LST es ~10 °C más baja y con la escala diurna el mapa se vería plano. La diferencia de detalle entre paneles es exactamente lo que justifica el enfoque multisensor — el núcleo urbano que Landsat resuelve a 30 m se diluye en el píxel de 1 km, y de noche solo ECOSTRESS (70 m) y ASTER (90 m) lo resuelven.") if figs.get('multi') else ''}
+{img(figs.get('multi'), "Figura 4d. Temperatura superficial observada por cada sensor en un mismo año, a su resolución nativa. Las escalas de día y de noche son independientes: de noche la LST es ~10 °C más baja y con la escala diurna el mapa se vería plano. La diferencia de detalle entre paneles es exactamente lo que justifica el enfoque multisensor — el núcleo urbano que Landsat resuelve a 30 m se diluye en el píxel de 1 km, y de noche solo ECOSTRESS (70 m) y ASTER (90 m) lo resuelven.") if figs.get('multi') else ''}
 
 <h3>Fase nocturna fina — ECOSTRESS y ASTER, por año</h3>
 <table class="t">
@@ -1926,9 +2067,7 @@ SUHI diurna, compuesto anual (v4.6) · referencia: bosque amazónico estable ·
 
 <h2>1. Síntesis</h2>
 <ul>
-<li><b>SUHI diurna media (método A):</b> {np.mean(a):.1f} °C
-(rango {min(a):.1f}–{max(a):.1f} °C). La ciudad es sistemáticamente más
-caliente que el bosque circundante en todos los años.</li>
+<li><b>SUHI diurna media (método A):</b> {f"{np.mean(a):.1f} °C (rango {min(a):.1f}–{max(a):.1f} °C). La ciudad es sistemáticamente más caliente que el bosque circundante en todos los años." if a else "sin años utilizables: la serie no permite caracterizar el nivel."}</li>
 <li><b>Tendencia SUHI A:</b> {trend_label(mk_a, "°C/año")}.</li>
 {panel_li}
 <li><b>Tendencia SUHI C (P95):</b> {trend_label(mk_c, "°C/año")}.</li>
@@ -1953,6 +2092,7 @@ tendencia {trend_label(mk_u, "ha/año")}.</li>
 {img(figs.get('compare'), "Figura 2b. Los dos análisis paralelos (§9.1): SUHI A de la serie homogénea MapBiomas (clase 24, 30 m, 1985–2025) frente a la de Dynamic World (BUILT&gt;0.3, 10 m), que solo existe desde 2016. La diferencia en la ventana común mide cuánto separan las dos definiciones de «urbano»: es un artefacto de definición, no una señal física, y por eso las dos series se reportan por separado en vez de unirse.") if SERIE["suffix"] == "_mapbiomas" else ""}
 {img(figs.get('urban'), "Figura 3. Expansión de la superficie impermeable/construida.")}
 {img(figs.get('growth'), "Figura 4. Crecimiento urbano en el periodo sobre RGB Landsat.")}
+{img(figs.get('bosque_ref'), "Figura 4b. El denominador de la SUHI, a la vista. El bosque de referencia se deriva del MapBiomas del propio año (clases 3 y 6, tierra firme e inundable) dentro de un dominio geométrico fijo: banda altitudinal de ±150 m respecto de la mediana urbana, pendiente menor de 15° y fuera del anillo de transición de 500 m alrededor del urbano. Arriba, la referencia del primer y del último año, las dos sobre el mismo RGB del último año para que la comparación sea de máscaras y no de imágenes (verde: bosque de ese año; ocre: dominio que ese año no fue bosque). Abajo a la izquierda, en cuántos años cada píxel del dominio sirvió de referencia: el verde oscuro es bosque persistente y el claro, píxeles que entraron o salieron. Abajo a la derecha, el tamaño de la referencia y su temperatura, que es lo que permite distinguir si la serie se mueve porque el bosque se calienta o porque el bosque de referencia ya no son los mismos píxeles. La referencia congelada de Dynamic World que se usó antes queda como histórico del proyecto.") if SERIE["suffix"] == "_mapbiomas" else ""}
 {modis_sec}
 <h2>3. Estructura térmica</h2>
 {img(figs.get('utfvi'), "Figura 5. Distribución anual de clases UTFVI (varianza del campo térmico urbano).")}
@@ -2017,9 +2157,12 @@ subestima el SUHI); el detalle fino día/noche está en el subproyecto LST fina.
 (ii) El compuesto es anual (mezcla estación seca y lluviosa,
 enmienda v4.6). (iii) El número de escenas útiles varía por año (nubosidad), lo
 que introduce ruido interanual; las pruebas de tendencia usan Mann-Kendall y
-pendiente de Sen, robustas a valores atípicos, y se calculan SOLO sobre años
-publicables (cobertura ≥ 90 %); los años "valido" (60–90 %, marcador hueco en
-las figuras) se muestran pero no entran a la estadística. (iv) La referencia de
+pendiente de Sen, robustas a valores atípicos, y se calculan sobre los años
+UTILIZABLES: "publicable" (cobertura ≥ 90 %) y "valido" (60–90 %, marcador hueco
+en las figuras), que es la misma muestra de la tabla viva del estudio. El
+contraste es el <b>Mann-Kendall modificado</b> por autocorrelación (Hamed y Rao
+1998): el clásico supone años independientes y, con la persistencia real de
+estas series, declara significativas tendencias que no lo son. (iv) La referencia de
 bosque se ancló a compuestos Dynamic World de estación seca (jun–sep, llanura de
 Loreto); al ser bosque ESTABLE 2016–2025 es válida hacia atrás (la deforestación
 amazónica es esencialmente unidireccional). (v) La máscara urbana anual cambia
@@ -2210,7 +2353,9 @@ td,th{border-color:#333}.cav{background:#2a2410}h2{border-color:#333}img{border-
           f"- Expansión urbana: {areas[yr[0]]:.0f}→{areas[yr[-1]]:.0f} ha "
           f"({ga_pct:+.1f} %), {trend_label(mk_u,'ha/año')}",
           f"- Años excluidos por calidad: {excl_txt}",
-          f"- Máscara urbana anual: {fuente_txt}; tendencias solo sobre años publicables.",
+          f"- Máscara urbana anual: {fuente_txt}; tendencias sobre años "
+          f"publicables y válidos, con Mann-Kendall modificado (Hamed y Rao "
+          f"1998) por autocorrelación.",
           "", f"Figuras y mapas en reporte_historico{sfx}/. "
           f"Reporte completo: reporte_historico{sfx}.html"]
     with open(os.path.join(out_root, f"interpretacion_historica{sfx}.md"), "w",
@@ -2249,9 +2394,15 @@ def main():
     utfvi = {r["anio"]: utfvi_fractions(out_root, r["anio"]) for r in rows}
     dcls = d_by_class_mean(out_root)
 
-    # Tendencias SOLO sobre anios publicables (cobertura >= 90 %): los 'valido'
-    # (60-90 %) se grafican pero no entran al Mann-Kendall.
-    pub = [r for r in rows if r["flag"] == "publicable"]
+    # Tendencias sobre los anos UTILIZABLES: 'publicable' (cobertura >= 90 %) y
+    # 'valido' (60-90 %). Hasta 2026-11-19 solo entraban los 'publicable', lo
+    # que dejaba este informe con una muestra distinta de la de la tabla viva y
+    # de los umbrales de la seccion 7.10. Medido antes de unificar: la pendiente
+    # se mueve una mediana de -0.003 C/decada y el veredicto solo en Tarapoto,
+    # que esta en el filo. Lo que lo hace necesario es OXAPAMPA, que no tiene NI
+    # UN ano 'publicable' -sus 36 anos son todos 'valido'- y cuyo informe salia
+    # sin tendencia alguna.
+    pub = [r for r in rows if r["flag"] in FLAGS_UTILES]
     ypub = np.array([r["anio"] for r in pub])
     mk_a = mann_kendall(ypub, np.array([r["suhi_a"] for r in pub]))
     mk_c = mann_kendall(ypub, np.array([r["suhi_c"] for r in pub]))
@@ -2271,6 +2422,10 @@ def main():
         "lst": fig_maps(out_root, rows, fig_dir, "lst"),
         "anom": fig_maps(out_root, rows, fig_dir, "anom"),
         "growth": fig_urban_growth(out_root, rows, fig_dir),
+        # capas del denominador: solo existe en la serie homogenea, que es
+        # la que usa la referencia ANUAL de MapBiomas
+        "bosque_ref": (fig_bosque_ref(out_root, rows, fig_dir)
+                       if SERIE["suffix"] == "_mapbiomas" else None),
         "modis": fig_modis_daynight(out_root, fig_dir),   # fase día/noche MODIS
         "multi": fig_lst_multisensor(out_root, fig_dir),  # LST de todos los sensores
     }
@@ -2315,7 +2470,7 @@ def main():
     html = build_html(out_root, ciudad, rows, areas, mk_a, mk_c, mk_ref, mk_u,
                       figs, dcls, panel=panel, mk_ap=mk_ap, excluded=excluded,
                       enso=enso)
-    print("Tendencias (anios publicables):")
+    print("Tendencias (anios utilizables: publicables y validos):")
     print("  SUHI A exp  :", trend_label(mk_a, "C/ano"))
     print("  SUHI A panel:", trend_label(mk_ap, "C/ano"))
     print("  SUHI C exp  :", trend_label(mk_c, "C/ano"))

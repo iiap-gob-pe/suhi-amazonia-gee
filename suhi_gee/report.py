@@ -137,6 +137,20 @@ def _load_previous(out_dir: str):
     return prev_years, prev_inv
 
 
+def _elev_previa(out_dir: str):
+    """Elevacion mediana del AOI guardada por una corrida anterior, si la hay."""
+    fp = os.path.join(out_dir, "reporte_calidad.json")
+    if not os.path.exists(fp):
+        return None
+    try:
+        with open(fp, encoding="utf-8") as f:
+            d = json.load(f)
+        v = d.get("criterio_plausibilidad_fisica", {}).get("elevacion_aoi_mediana_m")
+        return float(v) if v is not None else None
+    except Exception:
+        return None
+
+
 def write_reports(ciudad: str, out_dir: str, per_year: List[Dict],
                   inventory: Dict[int, List[dict]],
                   elev_m: float = None, ref_min_c: float = None) -> None:
@@ -144,6 +158,15 @@ def write_reports(ciudad: str, out_dir: str, per_year: List[Dict],
 
     # merge con corridas previas: los anios nuevos reemplazan, el resto persiste
     prev_years, prev_inv = _load_previous(out_dir)
+
+    # Los METADATOS tambien persisten. Un llamador que no mide la elevacion
+    # -reflag_fisico.py, cuyo criterio es relativo y por eso no necesita EE-
+    # pasa elev_m=None, y escribir ese None BORRABA la elevacion del AOI, de la
+    # que dependen el piso de LST nocturna y los umbrales por altitud. Es el
+    # mismo principio que ya protege a los anios: lo que esta corrida no
+    # aporta, se conserva en vez de pisarse con un hueco.
+    if elev_m is None:
+        elev_m = _elev_previa(out_dir)
     merged = dict(prev_years)
     # Un año que FALLO en esta corrida no debe pisar el dato previo: si se
     # fusionara su fila de error, un fallo transitorio de la plataforma (p. ej.

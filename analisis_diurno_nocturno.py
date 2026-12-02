@@ -113,7 +113,9 @@ def landsat_day_suhi(out_root: str) -> Dict[int, float]:
         return out
     with open(p, encoding="utf-8") as f:
         for r in csv.DictReader(f):
-            if (r.get("flag_calidad") or "") == "publicable" and r.get("SUHI_A_expansion_C"):
+            # config.FLAGS_UTILES: ver la nota de build_descomposicion_suhi.
+            if ((r.get("flag_calidad") or "").strip() in config.FLAGS_UTILES
+                    and r.get("SUHI_A_expansion_C")):
                 out[int(r["anio"])] = float(r["SUHI_A_expansion_C"])
     return out
 

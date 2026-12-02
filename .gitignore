@@ -47,5 +47,12 @@ suhi_gee/postproc.py
 # Logs de corridas (se regeneran; no son fuente)
 _log_*.txt
 
-# Corpus del estado del arte: PDFs descargados, viven fuera del repositorio
-estado_del_arte/
+# Corpus del estado del arte: los PDFs descargados viven fuera del repositorio,
+# pero las notas en Markdown son documentacion del proyecto y si se versionan
+# (bibliografia, referencias pendientes, rutas de descarga). Para que la
+# excepcion funcione hay que ignorar el CONTENIDO del directorio y no el
+# directorio mismo: con `estado_del_arte/` git no entra a mirar dentro.
+estado_del_arte/**
+!estado_del_arte/
+!estado_del_arte/*.md
+!estado_del_arte/*.py

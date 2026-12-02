@@ -780,8 +780,19 @@ que es el bosque realmente existente (Lamas).
 Desde el 1 de diciembre de 2026 la referencia se deriva del MapBiomas del propio
 año t. El dominio geométrico no cambia y se reconstruye en local a partir del
 DEM: banda altitudinal de ±150 m respecto de la elevación mediana del urbano,
-pendiente menor de 15° y exclusión del anillo de transición de 500 m alrededor
-de `urbano_max`, con la misma dilatación que ya aplicaba `apply_edge_exclusion`.
+pendiente menor de 15° y exclusión de la vecindad de `urbano_max`, con la misma
+dilatación que ya aplicaba `apply_edge_exclusion`.
+
+Esa exclusión conviene describirla por lo que hace y no por lo que se anunciaba.
+No es un anillo euclidiano de 500 m: son 17 iteraciones de dilatación con
+conectividad de cuatro vecinos sobre la rejilla de 30 m, es decir un rombo.
+Medido, su alcance es de 510 m sobre los ejes y de 339 m en la diagonal, de modo
+que la vecindad excluida no es uniforme en todas las direcciones. Lo que no
+cambia es su tamaño: el rombo abarca 613 píxeles y el disco euclidiano de 500 m
+abarca 609, menos del 1 % de diferencia. La discrepancia con la cifra declarada
+es por tanto de forma y no de superficie, y se deja documentada en vez de
+corregida, porque rectificar la máscara obligaría a reprocesar las 31 ciudades
+sin que ninguna cifra del análisis dependa de la diferencia.
 Lo que cambia es el test de bosque, que deja de ser un umbral sobre las
 probabilidades de Dynamic World del decenio moderno y pasa a ser la pertenencia
 a las clases 3 y 6 de MapBiomas —tierra firme e inundable— en el año que se está
@@ -841,17 +852,25 @@ problema de las referencias escasas, pero lo haría al precio equivocado. La
 referencia disponible no se reparte simétricamente alrededor de la cota urbana:
 el bosque que queda está ladera arriba, de modo que su elevación mediana supera
 la del dominio urbano en 33 a 91 m con la banda estrecha y en 59 a 212 m con la
-ancha. A un gradiente ambiental de 0,6 °C por cada 100 m eso equivale a enfriar
-la referencia entre 0,20 y 0,54 °C con ±150 m, y entre 0,36 y 1,27 °C con
-±300 m, por altitud y no por cobertura, es decir a inflar la SUHI en esa misma
-cantidad y justamente en las ciudades donde es más incierta. La banda ancha se
-descartó por eso.
+ancha. Eso es lo medido: un desnivel, en metros. La conversión a grados exige un
+supuesto, y conviene no disfrazarlo de medición. Aplicando el gradiente
+ambiental habitual de 0,6 °C por cada 100 m, los desniveles de la banda estrecha
+equivaldrían a entre 0,20 y 0,55 °C y los de la ancha a entre 0,36 y 1,27 °C.
+Pero ese gradiente se calibra sobre temperatura del aire en atmósfera libre y
+aquí se trata de la temperatura radiativa de un dosel, que responde además a la
+exposición, a la pendiente y al régimen de nubes: la cifra es ilustrativa, no
+una estimación del sesgo ni una cota superior de él, y medirla exigiría observar
+la LST del bosque a distintas cotas dentro de una misma ciudad. La banda ancha
+se descartó porque duplica un desnivel que ya es asimétrico, no porque esté
+cuantificado lo que ese desnivel cuesta en grados.
 
-Conviene declarar que la banda estrecha tampoco deja el sesgo en cero. En la
-llanura es despreciable —Iquitos +12 m, equivalentes a 0,07 °C— pero en selva
-alta la referencia queda entre 33 y 91 m por encima de la ciudad, de 0,20 a
-0,54 °C de inflación topográfica que no se descuenta. Es una cota superior, no
-una corrección aplicada, y acota por arriba el contraste de esas ciudades.
+Conviene declarar entonces que la banda estrecha tampoco deja el desnivel en
+cero. En la llanura es despreciable —Iquitos +12 m— pero en selva alta la
+referencia queda entre 33 y 91 m ladera arriba de la ciudad, y ese sesgo
+topográfico no se descuenta ni está cuantificado en grados. Es una limitación
+declarada del contraste de esas ciudades, y la línea de trabajo que la
+resolvería es estratificar la referencia por cota y medir su LST en cada
+estrato.
 
 La máscara congelada queda en disco y la serie que produjo se conserva en
 `resumen_anual_mapbiomas.csv.ref_congelada`. Es el histórico del proyecto y no

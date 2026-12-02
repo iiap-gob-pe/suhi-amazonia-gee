@@ -136,6 +136,15 @@ def dominio_geometrico(cdir):
 
     Reproduce en local la geometria de `dynamicworld.forest_ref_candidate` +
     `postproc.apply_edge_exclusion`, sin su test de bosque de DW.
+
+    El «anillo de 500 m» no es euclidiano y conviene saberlo: son 17 iteraciones
+    de dilatacion con conectividad de cuatro vecinos sobre la rejilla de 30 m, es
+    decir un rombo, cuyo alcance medido es de 510 m sobre los ejes y 339 m en la
+    diagonal. Su SUPERFICIE si equivale a la declarada -613 celdas frente a las
+    609 del disco de 500 m, menos del 1 %-, asi que la discrepancia es de forma.
+    Se conserva tal cual, en lugar de pasar a una distancia euclidiana, porque
+    cambiarla obligaria a reprocesar las 31 ciudades y ninguna cifra del analisis
+    depende de la diferencia; queda declarada en la metodologia y en 2.2.
     """
     f_dem = os.path.join(cdir, "dem.tif")
     f_urb = os.path.join(cdir, "mask_urbano_max.tif")

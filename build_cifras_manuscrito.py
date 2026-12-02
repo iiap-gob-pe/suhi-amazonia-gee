@@ -145,13 +145,23 @@ def nivel(ciudades, cat):
         aa = [x["anio"] for x in s]
         mk = mann_kendall_mod(aa, [x["suhi"] for x in s])
         suhi, ext = med([x["suhi"] for x in s]), med([x["extremo"] for x in s])
+        # La brecha entre el percentil 95 y la mediana se agrega como mediana de
+        # las DIFERENCIAS ANUALES EMPAREJADAS, no como diferencia de las dos
+        # medianas multianuales: la mediana de diferencias no es la diferencia de
+        # medianas, y aqui ademas ambos terminos son excesos sobre la misma
+        # referencia, de modo que la resta anual la cancela y la resta de
+        # medianas no. Corregido el 2026-12-01 tras la revision externa; la
+        # version anterior daba 4,13 C de mediana entre ciudades y esta da 4,11,
+        # con cambios de hasta 0,33 C por ciudad.
+        pares = [x["extremo"] - x["suhi"] for x in s
+                 if x["extremo"] is not None and x["suhi"] is not None]
         filas.append({
             "ciudad": c,
             "subregion": config.CITY_SUBREGION.get(c, config.DEFAULT_SUBREGION),
             "n_anios": len(s), "anio_ini": min(aa), "anio_fin": max(aa),
             "suhi_med_C": suhi,
             "extremo_p95_med_C": ext,
-            "brecha_C": (ext - suhi) if (ext is not None and suhi is not None) else None,
+            "brecha_C": med(pares),
             "ref_bosque_C": med([x["ref"] for x in s]),
             "sen_C_decada": (mk or {}).get("sen_C_decada"),
             "p_hr": (mk or {}).get("p_hr"),

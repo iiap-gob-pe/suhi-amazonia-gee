@@ -47,15 +47,33 @@ fallos = []
 PROHIBIDOS = [u"quince ciudades", u"las quince", u"15 ciudades",
               u"doce ciudades amazónicas", u"escalón instrumental",
               u"no se sostiene", u"destap", u"se leían como", u"al alza",
-              u"tejido", u"brecha", u"techo, no", u"un lector que", u"proponemos",
+              u"tejido", u"techo, no", u"un lector que", u"proponemos",
               u"señalamos", u"merece seguimiento", u"es ciego",
               u"la gente no vive", u"explicación por defecto", u"arrastra",
-              u"va antes", u"legible", u"el argumento más", u"demuestra"]
+              u"va antes", u"legible", u"el argumento más"]
 for t in PROHIBIDOS:
     for m in re.finditer(re.escape(t), cuerpo, re.I):
         ln = cuerpo[:m.start()].count("\n") + 1
         fallos.append("  linea %4d  termino narrativo: %s"
                       % (ln, t.encode("ascii", "replace")))
+
+# «brecha» salio de la lista el 2026-12-01: era narrativo mientras nombraba una
+# metafora, pero ahora es el nombre de un estadistico definido —la mediana de las
+# diferencias anuales emparejadas entre el percentil 95 y la mediana urbana—, y
+# prohibirlo obligaria a no nombrar lo que se calcula. Se exige en cambio que
+# aparezca cualificado al menos una vez y que la cifra salga del JSON.
+if u"brecha anual emparejada" not in cuerpo:
+    fallos.append("  «brecha» sin cualificar: falta «brecha anual emparejada»")
+
+# «demuestra» se prohibe como AFIRMACION, no como negacion: «no demuestra una
+# aceleracion» es exactamente la cautela que el registro exige, mientras que
+# «demuestra que» es la sobreafirmacion que se queria evitar. Se mira si hay una
+# negacion en los 40 caracteres previos.
+NEGACION = re.compile(u"\\b(no|ni|sin|tampoco|nunca|impiden?|lejos de)\\b", re.I)
+for m in re.finditer(u"demuestr", cuerpo, re.I):
+    if not NEGACION.search(cuerpo[max(0, m.start() - 40):m.start()]):
+        ln = cuerpo[:m.start()].count("\n") + 1
+        fallos.append("  linea %4d  afirmacion sin cautela: demuestra" % ln)
 
 for m in re.finditer(r"^#{2,4} .+$", cuerpo, re.M):
     h = m.group(0)
@@ -123,11 +141,26 @@ RECUENTOS = [
         e["L5/L7"]["n_ciudades"])),
     ("al alza serie completa", "%d de las %d ciudades"
      % (t["al_alza"], t["n_ciudades"])),
-    ("significativas", "%d de ellas" % t["significativas_hr"]),
 ]
 for etq, lit in RECUENTOS:
     if lit not in cuerpo_todo:
         fallos.append("  recuento ausente: %s -> \"%s\"" % (etq, lit))
+
+# El recuento de significativas se exigia como el literal «N de ellas». Esa
+# forma desaparecio el 2026-12-01 al calificarlas de NOMINALES, que es lo que
+# son: contrastes por ciudad sin correccion de multiplicidad. Se comprueba por
+# tanto que el numero aparezca -en digitos o escrito- junto a la palabra, y no
+# una redaccion concreta.
+PALABRA = {10: u"diez", 11: u"once", 12: u"doce", 13: u"trece",
+           14: u"catorce", 15: u"quince", 16: u"dieciséis",
+           17: u"diecisiete", 18: u"dieciocho", 19: u"diecinueve",
+           20: u"veinte"}
+n_sig = t["significativas_hr"]
+formas = [str(n_sig), PALABRA.get(n_sig, str(n_sig))]
+if not any(re.search(u"%s\\b[^.]{0,80}significa" % re.escape(f), cuerpo_todo,
+                     re.I) for f in formas):
+    fallos.append("  recuento de significativas ausente: %d (%s)"
+                  % (n_sig, "/".join(formas)))
 
 # El contraste del escalon: signos, p y ANCHURA del perfil (2.8).
 pl = d["escalon_placebo"]["series"]
@@ -135,13 +168,14 @@ h = pl["SUHI"]["en_hipotesis"]
 if ("%d de las %d ciudades" % (h["negativos"], h["n"])) not in cuerpo_todo:
     fallos.append("  signos del SUHI ausentes del texto: %d de las %d"
                   % (h["negativos"], h["n"]))
-# Con la referencia forestal ANUAL (2026-12-01) el diagnostico de 2.8 se
-# invirtio respecto de la version congelada: el termino forestal pasa a tener un
-# perfil CONCENTRADO alrededor del ano de hipotesis -escalon genuino- y la SUHI
-# uno ANCHO -tendencia absorbida por el termino de salto-. Era de esperar: con
-# el denominador congelado, su degradacion progresiva entraba como tendencia
-# espuria en el termino forestal. La redaccion de 3.5 presupone el patron
-# ACTUAL, asi que es ese el que hay que vigilar.
+# Con la referencia forestal ANUAL (2026-12-01) el perfil de placebos se
+# invirtio respecto de la version congelada: el forestal quedo CONCENTRADO
+# alrededor del ano de hipotesis y la SUHI ANCHO. La revision externa del
+# 2026-12-01 advirtio que la anchura NO es un criterio calibrado -no hay umbral
+# ni tasa de falsos positivos- y que la inversion acredita la sensibilidad del
+# diagnostico a la definicion de la referencia, no su causa. Lo que se vigila
+# aqui es por tanto solo que el texto describa el patron que de verdad sale de
+# los datos, sin atribuirle mecanismo.
 anchura = {k: len(v["cortes_con_signo_consistente"]) for k, v in pl.items()}
 if anchura["SUHI"] <= 5:
     fallos.append("  el perfil de la SUHI ya no es ancho (%d cortes): "

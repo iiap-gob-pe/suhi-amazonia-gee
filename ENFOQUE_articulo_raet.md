@@ -163,32 +163,42 @@ dos lo son respecto de la referencia y de la resolución.
 
 ## 4. El título
 
-El título queda sin subtítulo y nombra la afirmación en lugar de enumerar
-aportaciones. **Revisado el 2026-12-02:** se adopta en castellano «Isla de calor
-superficial urbana diurna y calentamiento de la referencia forestal en la
-Amazonía peruana, 1985-2025», y en inglés «Daytime surface urban heat island and
-warming of the forest reference in the Peruvian Amazon, 1985-2025».
+El título queda sin subtítulo. **Decidido el 2026-12-02:** se adopta en castellano
+«Isla de calor superficial urbana en treinta ciudades de la Amazonía peruana,
+1985-2025», y en inglés «Surface urban heat island in thirty Peruvian Amazon
+cities, 1985-2025».
+
+Es un título descriptivo, y la decisión de que lo sea es deliberada. La revisión
+externa había recomendado «Isla de calor superficial urbana diurna y calentamiento
+de la referencia forestal en la Amazonía peruana», que nombra el hallazgo; se
+descarta por dos razones del autor. La primera es de alcance: el artículo deja de
+ser solo diurno, porque los productos nocturnos finos de ECOSTRESS y ASTER se
+bajaron para las treinta ciudades el 2 de diciembre y la noche pasa a ser un
+resultado con sección propia, de modo que anunciar «diurna» describiría mal lo que
+el artículo contiene. La segunda es de lectura: «calentamiento de la referencia
+forestal» se lee como un hallazgo sobre bosques y no sobre ciudades, e invita a
+leer degradación forestal, que es justamente lo que el texto declara no poder
+afirmar.
+
+El precio es real y conviene tenerlo presente al escribir: el título ya no
+promete una afirmación, así que la contribución tiene que sostenerla el resumen
+desde su primera frase, y las palabras clave cargan con lo que el título omite
+—referencia forestal, calentamiento forestal, escala de observación e isla de
+calor nocturna—.
 
 Esta sección proponía el 30 de noviembre «Dependencia de la isla de calor
 superficial de la referencia forestal y de la escala de observación en treinta
-ciudades de la Amazonía peruana, 1985-2025», y la revisión externa de ese mismo
-día lo objetó con tres razones que se aceptan. La primera es de arquitectura y no
-de longitud: la cadena de complementos con «de» obliga al lector a reconstruir
-qué depende de qué antes de llegar al lugar y al periodo. La segunda es de
-precisión: la dependencia respecto de la referencia está incorporada en cualquier
-diferencia entre superficies, de modo que anunciarla no distingue este trabajo;
-lo publicable es su sensibilidad cuantificada y el comportamiento de los dos
-términos. La tercera es de indexación: el título anterior omitía «urbana» y
-«diurna», que son descriptores más informativos que escribir el tamaño del
-universo en palabras.
-
-El título adoptado paga un precio que conviene declarar: no nombra el número de
-ciudades ni la escala de observación, que eran dos de los ejes del anterior. Se
-acepta porque el universo describe la muestra diurna principal mientras los demás
-análisis usan subconjuntos que el texto declara uno a uno, y porque el contraste
-entre escalas no aísla su efecto de las diferencias de hora y de muestreo, de
-modo que elevarlo al título le daría un estatuto que los resultados no sostienen.
-Ambos ejes siguen en el resumen y en los métodos.
+ciudades de la Amazonía peruana, 1985-2025», que también se descarta, y por
+razones que la revisión externa formuló mejor que el propio documento. La primera
+es de arquitectura y no de longitud: la cadena de complementos con «de» obliga al
+lector a reconstruir qué depende de qué antes de llegar al lugar y al periodo. La
+segunda es de precisión: la dependencia respecto de la referencia está
+incorporada en cualquier diferencia entre superficies, de modo que anunciarla no
+distingue este trabajo; lo publicable es su sensibilidad cuantificada y el
+comportamiento de los dos términos. La tercera es de indexación: omitía «urbana»,
+que es un descriptor más informativo que escribir el tamaño del universo en
+palabras —aunque el título adoptado lo escribe, porque el número de ciudades es
+lo único que acota la muestra cuando no se nombra ni la fase ni la referencia—.
 
 Se consideraron y se descartan tres variantes, que quedan registradas por si la
 revista pide acortar. La primera, «Isla de calor superficial frente a bosque

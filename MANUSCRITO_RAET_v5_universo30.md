@@ -1,6 +1,6 @@
-# Daytime surface urban heat island and warming of the forest reference in the Peruvian Amazon, 1985–2025
+# Surface urban heat island in thirty Peruvian Amazon cities, 1985–2025
 
-# Isla de calor superficial urbana diurna y calentamiento de la referencia forestal en la Amazonía peruana, 1985–2025
+# Isla de calor superficial urbana en treinta ciudades de la Amazonía peruana, 1985–2025
 
 **Autores:** [Nombre M. Apellido]¹\*, https://orcid.org/0000-0000-0000-0000
 
@@ -25,21 +25,21 @@
 
 La isla de calor superficial urbana (SUHI) está documentada sobre todo en ciudades templadas y megaciudades; las ciudades amazónicas están escasamente representadas. Reconstruimos la SUHI diurna de treinta ciudades de la Amazonía peruana entre 1985 y 2025 con Landsat en una rejilla de 30 m y MODIS a 1 km como contraste de escala. Definimos la SUHI como la diferencia entre las medianas de temperatura superficial urbana y forestal, con ambos dominios derivados de MapBiomas Perú colección 4 para cada año y la referencia restringida a un dominio geométrico fijo. Retuvimos 1036 años-ciudad tras los controles de calidad. La SUHI mediana multianual varió de +3,93 a +8,42 °C. Las medianas de las pendientes de Sen fueron +0,43 y +0,81 °C/década en las eras L5/L7 (1985–2012) y L8/L9 (2013–2025), con pendientes positivas en 26 de 29 y 28 de 30 ciudades, respectivamente. Estas diferencias no demuestran una aceleración. El crecimiento relativo del área urbana presentó R² = 0,004 frente a la tendencia de la SUHI entre ciudades, sin que ello permita excluir otros efectos de la urbanización. Las pendientes urbana y forestal estuvieron correlacionadas entre ciudades dentro de cada era (r = 0,918 y 0,864), asociación compatible con factores físicos y errores de observación compartidos. El modelo con corte en 2013 estimó un cambio de nivel forestal mediano de +0,93 °C, positivo en 24 de 29 ciudades (p nominal = 0,0005, prueba de signos); el diseño no identifica su causa instrumental. La mediana entre ciudades de la brecha anual emparejada entre el percentil 95 y la mediana urbana fue 4,09 °C, y en Iquitos alcanzó 9,45 °C. Los resultados requieren interpretar la SUHI como contraste entre superficies y acompañarla de sus dos términos y de su soporte espacial y temporal.
 
-**Palabras clave:** isla de calor superficial urbana diurna; temperatura de la
-superficie terrestre; calentamiento forestal; referencia forestal; escala de observación;
-discontinuidad instrumental; Amazonía.
+**Palabras clave:** isla de calor superficial urbana; referencia forestal;
+calentamiento forestal; temperatura de la superficie terrestre; escala de
+observación; isla de calor nocturna; Amazonía.
 
 ## Abstract
 
 The surface urban heat island (SUHI) is documented mainly in temperate cities and megacities; Amazonian cities remain underrepresented. Daytime SUHI was reconstructed for thirty Peruvian Amazon cities between 1985 and 2025 using Landsat on a 30 m grid and MODIS at 1 km as a scale contrast. SUHI was defined as the difference between median urban and forest land surface temperatures. Both domains were derived annually from MapBiomas Peru Collection 4, with the forest reference restricted to a fixed geometric domain. Quality screening retained 1,036 city-year observations. Multiannual median SUHI ranged from +3.93 to +8.42 °C. Median Sen slopes were +0.43 and +0.81 °C per decade in the L5/L7 (1985–2012) and L8/L9 (2013–2025) eras, with positive slopes in 26 of 29 and 28 of 30 cities, respectively. These differences do not demonstrate acceleration. Relative urban-area growth yielded R² = 0.004 against SUHI trend across cities, which does not exclude other effects of urbanisation. Urban and forest temperature slopes were correlated across cities within each era (r = 0.918 and 0.864), an association compatible with shared physical factors and observation errors. A model with a 2013 cut estimated a median forest level change of +0.93 °C, positive in 24 of 29 cities (nominal p = 0.0005, sign test); the design does not identify an instrumental cause. Across cities, the median annually paired gap between the urban temperature 95th percentile and median was 4.09 °C, reaching 9.45 °C in Iquitos. SUHI should be interpreted as a contrast between surfaces, accompanied by both terms and their spatial and temporal support.
 
-**Keywords:** daytime surface urban heat island; land surface temperature; forest
-warming; forest reference; observation scale; instrumental discontinuity; Amazon.
+**Keywords:** surface urban heat island; forest reference; forest warming; land
+surface temperature; observation scale; nighttime heat island; Amazon.
 
 ---
 
-**To cite this article:** [Apellido, N.M.] 20xx. Daytime surface urban heat island
-and warming of the forest reference in the Peruvian Amazon, 1985–2025. *Revista de Teledetección*, xx, epaperID.
+**To cite this article:** [Apellido, N.M.] 20xx. Surface urban heat island in
+thirty Peruvian Amazon cities, 1985–2025. *Revista de Teledetección*, xx, epaperID.
 https://doi.org/10.4995/raet.20xx.xxxx
 
 ---

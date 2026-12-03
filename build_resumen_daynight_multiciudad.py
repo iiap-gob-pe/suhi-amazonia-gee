@@ -123,16 +123,29 @@ def main():
         # --- DÍA -----------------------------------------------------------
         (row["dia_landsat30m"], row["n_landsat"],
          row["calidad_dia"]) = _landsat_day(city)
-        row["dia_modis1km"], _ = _serie_mean(
-            os.path.join(d, "modis_suhi_utfvi_series.csv"), "suhi_day")
-        row["dia_viirs1km"], _ = _serie_mean(
-            os.path.join(d, "viirs_suhi_series.csv"), "suhi_day")
+        # Cada serie de 1 km solo se lee si SU PROPIO JSON no la declara no
+        # resoluble. Sin esta comprobacion se publicaban valores de un CSV de una
+        # corrida anterior -con la referencia de Dynamic World- para ciudades cuya
+        # referencia a 1 km hoy esta vacia: La Merced y Satipo aparecian con
+        # -1,79 y -2,62 C de SUHI nocturna de VIIRS, que eran los dos extremos del
+        # rango reportado. Detectado el 2026-12-02.
+        def _mean_si_resoluble(base, campo):
+            fj = os.path.join(d, base + ".json")
+            j = _read_json(fj) or {}
+            if j.get("estado") == "no_resoluble_1km":
+                return None
+            return _serie_mean(os.path.join(d, base + ".csv"), campo)[0]
+
+        row["dia_modis1km"] = _mean_si_resoluble(
+            "modis_suhi_utfvi_series", "suhi_day")
+        row["dia_viirs1km"] = _mean_si_resoluble(
+            "viirs_suhi_series", "suhi_day")
 
         # --- NOCHE ---------------------------------------------------------
-        row["noche_modis1km"], _ = _serie_mean(
-            os.path.join(d, "modis_suhi_utfvi_series.csv"), "suhi_night")
-        row["noche_viirs1km"], _ = _serie_mean(
-            os.path.join(d, "viirs_suhi_series.csv"), "suhi_night")
+        row["noche_modis1km"] = _mean_si_resoluble(
+            "modis_suhi_utfvi_series", "suhi_night")
+        row["noche_viirs1km"] = _mean_si_resoluble(
+            "viirs_suhi_series", "suhi_night")
         eco = _read_json(os.path.join(d, "ECOSTRESS_night_product.json")) or {}
         ast = _read_json(os.path.join(d, "ASTER_night_product.json")) or {}
         row["noche_ecostress70m"] = eco.get("suhi_night_C")

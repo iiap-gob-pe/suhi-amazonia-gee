@@ -220,7 +220,7 @@ ciudades que resuelven ambas series—. Segunda: el desfase horario se mide,
 no se supone; entre V1 y V2 a 1 km varía de +1,6 °C en Iquitos a −0,9 °C en
 Tocache, de modo que no admite corrección por una constante.
 
-En el contraste reportado entre noche temprana y noche profunda, las medianas de los cuatro sensores nocturnos abarcan 0,27 °C (+0,22 a +0,49 °C), pese a sus diferencias de hora y resolución. La proximidad de estas medianas es descriptiva y no demuestra equivalencia entre sensores.
+En el contraste reportado entre noche temprana y noche profunda, las medianas de los cuatro sensores nocturnos abarcan 0,25 °C (+0,30 a +0,55 °C), pese a sus diferencias de hora y resolución. La proximidad de estas medianas es descriptiva y no demuestra equivalencia entre sensores.
 
 ### 2.6. Agregación de máscaras a la rejilla gruesa
 
@@ -403,10 +403,11 @@ El contraste entre fases y clases de resolución está en la Tabla 8, y la Figur
 lo desglosa por ciudad y sensor.
 
 La SUHI amazónica es esencialmente diurna, con un cociente noche/día de 0,05 a
-0,10 según la ciudad; la medida nocturna es robusta entre sensores y la diurna
+0,16 según la ciudad, sobre las diez que conservan el par homogéneo de día y de
+noche; la medida nocturna es robusta entre sensores y la diurna
 depende de la escala. La interpretación física es que de noche el contraste es
 suave y extenso, y cuatro sensores con resoluciones entre 70 m y 1 km y horas
-entre las 21 y las 02 convergen dentro de 0,27 °C; de día se concentra en el
+entre las 21 y las 02 convergen dentro de 0,25 °C; de día se concentra en el
 núcleo impermeable, y una celda de 1 km lo diluye a algo más de la mitad.
 
 Sentinel-3 SLSTR aporta dos combinaciones que ningún otro sensor ofrece
@@ -758,7 +759,7 @@ de Sen de la SUHI (°C/década, serie completa) frente al factor de crecimiento 
 ciudades amazónicas.
 
 **Figura 5.** Patrón multisensor día–noche. SUHI por ciudad y sensor, separando
-las cuatro ventanas horarias y las dos clases de resolución. De noche, las medianas reportadas de cuatro sensores abarcan 0,27 °C, sin constituir una prueba de equivalencia; de día, el valor depende de
+las cuatro ventanas horarias y las dos clases de resolución. De noche, las medianas reportadas de cuatro sensores abarcan 0,25 °C, sin constituir una prueba de equivalencia; de día, el valor depende de
 la resolución y las series de 30 m y 1 km no se corroboran entre sí.
 
 **Figura 6.** Distribución intraurbana de la LST frente a la referencia forestal.
@@ -798,7 +799,7 @@ coinciden los tres ejes de la unidad de análisis.
 | Misma ventana, distinta resolución | No en nivel | declarar ambas por separado; el valor grueso no corrobora el fino (+5,12 a 30 m frente a +2,29 a 1 km) |
 | Distinta ventana, misma resolución | Solo con desfase declarado | medir el desfase, no suponerlo: entre V1 y V2 va de +1,6 °C a −0,9 °C según la ciudad |
 | Distinta ventana y distinta resolución | No | no se comparan |
-| V3 frente a V4 | Contraste descriptivo | las medianas reportadas abarcan 0,27 °C; esto no constituye una prueba de equivalencia |
+| V3 frente a V4 | Contraste descriptivo | las medianas reportadas abarcan 0,25 °C; esto no constituye una prueba de equivalencia |
 
 **Tabla 3.** SUHI diurna multianual 1985–2025 (Landsat 30 m; numerador
 impermeable y referencia forestal de MapBiomas colección 4, ambos resueltos año
@@ -901,11 +902,11 @@ ciudad y no entre ciudades, que es lo que contrasta esta tabla.
 **Tabla 8.** Contraste entre fases y clases de resolución. La comparación diurna
 30 m frente a 1 km es pareada sobre las dieciocho ciudades que resuelven ambas
 escalas (2.1); las cifras nocturnas son las medianas de cada sensor sobre su
-propia muestra —doce ciudades en ECOSTRESS, diez en ASTER y en VIIRS, dieciocho
-en MODIS— y no son pareadas entre sí.
+propia muestra —doce ciudades en ECOSTRESS, diez en ASTER, ocho en VIIRS y
+dieciocho en MODIS— y no son pareadas entre sí.
 
 | | Día | Noche |
 |---|---:|---:|
 | SUHI a 30–90 m | +5,12 °C | +0,30 a +0,49 °C |
-| SUHI a 1 km | +2,29 °C | +0,22 a +0,30 °C |
-| Contraste descriptivo entre sensores | niveles distintos según escala | rango entre medianas: 0,27 °C en 4 sensores |
+| SUHI a 1 km | +2,29 °C | +0,30 a +0,55 °C |
+| Contraste descriptivo entre sensores | niveles distintos según escala | rango entre medianas: 0,25 °C en 4 sensores |

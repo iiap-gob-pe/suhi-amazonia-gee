@@ -163,15 +163,32 @@ dos lo son respecto de la referencia y de la resolución.
 
 ## 4. El título
 
-El título queda sin subtítulo, por decisión del 2026-11-30, y nombra la
-afirmación en lugar de enumerar aportaciones. Se adopta en castellano
-«Dependencia de la isla de calor superficial de la referencia forestal y de la
-escala de observación en treinta ciudades de la Amazonía peruana,
-1985-2025», y en inglés «Dependence of the surface urban heat island on the
-forest reference and on observation scale in thirty-one Peruvian Amazon cities,
-1985-2025». Es una frase nominal y no una oración declarativa, lo que lo
-mantiene dentro del registro habitual de la revista, y conserva los dos ejes, el
-universo y el periodo.
+El título queda sin subtítulo y nombra la afirmación en lugar de enumerar
+aportaciones. **Revisado el 2026-12-02:** se adopta en castellano «Isla de calor
+superficial urbana diurna y calentamiento de la referencia forestal en la
+Amazonía peruana, 1985-2025», y en inglés «Daytime surface urban heat island and
+warming of the forest reference in the Peruvian Amazon, 1985-2025».
+
+Esta sección proponía el 30 de noviembre «Dependencia de la isla de calor
+superficial de la referencia forestal y de la escala de observación en treinta
+ciudades de la Amazonía peruana, 1985-2025», y la revisión externa de ese mismo
+día lo objetó con tres razones que se aceptan. La primera es de arquitectura y no
+de longitud: la cadena de complementos con «de» obliga al lector a reconstruir
+qué depende de qué antes de llegar al lugar y al periodo. La segunda es de
+precisión: la dependencia respecto de la referencia está incorporada en cualquier
+diferencia entre superficies, de modo que anunciarla no distingue este trabajo;
+lo publicable es su sensibilidad cuantificada y el comportamiento de los dos
+términos. La tercera es de indexación: el título anterior omitía «urbana» y
+«diurna», que son descriptores más informativos que escribir el tamaño del
+universo en palabras.
+
+El título adoptado paga un precio que conviene declarar: no nombra el número de
+ciudades ni la escala de observación, que eran dos de los ejes del anterior. Se
+acepta porque el universo describe la muestra diurna principal mientras los demás
+análisis usan subconjuntos que el texto declara uno a uno, y porque el contraste
+entre escalas no aísla su efecto de las diferencias de hora y de muestreo, de
+modo que elevarlo al título le daría un estatuto que los resultados no sostienen.
+Ambos ejes siguen en el resumen y en los métodos.
 
 Se consideraron y se descartan tres variantes, que quedan registradas por si la
 revista pide acortar. La primera, «Isla de calor superficial frente a bosque

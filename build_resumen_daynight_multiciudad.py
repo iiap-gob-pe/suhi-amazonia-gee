@@ -1,4 +1,4 @@
-"""CUADRO MULTISENSOR DÍA/NOCHE para las 15 ciudades (metodología §10.6).
+"""CUADRO MULTISENSOR DÍA/NOCHE del universo de estudio (metodología §10.6).
 
 Consolida, por ciudad, el SUHI de TODOS los sensores térmicos disponibles en sus
 dos fases, con las banderas de soporte que impiden confundir un valor robusto con
@@ -238,7 +238,7 @@ def main():
     def f(v):
         return "  -  " if v is None else f"{v:+5.2f}"
 
-    lines = ["# SUHI día y noche, todos los sensores (15 ciudades)", "",
+    lines = [f"# SUHI día y noche, todos los sensores ({len(rows)} ciudades)", "",
              "| Ciudad | elev (m) | DÍA L30m | DÍA MODIS | DÍA VIIRS | NOCHE MODIS | "
              "NOCHE VIIRS | NOCHE ECO 70m | NOCHE ASTER 90m | banderas |",
              "|---|---|---|---|---|---|---|---|---|---|"]
@@ -265,7 +265,7 @@ def main():
         return round((v[n // 2] if n % 2 else (v[n // 2 - 1] + v[n // 2]) / 2), 2)
 
     lines += ["", f"## Agregado amazónico ({len(homolog)} ciudades homologables)", "",
-              f"Excluidas por referencia no homologable: {', '.join(excl)}.", "",
+              f"Excluidas por referencia no homologable: {', '.join(excl) or chr(45)}.", "",
               "| Fase | Sensor | Mediana |", "|---|---|---|"]
     for etq, k in [("Día", "dia_landsat30m"), ("Día", "dia_modis1km"),
                    ("Día", "dia_viirs1km"), ("Noche", "noche_modis1km"),

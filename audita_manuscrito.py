@@ -155,6 +155,92 @@ for etq, val in CIFRAS:
     elif val not in cuerpo_todo:
         fallos.append("  cifra ausente del texto: %s = %s" % (etq, val))
 
+# Las cifras nocturnas NO salen de cifras_manuscrito.json sino del cuadro
+# multisensor, y por eso se quedaron viejas hasta el 2026-12-02: el auditor no
+# las miraba. Se leen de su propia fuente, con la misma regla -el valor
+# calculado tiene que aparecer en el texto-. Si el CSV no esta, se declara y no
+# se finge que esta comprobado.
+import csv as _csv
+import os as _os
+import statistics as _st
+
+_CSVN = _os.path.join(_os.path.dirname(_os.path.abspath(fj)),
+                      "resumen_daynight_multiciudad.csv")
+if not _os.path.exists(_CSVN):
+    fallos.append("  falta el cuadro multisensor, nada nocturno comprobado: %s"
+                  % _CSVN)
+else:
+    sys.path.insert(0, _os.path.dirname(_os.path.abspath(fp)))
+    import config as _cfg
+    _est = set(_cfg.ciudades_estudio())
+    _rs = [r for r in _csv.DictReader(io.open(_CSVN, encoding="utf-8"))
+           if r["ciudad"] in _est]
+
+    def _v(r, k):
+        try:
+            return float((r.get(k) or "").strip())
+        except Exception:
+            return None
+
+    _col = {}
+    for _k in ("noche_ecostress70m", "noche_aster90m", "noche_modis1km",
+               "noche_viirs1km", "dia_landsat30m"):
+        _col[_k] = {r["ciudad"]: _v(r, _k) for r in _rs if _v(r, _k) is not None}
+
+    NOCTURNAS = []
+    for _k, _etq in (("noche_ecostress70m", "mediana nocturna ECOSTRESS"),
+                     ("noche_aster90m", "mediana nocturna ASTER"),
+                     ("noche_modis1km", "mediana nocturna MODIS"),
+                     ("noche_viirs1km", "mediana nocturna VIIRS")):
+        if _col[_k]:
+            NOCTURNAS.append((_etq, num(_st.median(_col[_k].values()), 2)))
+    # Horquilla entre los cuatro sensores, solo en las ciudades que los resuelven
+    # todos: es la unica comparacion pareada entre sensores nocturnos.
+    _c4 = [c for c in _col["noche_ecostress70m"]
+           if all(c in _col[_k] for _k in ("noche_aster90m", "noche_modis1km",
+                                           "noche_viirs1km"))]
+    if len(_c4) >= 3:
+        _m4 = [_st.median([_col[_k][c] for c in _c4])
+               for _k in ("noche_ecostress70m", "noche_aster90m",
+                          "noche_modis1km", "noche_viirs1km")]
+        NOCTURNAS.append(("horquilla entre los cuatro sensores",
+                          num(max(_m4) - min(_m4), 2)))
+    for _etq, _val in NOCTURNAS:
+        if _val is None:
+            fallos.append("  cifra nocturna no calculable: %s" % _etq)
+        elif _val not in cuerpo_todo:
+            fallos.append("  cifra nocturna ausente del texto: %s = %s"
+                          % (_etq, _val))
+    # Recuentos nocturnos: cobertura de cada sensor y acuerdo de signo entre los
+    # dos finos, que es lo que distingue el agregado del ordenamiento.
+    _pal = {7: u"siete", 8: u"ocho", 10: u"diez", 12: u"doce", 17: u"diecisiete",
+            18: u"dieciocho", 19: u"diecinueve", 21: u"veintiuna",
+            23: u"veintitrés", 28: u"veintiocho", 29: u"veintinueve",
+            30: u"treinta"}
+
+    def _hay(n):
+        # Se exige la forma en PALABRA: los digitos sueltos aparecen en fechas,
+        # DOI y paginas, de modo que buscarlos daba por comprobado cualquier
+        # recuento -«diecinueve» cambiado a «catorce» pasaba el control-.
+        if n not in _pal:
+            fallos.append("  recuento nocturno sin forma en palabra: %d" % n)
+            return True
+        return _pal[n] in cuerpo_todo
+
+    _com = sorted(set(_col["noche_ecostress70m"]) & set(_col["noche_aster90m"]))
+    _acu = [c for c in _com
+            if (_col["noche_ecostress70m"][c] > 0) ==
+               (_col["noche_aster90m"][c] > 0)]
+    for _etq, _n in (("cobertura ECOSTRESS", len(_col["noche_ecostress70m"])),
+                     ("cobertura ASTER", len(_col["noche_aster90m"])),
+                     ("cobertura MODIS", len(_col["noche_modis1km"])),
+                     ("cobertura VIIRS", len(_col["noche_viirs1km"])),
+                     ("ciudades con los cuatro sensores", len(_c4)),
+                     ("acuerdo de signo ECOSTRESS/ASTER", len(_acu))):
+        if not _hay(_n):
+            fallos.append("  recuento nocturno ausente del texto: %s = %d"
+                          % (_etq, _n))
+
 # Recuentos: el numero tiene que aparecer, y aparecer junto a su total.
 e, t = d["eras"], d["tendencia"]
 RECUENTOS = [

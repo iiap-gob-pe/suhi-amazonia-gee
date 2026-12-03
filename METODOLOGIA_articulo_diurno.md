@@ -145,7 +145,17 @@ de aire lo tiene nocturno (Voogt y Oke, 2003), y es relevante para salud porque
 la exposición nocturna —la que impide la recuperación térmica— no se deja medir
 con este indicador a esta resolución.
 
-### 3.2. La noche de resolución fina sale
+### 3.2. La noche de resolución fina sale — REVERTIDO el 2026-12-02
+
+Esta sección queda como registro de una decisión que ya no está en vigor. El
+argumento que sigue era correcto en su premisa —los productos finos nocturnos
+cubrían doce ciudades de treinta— y esa premisa dejó de ser cierta: el
+2026-12-02 se descargaron ASTER y ECOSTRESS para el universo completo, con 250
+noches usables en ECOSTRESS y 176 en ASTER. Con la laguna cerrada, el autor
+decidió conservar el alcance nocturno y darle sección y figura propias, que son
+la 3.8 y la Figura 7 del manuscrito. Lo que sí sobrevive del argumento es la
+asimetría de soporte: siete noches por ciudad no sostienen un análisis de
+tendencia, de modo que la noche se reporta como nivel y nunca como tendencia.
 
 ASTER, ECOSTRESS, VIIRS y Sentinel-3 se retiran del artículo. El argumento es
 acumulativo y conviene exponerlo entero, porque tres de los cuatro habían
@@ -367,16 +377,27 @@ regenerados bajo la misma colección; y la serie de MODIS día y noche se
 reconstruyó para las treinta y cuatro localidades sobre el panel impermeable
 corregido.
 
-Lo que la variante retira no debe borrarse del disco. Los productos de ASTER,
-ECOSTRESS, VIIRS y Sentinel-3 de las doce ciudades originales quedan como
-material de un trabajo posterior sobre la fase nocturna a resolución fina, que
-es un artículo distinto y con una pregunta propia: si la isla de calor nocturna
-amazónica, pequeña en magnitud, tiene una estructura espacial que una celda de
-1 km no resuelve. Esa pregunta es legítima y no cabe en este artículo.
+Los productos nocturnos finos ya no son material de un trabajo posterior
+(3.2): ASTER y ECOSTRESS existen para las treinta ciudades desde el 2026-12-02 y
+entran en el artículo con sección y figura propias. La pregunta que se dejaba
+para después —si la isla de calor nocturna tiene estructura espacial que una
+celda de 1 km no resuelve— se responde ahora en parte: los dos sensores finos
+coinciden en el signo en diecinueve de veintiocho ciudades y discrepan una
+mediana de 0,36 °C, de modo que el agregado es interpretable y el ordenamiento
+entre ciudades no lo es con este soporte. Lo que queda para un trabajo posterior
+es la estructura intraurbana de esa señal nocturna, que exige más noches por
+ciudad que las que ninguno de los dos sensores ofrece hoy.
 
 ---
 
-## 7. Lo que el recorte cambia en el manuscrito actual
+## 7. Lo que el recorte cambia en el manuscrito actual — NO APLICADO
+
+Esta sección describe un recorte que el autor descartó el 2026-12-02 al cerrarse
+la laguna de descarga (3.2). Se conserva porque documenta qué dependía de los
+sensores nocturnos, y por tanto qué habría que rehacer si alguna vez se
+retiraran. Lo que el manuscrito hizo en su lugar fue lo contrario: separar la
+escala diurna (3.7) del nivel nocturno (3.8), que pasa a ser resultado propio
+con su figura.
 
 Sobre `MANUSCRITO_RAET_v5_universo30.md`, aplicar esta variante implica retirar
 la sección de patrón multisensor y su figura, las dos tablas que contienen la

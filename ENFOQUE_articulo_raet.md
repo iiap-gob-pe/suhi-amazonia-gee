@@ -129,27 +129,32 @@ Se adopta la referencia y la escala como los dos ejes de una sola afirmación,
 que es la siguiente: **lo que mide la isla de calor superficial de una ciudad
 amazónica depende más de contra qué y a qué escala se la mide que del
 crecimiento de la propia ciudad.** La elección se funda en que ese enunciado
-ordena los seis resultados sin dejar ninguno fuera y sin convertir ninguno en
+ordena los siete resultados sin dejar ninguno fuera y sin convertir ninguno en
 titular impostado, y en que es una afirmación positiva sobre el fenómeno y no un
 inventario de precauciones.
 
 El orden de los resultados se sigue de ahí. Primero la base descriptiva, que
 conserva el valor regional del enfoque 2.2 sin pedirle que sostenga el artículo:
 la isla de calor diurna existe y es grande en las treinta ciudades, de
-+3,25 a +8,36 °C. Segundo, el cierre de la hipótesis convencional: la expansión
-del área impermeable, de 1,5 a 9,6 veces, explica el 0,1 % de la varianza de la
-tendencia entre ciudades, y el modelo de panel de doscientas setenta y ocho
-observaciones da un coeficiente de 0,105 frente a 0,264 del término forestal con
-un R² de 0,104 que no permite atribución. Tercero, la razón por la que la
++3,93 a +8,42 °C. Segundo, el cierre de la hipótesis convencional: la expansión
+del área impermeable, de 1,5 a 9,6 veces, da un R² de 0,004 frente a la
+tendencia entre ciudades, y el modelo de panel de doscientas sesenta y nueve
+observaciones da un coeficiente de 0,112 frente a 0,277 del término forestal con
+un R² de 0,115 que no permite atribución. Tercero, la razón por la que la
 hipótesis falla, que es el primer eje: el bosque de referencia también se
-calienta, y el reparto del sesenta y nueve por ciento común frente al treinta y
-uno diferencial muestra que el indicador mide contraste y no calentamiento.
+calienta, y sus pendientes van acopladas a las urbanas (r = 0,918 y 0,864), de
+modo que el indicador mide contraste y no calentamiento. El reparto común frente
+a diferencial que antes ocupaba este lugar se retiró como resultado el
+2026-12-02 por no estar identificado por el diseño.
 Cuarto, el análisis de sensibilidad de la definición de la referencia, que es la
 respuesta directa a Stewart y a Liu y He. Quinto, el segundo eje: la escala, con
-las dieciocho ciudades que resuelven el kilómetro, las ocho sin bosque
-resoluble, el cambio de régimen de la magnitud y el resultado negativo de la
-fase nocturna, que a un kilómetro no es consistentemente positiva entre
-ciudades. Sexto y último, en método y no en resultados, los dos artefactos
+las dieciocho ciudades que resuelven el kilómetro, las siete sin bosque
+resoluble y el cambio de régimen de la magnitud, de +5,12 °C a 30 m a +2,29 °C
+a 1 km. Sexto, la fase nocturna, que desde el 2 de diciembre tiene cobertura
+completa y sección propia: un nivel pequeño y positivo —+0,24 °C de mediana con
+ECOSTRESS, el cinco por ciento del diurno— que no guarda proporción con el
+diurno entre ciudades (r = +0,27) y cuyo agregado es interpretable mientras su
+ordenamiento entre ciudades no lo es. Séptimo y último, en método y no en resultados, los dos artefactos
 instrumentales que quedan, presentados como las condiciones que hacen creíbles
 los cinco anteriores y no como aportación independiente.
 
@@ -221,12 +226,13 @@ las tres sustantivas.
 ## 5. Qué queda pendiente de este cambio
 
 El título, la línea de cita y las palabras clave ya están aplicados sobre
-`MANUSCRITO_RAET_v5_universo30.md`. El resumen, el abstract y los *highlights*
-todavía están escritos para el enfoque 2.1 y para seis sensores, y se reescriben
-en la misma pasada que el recorte de alcance que especifica el apartado 7 de
-`METODOLOGIA_articulo_diurno.md`, porque las dos revisiones tocan los mismos
-párrafos y hacerlas por separado duplica el trabajo y arriesga dejar cifras
-descolgadas. En particular, el resumen debe dejar de abrir por la
+`MANUSCRITO_RAET_v5_universo30.md`, igual que la sección nocturna propia (3.8),
+sus cifras en el resumen, el abstract y los *highlights*, y la separación de la
+escala diurna en 3.7. El recorte de alcance que especificaba el apartado 7 de
+`METODOLOGIA_articulo_diurno.md` quedó descartado al cerrarse la laguna de
+descarga, de modo que ya no condiciona esta pasada.
+
+Lo que sigue pendiente en el resumen es su apertura: debe dejar de abrir por la
 subrepresentación tropical —que es contexto y pertenece a la introducción— y
 abrir por la afirmación del apartado 3.
 

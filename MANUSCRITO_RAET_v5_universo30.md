@@ -18,12 +18,13 @@
 - Definimos la referencia forestal anualmente dentro de un dominio geométrico fijo.
 - El modelo con corte en 2013 estima un cambio forestal de +0,93 °C, sin identificar su causa.
 - La brecha anual emparejada entre percentil 95 y mediana urbana alcanza 4,09 °C en la ciudad típica.
+- De noche el contraste cae a +0,24 °C y no guarda proporción con el diurno (r = +0,27).
 
 ---
 
 ## Resumen
 
-La isla de calor superficial urbana (SUHI) está documentada sobre todo en ciudades templadas y megaciudades; las ciudades amazónicas están escasamente representadas. Reconstruimos la SUHI diurna de treinta ciudades de la Amazonía peruana entre 1985 y 2025 con Landsat en una rejilla de 30 m y MODIS a 1 km como contraste de escala. Definimos la SUHI como la diferencia entre las medianas de temperatura superficial urbana y forestal, con ambos dominios derivados de MapBiomas Perú colección 4 para cada año y la referencia restringida a un dominio geométrico fijo. Retuvimos 1036 años-ciudad tras los controles de calidad. La SUHI mediana multianual varió de +3,93 a +8,42 °C. Las medianas de las pendientes de Sen fueron +0,43 y +0,81 °C/década en las eras L5/L7 (1985–2012) y L8/L9 (2013–2025), con pendientes positivas en 26 de 29 y 28 de 30 ciudades, respectivamente. Estas diferencias no demuestran una aceleración. El crecimiento relativo del área urbana presentó R² = 0,004 frente a la tendencia de la SUHI entre ciudades, sin que ello permita excluir otros efectos de la urbanización. Las pendientes urbana y forestal estuvieron correlacionadas entre ciudades dentro de cada era (r = 0,918 y 0,864), asociación compatible con factores físicos y errores de observación compartidos. El modelo con corte en 2013 estimó un cambio de nivel forestal mediano de +0,93 °C, positivo en 24 de 29 ciudades (p nominal = 0,0005, prueba de signos); el diseño no identifica su causa instrumental. La mediana entre ciudades de la brecha anual emparejada entre el percentil 95 y la mediana urbana fue 4,09 °C, y en Iquitos alcanzó 9,45 °C. Los resultados requieren interpretar la SUHI como contraste entre superficies y acompañarla de sus dos términos y de su soporte espacial y temporal.
+La isla de calor superficial urbana (SUHI) está documentada sobre todo en ciudades templadas y megaciudades; las ciudades amazónicas están escasamente representadas. Reconstruimos la SUHI diurna de treinta ciudades de la Amazonía peruana entre 1985 y 2025 con Landsat en una rejilla de 30 m y MODIS a 1 km como contraste de escala. Definimos la SUHI como la diferencia entre las medianas de temperatura superficial urbana y forestal, con ambos dominios derivados de MapBiomas Perú colección 4 para cada año y la referencia restringida a un dominio geométrico fijo. Retuvimos 1036 años-ciudad tras los controles de calidad. La SUHI mediana multianual varió de +3,93 a +8,42 °C. Las medianas de las pendientes de Sen fueron +0,43 y +0,81 °C/década en las eras L5/L7 (1985–2012) y L8/L9 (2013–2025), con pendientes positivas en 26 de 29 y 28 de 30 ciudades, respectivamente. Estas diferencias no demuestran una aceleración. El crecimiento relativo del área urbana presentó R² = 0,004 frente a la tendencia de la SUHI entre ciudades, sin que ello permita excluir otros efectos de la urbanización. Las pendientes urbana y forestal estuvieron correlacionadas entre ciudades dentro de cada era (r = 0,918 y 0,864), asociación compatible con factores físicos y errores de observación compartidos. El modelo con corte en 2013 estimó un cambio de nivel forestal mediano de +0,93 °C, positivo en 24 de 29 ciudades (p nominal = 0,0005, prueba de signos); el diseño no identifica su causa instrumental. La mediana entre ciudades de la brecha anual emparejada entre el percentil 95 y la mediana urbana fue 4,09 °C, y en Iquitos alcanzó 9,45 °C. Con ECOSTRESS a 70 m sobre las mismas treinta ciudades, la SUHI nocturna mediana fue +0,24 °C —el cinco por ciento de la diurna— y su correlación con la diurna entre ciudades fue débil (r = +0,27), de modo que la fase nocturna no es una versión atenuada de la diurna. Los resultados requieren interpretar la SUHI como contraste entre superficies y acompañarla de sus dos términos y de su soporte espacial y temporal.
 
 **Palabras clave:** isla de calor superficial urbana; referencia forestal;
 calentamiento forestal; temperatura de la superficie terrestre; escala de
@@ -31,7 +32,7 @@ observación; isla de calor nocturna; Amazonía.
 
 ## Abstract
 
-The surface urban heat island (SUHI) is documented mainly in temperate cities and megacities; Amazonian cities remain underrepresented. Daytime SUHI was reconstructed for thirty Peruvian Amazon cities between 1985 and 2025 using Landsat on a 30 m grid and MODIS at 1 km as a scale contrast. SUHI was defined as the difference between median urban and forest land surface temperatures. Both domains were derived annually from MapBiomas Peru Collection 4, with the forest reference restricted to a fixed geometric domain. Quality screening retained 1,036 city-year observations. Multiannual median SUHI ranged from +3.93 to +8.42 °C. Median Sen slopes were +0.43 and +0.81 °C per decade in the L5/L7 (1985–2012) and L8/L9 (2013–2025) eras, with positive slopes in 26 of 29 and 28 of 30 cities, respectively. These differences do not demonstrate acceleration. Relative urban-area growth yielded R² = 0.004 against SUHI trend across cities, which does not exclude other effects of urbanisation. Urban and forest temperature slopes were correlated across cities within each era (r = 0.918 and 0.864), an association compatible with shared physical factors and observation errors. A model with a 2013 cut estimated a median forest level change of +0.93 °C, positive in 24 of 29 cities (nominal p = 0.0005, sign test); the design does not identify an instrumental cause. Across cities, the median annually paired gap between the urban temperature 95th percentile and median was 4.09 °C, reaching 9.45 °C in Iquitos. SUHI should be interpreted as a contrast between surfaces, accompanied by both terms and their spatial and temporal support.
+The surface urban heat island (SUHI) is documented mainly in temperate cities and megacities; Amazonian cities remain underrepresented. Daytime SUHI was reconstructed for thirty Peruvian Amazon cities between 1985 and 2025 using Landsat on a 30 m grid and MODIS at 1 km as a scale contrast. SUHI was defined as the difference between median urban and forest land surface temperatures. Both domains were derived annually from MapBiomas Peru Collection 4, with the forest reference restricted to a fixed geometric domain. Quality screening retained 1,036 city-year observations. Multiannual median SUHI ranged from +3.93 to +8.42 °C. Median Sen slopes were +0.43 and +0.81 °C per decade in the L5/L7 (1985–2012) and L8/L9 (2013–2025) eras, with positive slopes in 26 of 29 and 28 of 30 cities, respectively. These differences do not demonstrate acceleration. Relative urban-area growth yielded R² = 0.004 against SUHI trend across cities, which does not exclude other effects of urbanisation. Urban and forest temperature slopes were correlated across cities within each era (r = 0.918 and 0.864), an association compatible with shared physical factors and observation errors. A model with a 2013 cut estimated a median forest level change of +0.93 °C, positive in 24 of 29 cities (nominal p = 0.0005, sign test); the design does not identify an instrumental cause. Across cities, the median annually paired gap between the urban temperature 95th percentile and median was 4.09 °C, reaching 9.45 °C in Iquitos. Using ECOSTRESS at 70 m over the same thirty cities, median nighttime SUHI was +0.24 °C —five per cent of the daytime value— and correlated weakly with the daytime value across cities (r = +0.27), so the nighttime phase is not an attenuated version of the daytime one. SUHI should be interpreted as a contrast between surfaces, accompanied by both terms and their spatial and temporal support.
 
 **Keywords:** surface urban heat island; forest reference; forest warming; land
 surface temperature; observation scale; nighttime heat island; Amazon.
@@ -146,11 +147,13 @@ resto es un supuesto. Adoptamos el umbral de cinco celdas porque endurecerlo a
 diez descartaba ciudades por una celda de diferencia según el alineamiento de la
 rejilla, que es un artefacto del remuestreo y no una propiedad de la ciudad.
 
-Calculamos la serie de la sección 3.7 y de la Tabla 8, que contrasta cuatro sensores
-nocturnos, sobre las ciudades con productos de ASTER, ECOSTRESS y
-VIIRS, que son doce; esos tres productos no están descargados para las dieciocho
-ciudades restantes. Es una laguna de descarga, declarada aquí y no resuelta, y no
-afecta a ninguna cifra diurna.
+Calculamos la serie nocturna de la sección 3.8 y de la Tabla 8 sobre el universo
+completo. ECOSTRESS a 70 m cubre las treinta ciudades con 250 noches usables
+—mediana de siete por ciudad, entre tres y veintidós— y ASTER a 90 m rinde valor
+en veintiocho con 176 noches, mediana de cinco. Los dos sensores de 1 km no
+alcanzan esa cobertura por una razón física y no de descarga: MODIS resuelve
+dieciocho ciudades y VIIRS ocho, las que superan el umbral de celdas de 2.6.
+Ninguna cifra diurna depende de estas muestras.
 
 Tres localidades que el procesamiento cubre quedan fuera del universo por no
 cumplir el criterio de región natural —Chachapoyas, andina, a 2 444 m; Bagua
@@ -222,7 +225,13 @@ ciudades que resuelven ambas series—. Segunda: el desfase horario se mide,
 no se supone; entre V1 y V2 a 1 km varía de +1,6 °C en Iquitos a −0,9 °C en
 Tocache, de modo que no admite corrección por una constante.
 
-En el contraste reportado entre noche temprana y noche profunda, las medianas de los cuatro sensores nocturnos abarcan 0,25 °C (+0,30 a +0,55 °C), pese a sus diferencias de hora y resolución. La proximidad de estas medianas es descriptiva y no demuestra equivalencia entre sensores.
+En el contraste entre noche temprana y noche profunda, las medianas de los cuatro
+sensores nocturnos abarcan 0,19 °C (+0,44 a +0,63 °C) sobre las siete ciudades
+que los resuelven todos, pese a sus diferencias de hora y resolución. Esa
+proximidad es de las medianas y no de las ciudades: en las veintiocho que tienen
+ECOSTRESS y ASTER a la vez, la discrepancia mediana entre ambos es de 0,36 °C y
+llega a 1,10 °C, del mismo orden que la señal que miden. La convergencia agregada
+es descriptiva y no demuestra equivalencia entre sensores.
 
 ### 2.6. Agregación de máscaras a la rejilla gruesa
 
@@ -402,27 +411,66 @@ es que donde la clase más desfavorable ya supera la mitad del dominio, una tend
 
 En la escala de intensidad citada, cuya clase superior comienza en 4 °C, la mayoría de estas ciudades quedaría en el intervalo superior; Lamas, con 3,93 °C, quedaría por debajo de ese umbral. La procedencia y la aplicabilidad de esa escala requieren verificación. Una categorización derivada de esta muestra debe declararse como orden relativo, sin atribuirle validez ecológica o sanitaria absoluta.
 
-### 3.7. Patrón multisensor
+### 3.7. Dependencia de la escala en la fase diurna
 
 El contraste entre fases y clases de resolución está en la Tabla 8, y la Figura 5
 lo desglosa por ciudad y sensor.
 
-La SUHI amazónica es esencialmente diurna, con un cociente noche/día de 0,05 a
-0,16 según la ciudad, sobre las diez que conservan el par homogéneo de día y de
-noche; la medida nocturna es robusta entre sensores y la diurna
-depende de la escala. La interpretación física es que de noche el contraste es
-suave y extenso, y cuatro sensores con resoluciones entre 70 m y 1 km y horas
-entre las 21 y las 02 convergen dentro de 0,25 °C; de día se concentra en el
-núcleo impermeable, y una celda de 1 km lo diluye a algo más de la mitad.
+De día el nivel del indicador depende de la escala a la que se observe. Sobre las
+dieciocho ciudades que resuelven ambas series, la SUHI mediana es +5,12 °C a 30 m
+y +2,29 °C a 1 km: la celda gruesa diluye a algo menos de la mitad un contraste
+que se concentra en el núcleo impermeable. Las dos series no se corroboran
+mutuamente porque no miden la misma magnitud, y por eso ninguna cifra de una
+sustituye a la otra en este trabajo.
 
 Sentinel-3 SLSTR aporta dos combinaciones que ningún otro sensor ofrece
-simultáneamente (Tabla 4): la ventana V3 con cadencia diaria —ASTER proporcionaba
+simultáneamente (Tabla 4): la ventana V3 con cadencia diaria —ASTER proporciona
 unas pocas noches usables por década y además se cierra en 2021 por la deriva de
 Terra— y la ventana V1 a 1 km, que junto a MODIS a ~13 h permite separar el
-efecto de la hora del de la resolución. Su contraste con ASTER en las nueve
-ciudades del universo con ambos valores no es significativo: ASTER queda +0,18 °C por encima de media, con una desviación típica entre ciudades de 0,39 °C y z = +1,37, y es el mayor en siete de las nueve. Esta falta de detección no demuestra equivalencia, por lo que mantenemos ambas como series paralelas sin fusionarlas.
+efecto de la hora del de la resolución. Mantenemos ambas como series paralelas
+sin fusionarlas.
 
-### 3.8. Sensibilidad del indicador a la composición de la referencia
+### 3.8. La isla de calor nocturna
+
+La Figura 7 reúne la SUHI nocturna de los cuatro sensores por ciudad, y la Tabla
+8 sus niveles agregados. Con el universo completo cubierto, la noche deja de ser
+un contraste entre sensores en unas pocas ciudades y pasa a ser una medida
+propia, aunque con un soporte temporal muy inferior al diurno: ECOSTRESS
+promedia siete noches por ciudad y ASTER cinco, frente a las series anuales
+continuas de Landsat.
+
+El nivel nocturno es pequeño y positivo en la ciudad típica. ECOSTRESS da una
+mediana de +0,24 °C sobre las treinta ciudades, positiva en veintiuna, con
+valores de −0,79 a +0,94 °C; ASTER da +0,40 °C sobre veintiocho, positiva en
+veintitrés, de −0,80 a +1,67 °C. Los sensores de 1 km, allí donde resuelven,
+quedan en el mismo orden: +0,30 °C en MODIS sobre dieciocho ciudades, positiva
+en doce, y +0,55 °C en VIIRS sobre ocho, positiva en cinco. En las siete ciudades
+que resuelven los cuatro sensores a la vez, sus medianas caben en 0,19 °C.
+
+Esa coincidencia agregada no se traslada a la ciudad. En las veintiocho que
+tienen ECOSTRESS y ASTER, ambos coinciden en el signo en diecinueve y son
+positivos a la vez en diecisiete; la discrepancia mediana entre los dos es de
+0,36 °C y alcanza 1,10 °C, magnitud comparable al propio nivel que estiman. El
+resultado que sostenemos es por tanto el del agregado, y no el ordenamiento de
+ciudades por su SUHI nocturna, que con este soporte no es estable entre sensores.
+El contraste nocturno entre ASTER y Sentinel-3, en las nueve ciudades con ambos
+valores, tampoco es significativo: ASTER queda +0,18 °C por encima de media, con
+una desviación típica entre ciudades de 0,39 °C y z = +1,37, y es el mayor en
+siete de las nueve. Esta falta de detección no demuestra equivalencia.
+
+La comparación entre fases exige fijar el numerador, porque de día y de noche los
+dominios impermeables difieren (2.5). Con el numerador fijo, el cociente
+noche/día va de 0,05 a 0,16 con mediana de 0,10 en las diez ciudades que
+conservan el par homogéneo. En las mismas treinta ciudades, la mediana diurna a
+30 m es +4,78 °C frente a +0,24 °C de ECOSTRESS, un cinco por ciento, y la
+correlación entre ambas fases a través de las ciudades es débil (r = +0,27): la
+ciudad con más SUHI de día no es la que más tiene de noche. La SUHI amazónica es,
+en esta muestra, un fenómeno diurno con un residuo nocturno positivo pero no
+proporcional, lo que es compatible con que de día domine el calentamiento
+radiativo del núcleo impermeable y de noche el almacenamiento térmico, que
+depende de otras propiedades de la superficie.
+
+### 3.9. Sensibilidad del indicador a la composición de la referencia
 
 Definimos la referencia por un dominio geométrico fijo y un test de cobertura
 anual (2.2), de modo que su geografía no cambia pero su composición sí. Conviene
@@ -512,7 +560,7 @@ La sensibilidad medida aquí es menor que la que reporta la literatura al variar
 la delimitación de la referencia, y la diferencia tiene una lectura. Liu, Z. et
 al. (2024) obtienen entre doce definiciones de lo urbano y lo rural una
 discrepancia media de 1,41 °C y una inversión del signo en cerca de la mitad de
-sus ciudades, mientras que los cuatro denominadores contrastados en 3.8 mueven el
+sus ciudades, mientras que los cuatro denominadores contrastados en 3.9 mueven el
 nivel entre dos y tres décimas de grado y conservan el signo de la tendencia en
 veinticuatro a veintiséis de las ciudades comparables. La comparación no opone
 dos medidas de lo mismo: allí cambia la geografía de la referencia y aquí solo su
@@ -563,7 +611,11 @@ Los contrastes decenales que cruzan 2013 pueden incorporar el cambio de nivel y 
 
 Corregimos la agregación anual del UTFVI a fracciones conjuntas, pero su fórmula y sus umbrales siguen sin fuente primaria localizada y la referencia térmica empleada aquí no es la de la formulación habitual, de modo que sus clases no deben compararse con las de otros trabajos ni leerse como condición ecológica.
 
-Las treinta ciudades tienen cobertura temporal desigual dentro de 1985–2025. Cada análisis declara su muestra y los criterios que la fijan: treinta ciudades en las tendencias diurnas, dieciocho en todo lo que exige resolver también 1 km, doce en el contraste entre sensores nocturnos y treinta ciudades con 269 observaciones en el panel de 3.3. Las muestras no son intercambiables y ninguna cifra de una se traslada a otra.
+Las treinta ciudades tienen cobertura temporal desigual dentro de 1985–2025. Cada análisis declara su muestra y los criterios que la fijan: treinta ciudades en las tendencias diurnas, dieciocho en todo lo que exige resolver también 1 km, treinta en el nivel nocturno de ECOSTRESS pero solo siete en el contraste entre los cuatro sensores nocturnos y diez en el cociente noche/día, y treinta ciudades con 269 observaciones en el panel de 3.3. Las muestras no son intercambiables y ninguna cifra de una se traslada a otra. La
+asimetría es además temporal: el resultado nocturno es una climatología de unas
+pocas noches por ciudad —siete en ECOSTRESS, cinco en ASTER— y no admite el
+análisis de tendencia que sí sostiene la serie anual diurna, de modo que nada
+decimos sobre si la isla de calor nocturna amazónica cambia con el tiempo.
 
 El bosque de referencia se resuelve año a año con el mismo producto que el numerador, pero ese producto termina en 2025 mientras el archivo Landsat llega a 2026, de modo que el último año queda fuera de la serie homogénea.
 
@@ -579,9 +631,11 @@ El crecimiento relativo del área urbana presenta una asociación lineal cercana
 
 Las pendientes urbana y forestal están correlacionadas entre ciudades dentro de cada era (r = 0,918 y 0,864), de modo que el indicador es el residuo de dos señales que evolucionan juntas. Ese acoplamiento no se traduce aquí en un factor de amplificación: su cuantificación exigiría una pendiente forestal estable y una incertidumbre que este diseño no proporciona.
 
-La SUHI mide contraste y puede descender mientras ambas superficies se calientan. La sensibilidad de 3.8 sitúa el efecto de la composición del denominador en dos a tres décimas de grado sobre el nivel y por debajo de cinco centésimas por década sobre la tendencia, de modo que ni el nivel ni el signo que se reportan son un producto de esa elección.
+La SUHI mide contraste y puede descender mientras ambas superficies se calientan. La sensibilidad de 3.9 sitúa el efecto de la composición del denominador en dos a tres décimas de grado sobre el nivel y por debajo de cinco centésimas por década sobre la tendencia, de modo que ni el nivel ni el signo que se reportan son un producto de esa elección.
 
 El modelo con corte en 2013 estima cambios de nivel medianos de +0,93 °C en el término forestal y −0,43 °C en la SUHI. Estos resultados justifican examinar la homogeneidad temporal, pero no identifican una causa instrumental. La anchura del perfil de cortes es exploratoria y no constituye un criterio validado de atribución.
+
+La SUHI nocturna de las treinta ciudades, medida con ECOSTRESS a 70 m, tiene una mediana de +0,24 °C, positiva en veintiuna. Es el cinco por ciento del nivel diurno y su correlación con él entre ciudades es débil (r = +0,27), de modo que la fase nocturna constituye un resultado propio y no una atenuación del diurno. Las medianas de los cuatro sensores nocturnos caben en 0,19 °C, pero por ciudad los dos sensores finos coinciden en el signo solo en diecinueve de veintiocho: sostenemos el agregado y no el ordenamiento entre ciudades. El soporte temporal nocturno —siete noches por ciudad— no admite análisis de tendencia.
 
 La brecha anual emparejada entre el percentil 95 y la mediana urbana alcanza 4,09 °C en la ciudad típica y 9,45 °C en Iquitos. Describe heterogeneidad térmica superficial, sin equivaler a exposición poblacional. La interpretación ecológica del UTFVI requiere verificar su fórmula, fuente y agregación anual antes de concluir saturación.
 
@@ -763,16 +817,25 @@ de Sen de la SUHI (°C/década, serie completa) frente al factor de crecimiento 
 ciudades amazónicas.
 
 **Figura 5.** Patrón multisensor día–noche. SUHI por ciudad y sensor, separando
-las cuatro ventanas horarias y las dos clases de resolución. De noche, las medianas reportadas de cuatro sensores abarcan 0,25 °C, sin constituir una prueba de equivalencia; de día, el valor depende de
-la resolución y las series de 30 m y 1 km no se corroboran entre sí.
+las cuatro ventanas horarias y las dos clases de resolución. De día el valor
+depende de la resolución y las series de 30 m y 1 km no se corroboran entre sí;
+de noche todos los sensores quedan en el mismo orden de magnitud, muy por debajo
+del nivel diurno. El detalle nocturno está en la Figura 7.
 
 **Figura 6.** Distribución intraurbana de la LST frente a la referencia forestal.
 Para cada ciudad, mediana y percentil 95 del dominio impermeable expresados como
 exceso sobre el bosque de referencia, y fracción del dominio en clases UTFVI no
 degradadas. La amplitud se calcula como mediana de las diferencias anuales emparejadas entre percentil 95 y mediana urbana; no se obtiene restando sus niveles multianuales. La fracción UTFVI requiere verificación con datos anuales conjuntos.
 
-**Figura 7.** Sensibilidad del indicador a la composición de la referencia
-(3.8). Para cada ciudad, diferencia respecto de la referencia anual del nivel
+**Figura 7.** Isla de calor nocturna (3.8). Para cada ciudad, SUHI nocturna de
+ECOSTRESS a 70 m, ASTER a 90 m, MODIS y VIIRS a 1 km, ordenadas por el valor de
+ECOSTRESS, con el número de noches usables de cada sensor fino. Las ciudades sin
+barra de 1 km no resuelven la rejilla gruesa (2.6). El panel inferior enfrenta la
+SUHI diurna a 30 m con la nocturna de ECOSTRESS en las mismas treinta ciudades.
+Las barras de distintos sensores no son medidas pareadas de la misma noche.
+
+**Figura 8.** Sensibilidad del indicador a la composición de la referencia
+(3.9). Para cada ciudad, diferencia respecto de la referencia anual del nivel
 mediano de la SUHI y de la pendiente de Sen, con tres denominadores
 alternativos restringidos a píxeles persistentes: bosque en todos los años, en
 al menos el 95 % de ellos, y además exclusivamente de tierra firme. El
@@ -788,8 +851,8 @@ tamaño indica qué fracción de la referencia anual conserva cada subconjunto.
 | Sensor | Ventana | Rejilla | Cadencia efectiva | σ (°C) | Agregación |
 |---|---|---:|---|---:|---:|
 | Landsat 5/7/8/9 | V2 (~10:00–10:30) | 30 m | 7–10 años útiles/década | 1,144 | serie anual |
-| ASTER | V3 (~21:17–22:38) | 90 m | pocas noches/década; cierra en 2021 | — | climatología |
-| ECOSTRESS | V3–V4 (variable) | 70 m | 2–22 noches/ciudad | — | climatología |
+| ASTER | V3 (~21:17–22:38) | 90 m | 3–12 noches/ciudad (mediana 5); cierra en 2021 | — | climatología |
+| ECOSTRESS | V3–V4 (variable) | 70 m | 3–22 noches/ciudad (mediana 7) | — | climatología |
 | MODIS Terra/Aqua | V2 y V4 | 1 km | diaria (hasta 2021 estable) | 0,295 | serie anual |
 | VIIRS | V2 y V4 | 1 km | diaria | — | serie anual |
 | Sentinel-3 SLSTR | V1 (~09 h) y V3 (~21–22 h) | 1 km | diaria (510–1 625 pasadas útiles) | — | quinquenio |
@@ -906,11 +969,12 @@ ciudad y no entre ciudades, que es lo que contrasta esta tabla.
 **Tabla 8.** Contraste entre fases y clases de resolución. La comparación diurna
 30 m frente a 1 km es pareada sobre las dieciocho ciudades que resuelven ambas
 escalas (2.1); las cifras nocturnas son las medianas de cada sensor sobre su
-propia muestra —doce ciudades en ECOSTRESS, diez en ASTER, ocho en VIIRS y
-dieciocho en MODIS— y no son pareadas entre sí.
+propia muestra —treinta ciudades en ECOSTRESS, veintiocho en ASTER, dieciocho en
+MODIS y ocho en VIIRS— y no son pareadas entre sí.
 
 | | Día | Noche |
 |---|---:|---:|
-| SUHI a 30–90 m | +5,12 °C | +0,30 a +0,49 °C |
+| SUHI a 30–90 m | +5,12 °C | +0,24 a +0,40 °C |
 | SUHI a 1 km | +2,29 °C | +0,30 a +0,55 °C |
-| Contraste descriptivo entre sensores | niveles distintos según escala | rango entre medianas: 0,25 °C en 4 sensores |
+| Contraste descriptivo entre sensores | niveles distintos según escala | rango entre medianas: 0,19 °C en las 7 ciudades con los 4 sensores |
+| Acuerdo por ciudad entre los dos sensores finos | — | mismo signo en 19 de 28; discrepancia mediana 0,36 °C |

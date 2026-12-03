@@ -30,10 +30,14 @@ dibuja: quedo retirada del articulo y se conserva solo como historico del
 proyecto.
 
 Insumo:  persistencia_efecto_suhi.csv  (analiza_persistencia_ref_bosque.py --agregar)
-Salida:  fig7_sensibilidad_referencia.png / .pdf  en la raiz de productos
+Salida:  fig8_sensibilidad_referencia.png / .pdf
+
+Es la figura 8 desde el 2026-12-03: la 7 pasa a ser la isla de calor nocturna,
+que se volvio resultado propio al completarse la cobertura de ECOSTRESS y ASTER.
+La invoca `fig_articulo_raet.py`, que pasa la carpeta con --out.
 
 Uso:
-    python fig_sensibilidad_referencia.py
+    python fig_sensibilidad_referencia.py [--out <carpeta>]
 """
 import os
 import sys
@@ -47,7 +51,9 @@ import pandas as pd
 import config
 
 CSV = "persistencia_efecto_suhi.csv"
-SALIDA = "fig7_sensibilidad_referencia"
+SALIDA = "fig8_sensibilidad_referencia"
+DIR_SALIDA = (sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv
+              else config.OUTPUT_DIR)
 
 # etiqueta, color y desplazamiento vertical dentro de la banda de cada ciudad
 VARIANTES = [
@@ -133,9 +139,17 @@ def main():
              u"conserva el subconjunto (del 5 % al 100 %).",
              ha="center", fontsize=7.2, color="#555555")
 
-    out = os.path.join(config.OUTPUT_DIR, SALIDA)
+    os.makedirs(DIR_SALIDA, exist_ok=True)
+    out = os.path.join(DIR_SALIDA, SALIDA)
     fig.savefig(out + ".png")
     fig.savefig(out + ".pdf")
+    # RAET pide TIFF a 300 ppp y por debajo de 10 MB, igual que las otras siete.
+    from PIL import Image
+    with Image.open(out + ".png") as im:
+        im.save(out + ".tif", compression="tiff_lzw", dpi=(300, 300))
+    mb = os.path.getsize(out + ".tif") / 1e6
+    print("  %s: %.2f MB TIFF %s"
+          % (SALIDA, mb, "OK" if mb < 10 else "EXCEDE 10 MB"))
     plt.close(fig)
 
     # resumen numerico de lo que la figura muestra, para cotejarlo con 3.8

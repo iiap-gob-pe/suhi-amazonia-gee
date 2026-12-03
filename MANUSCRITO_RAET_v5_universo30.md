@@ -1,6 +1,6 @@
-# Surface urban heat island in thirty Peruvian Amazon cities, 1985–2025
+# Surface urban heat island in thirty Peruvian Amazon cities measured against a warming forest reference, 1985–2025
 
-# Isla de calor superficial urbana en treinta ciudades de la Amazonía peruana, 1985–2025
+# Isla de calor superficial urbana en treinta ciudades de la Amazonía peruana medida contra un bosque de referencia que también se calienta, 1985–2025
 
 **Autores:** [Nombre M. Apellido]¹\*, https://orcid.org/0000-0000-0000-0000
 
@@ -39,7 +39,8 @@ surface temperature; observation scale; nighttime heat island; Amazon.
 ---
 
 **To cite this article:** [Apellido, N.M.] 20xx. Surface urban heat island in
-thirty Peruvian Amazon cities, 1985–2025. *Revista de Teledetección*, xx, epaperID.
+thirty Peruvian Amazon cities measured against a warming forest reference,
+1985–2025. *Revista de Teledetección*, xx, epaperID.
 https://doi.org/10.4995/raet.20xx.xxxx
 
 ---

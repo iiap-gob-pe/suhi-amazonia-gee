@@ -163,28 +163,28 @@ dos lo son respecto de la referencia y de la resolución.
 
 ## 4. El título
 
-El título queda sin subtítulo. **Decidido el 2026-12-02:** se adopta en castellano
-«Isla de calor superficial urbana en treinta ciudades de la Amazonía peruana,
-1985-2025», y en inglés «Surface urban heat island in thirty Peruvian Amazon
-cities, 1985-2025».
+El título queda sin subtítulo. **Decidido por el autor el 2026-12-02:** se adopta
+en castellano «Isla de calor superficial urbana en treinta ciudades de la Amazonía
+peruana medida contra un bosque de referencia que también se calienta, 1985-2025»,
+y en inglés «Surface urban heat island in thirty Peruvian Amazon cities measured
+against a warming forest reference, 1985-2025».
 
-Es un título descriptivo, y la decisión de que lo sea es deliberada. La revisión
-externa había recomendado «Isla de calor superficial urbana diurna y calentamiento
-de la referencia forestal en la Amazonía peruana», que nombra el hallazgo; se
-descarta por dos razones del autor. La primera es de alcance: el artículo deja de
-ser solo diurno, porque los productos nocturnos finos de ECOSTRESS y ASTER se
-bajaron para las treinta ciudades el 2 de diciembre y la noche pasa a ser un
-resultado con sección propia, de modo que anunciar «diurna» describiría mal lo que
-el artículo contiene. La segunda es de lectura: «calentamiento de la referencia
-forestal» se lee como un hallazgo sobre bosques y no sobre ciudades, e invita a
-leer degradación forestal, que es justamente lo que el texto declara no poder
-afirmar.
+Nombra el fenómeno, la muestra, el lugar, contra qué se mide y el hecho de que
+eso contra lo que se mide no es un termómetro fijo. No nombra la fase, y la
+omisión es deliberada: el artículo deja de ser solo diurno, porque los productos
+nocturnos finos de ECOSTRESS y ASTER se bajaron para las treinta ciudades el 2 de
+diciembre y la noche pasa a ser un resultado con sección propia, de modo que
+anunciar «diurna» describiría mal lo que el artículo contiene.
 
-El precio es real y conviene tenerlo presente al escribir: el título ya no
-promete una afirmación, así que la contribución tiene que sostenerla el resumen
-desde su primera frase, y las palabras clave cargan con lo que el título omite
-—referencia forestal, calentamiento forestal, escala de observación e isla de
-calor nocturna—.
+Tres decisiones de redacción dentro del propio título merecen quedar escritas,
+porque las tres podrían deshacerse por descuido. Se escribe «medida contra» y no
+«usando como referencia», porque el gerundio deja la frase sin sujeto gramatical
+claro. Se escribe «que también se calienta» y no «que sufre un aumento de
+temperatura», que es más largo y atribuye padecimiento al bosque, cuando el texto
+declara expresamente que un calentamiento no demuestra degradación. Y se escribe
+«un bosque de referencia» y no «el bosque circundante», porque la referencia de
+este trabajo no es el bosque de alrededor sino el que queda dentro de un dominio
+con banda altitudinal y exclusión del borde urbano, resuelto año a año.
 
 Esta sección proponía el 30 de noviembre «Dependencia de la isla de calor
 superficial de la referencia forestal y de la escala de observación en treinta

@@ -206,7 +206,11 @@ impermeable. La unidad no es indiferente: al ser un cociente de temperaturas, el
 índice no es invariante al origen de la escala, y la fuente trabaja en kelvin
 —sus mapas de LST van rotulados en esa unidad—, mientras que parte de la
 literatura posterior lo aplica en grados Celsius, de modo que los umbrales no son
-trasladables entre ambas convenciones.
+trasladables entre ambas convenciones. Calculamos además una segunda variante en
+que la media de referencia se restringe al dominio impermeable, siguiendo a
+Sakretz et al. (2026) y a Sobrino e Irakulis (2020), sobre los mismos píxeles y
+los mismos años, de manera que entre ambas solo cambia el denominador; la
+comparamos en 3.6.
 
 ### 2.4. Unidad de análisis: tres ejes y una formulación
 
@@ -414,7 +418,7 @@ el mismo denominador —las seis clases son exhaustivas— y solo después tomam
 mediana entre años, porque la suma de las medianas de cada clase no equivale a
 la mediana de su suma. Así calculada, la fracción no degradada va del 0,1 %
 en San Ramón al 38,8 % en Rioja, y queda por debajo del 10 % en trece de
-las treinta ciudades. El índice, su referencia térmica y sus umbrales proceden de Zhang et al. (2006) y los aplicamos sin alterarlos, de modo que la clasificación sí es la de esa fuente. Lo que no se traslada con ella es su contexto: las clases se fijaron sobre áreas urbanas templadas, mientras que aquí el área de estudio tiene un fondo forestal muy frío que rebaja la media de referencia y desplaza el dominio impermeable hacia las clases desfavorables. Por eso reportamos los porcentajes como descripción de la posición relativa dentro de cada área y no como condición ecológica, no los comparamos con los de otros trabajos, y no demuestran que la referencia sea la más fría posible. Hay dos cuestiones de presentación que conviene mantener. La primera es que debe publicarse la fracción no
+las treinta ciudades. El índice, su referencia térmica y sus umbrales proceden de Zhang et al. (2006) y los aplicamos sin alterarlos, de modo que la clasificación sí es la de esa fuente. Lo que no se traslada con ella es su contexto: las clases se fijaron sobre áreas urbanas templadas, mientras que aquí el área de estudio tiene un fondo forestal muy frío que rebaja la media de referencia. Medimos cuánto pesa esa diferencia con la variante de 2.3, que restringe la media al dominio impermeable. El cambio no corrige la saturación: la invierte. La fracción no degradada pasa de una mediana entre ciudades del 11,8 %, con desviación de 9,95 puntos, a una del 89,8 % con desviación de 3,80, y su rango se encoge de 0,1-38,8 % a 75,0-94,1 %, sin que ninguna ciudad quede ya por debajo del 10 %. Las dos ordenaciones apenas coinciden, con un coeficiente de rangos de 0,32. Es un efecto de construcción: al centrar el índice en la propia mancha, la mitad de sus píxeles queda por debajo de su media y cae en la clase más benigna, de modo que la variante urbana discrimina entre ciudades menos que la del área completa, no más. Ninguna de las dos aporta información nueva. La del área completa ordena las ciudades casi como el nivel de la SUHI y es insensible a la amplitud intraurbana (coeficientes de rangos −0,55 y −0,10), mientras que la urbana hace lo contrario (−0,22 y −0,88): el índice reexpresa en una escala ordinal y adimensional dos cantidades que ya reportamos en grados. Reportamos por eso los porcentajes como descripción, en la variante del área completa que es la de la fuente, sin compararlos con los de otros trabajos ni leerlos como condición ecológica, y sin que demuestren que la referencia sea la más fría posible. Hay dos cuestiones de presentación que conviene mantener. La primera es que debe publicarse la fracción no
 degradada y no la clase dominante, que no discrimina entre ciudades. La segunda
 es que donde la clase más desfavorable ya supera la mitad del dominio, una tendencia plana puede coexistir con cambios dentro de las clases; por sí sola no demuestra saturación ni estabilización térmica.
 
@@ -618,7 +622,7 @@ Siete ciudades carecen de referencia forestal a 1 km y no tienen valor en las se
 
 Los contrastes decenales que cruzan 2013 pueden incorporar el cambio de nivel y requieren identificarse explícitamente.
 
-Corregimos la agregación anual del UTFVI a fracciones conjuntas y verificamos su fórmula y sus umbrales contra la fuente primaria, que los fija en su ecuación (11) y en su Tabla 1. La limitación que queda no es bibliográfica sino de contexto: el área de estudio incluye un fondo forestal mucho más frío que el de las áreas urbanas sobre las que se definieron esas clases, lo que rebaja la media de referencia y empuja el dominio impermeable hacia las clases desfavorables. Las fracciones describen la posición relativa dentro de cada área y no deben leerse como condición ecológica ni compararse con las de otros trabajos.
+Corregimos la agregación anual del UTFVI a fracciones conjuntas y verificamos su fórmula y sus umbrales contra la fuente primaria, que los fija en su ecuación (11) y en su Tabla 1. La limitación que queda tampoco es de procedencia: medida en 3.6 contra la variante de referencia urbana, resulta que el índice satura en un extremo de la escala con la media del área completa y en el otro con la media urbana, y que cada variante reexpresa en forma ordinal una cantidad que el artículo ya reporta en grados —el nivel de la SUHI y la amplitud intraurbana, respectivamente—. Las fracciones describen la posición relativa dentro de cada área, no deben leerse como condición ecológica ni compararse con las de otros trabajos, y no añaden capacidad de ordenar estas ciudades. Conviene además recordar que las distribuciones del UTFVI de escenas sueltas dependen del tiempo atmosférico de los días de adquisición (Sakretz et al., 2026); nuestras fracciones salen de compuestos anuales agregados después por la mediana entre años, que es la precaución que ese trabajo reclama.
 
 Las treinta ciudades tienen cobertura temporal desigual dentro de 1985–2025. Cada análisis declara su muestra y los criterios que la fijan: treinta ciudades en las tendencias diurnas, dieciocho en todo lo que exige resolver también 1 km, treinta en el nivel nocturno de ECOSTRESS pero solo siete en el contraste entre los cuatro sensores nocturnos y diez en el cociente noche/día, y treinta ciudades con 269 observaciones en el panel de 3.3. Las muestras no son intercambiables y ninguna cifra de una se traslada a otra. La
 asimetría es además temporal: el resultado nocturno es una climatología de unas
@@ -684,7 +688,7 @@ Los datos primarios son públicos: Landsat y MODIS (USGS/NASA), VIIRS (NOAA/NASA
 ECOSTRESS y ASTER (NASA LP DAAC), Sentinel-3 SLSTR (ESA Copernicus), Dynamic
 World (Google/WRI) y MapBiomas Perú. Los scripts de procesamiento y análisis, los
 productos derivados y los inventarios de escenas están disponibles en
-[repositorio a indicar]. El generador `build_cifras_manuscrito.py` reúne estadísticas de los productos en `cifras_manuscrito.json`, del que `audita_manuscrito.py` verifica que el texto no se haya descolgado; las cifras nocturnas se verifican contra `resumen_daynight_multiciudad.csv`, que es su fuente propia. Las ocho figuras y la Tabla 7 las produce `fig_articulo_raet.py` en una sola orden, siempre sobre esos mismos productos. La reproducción completa requiere además los insumos anuales y los guiones de cada análisis. La brecha entre percentil 95 y mediana se agrega sobre diferencias anuales emparejadas y la fracción UTFVI sobre fracciones conjuntas anuales, ambas desde los productos anuales y no desde resúmenes por clase; los contrastes de referencia requieren los datos y verificaciones señalados en 3.9. La concordancia de cifras aisladas con el JSON no verifica por sí sola el contexto ni la interpretación de cada afirmación. Las dos vías de cálculo de la agregación a 1 km —local y del lado del
+[repositorio a indicar]. El generador `build_cifras_manuscrito.py` reúne estadísticas de los productos en `cifras_manuscrito.json`, del que `audita_manuscrito.py` verifica que el texto no se haya descolgado; las cifras nocturnas se verifican contra `resumen_daynight_multiciudad.csv`, que es su fuente propia. Las ocho figuras y la Tabla 7 las produce `fig_articulo_raet.py` en una sola orden, siempre sobre esos mismos productos. Las dos variantes de referencia del UTFVI que se comparan en 3.6 las mide `build_utfvi_urbano.py` sobre los rásteres anuales de LST y de dominio impermeable, y deja en `utfvi_urbano_multiciudad.csv` una columna de control con la fracción de píxeles en que su recálculo de la variante del área completa coincide con el ráster publicado. La reproducción completa requiere además los insumos anuales y los guiones de cada análisis. La brecha entre percentil 95 y mediana se agrega sobre diferencias anuales emparejadas y la fracción UTFVI sobre fracciones conjuntas anuales, ambas desde los productos anuales y no desde resúmenes por clase; los contrastes de referencia requieren los datos y verificaciones señalados en 3.9. La concordancia de cifras aisladas con el JSON no verifica por sí sola el contexto ni la interpretación de cada afirmación. Las dos vías de cálculo de la agregación a 1 km —local y del lado del
 servidor en Earth Engine— están implementadas y documentadas.
 
 ---
@@ -779,6 +783,12 @@ quantifying surface urban heat islands of European cities with MODIS land
 surface temperatures. *Remote Sensing of Environment*, 115(12), 3175-3186.
 https://doi.org/10.1016/j.rse.2011.07.003
 
+Sakretz, D., Koza, M., Kübert-Flock, C., Hoeckner, H., Conrad, C. 2026.
+Weather patterns modulate urban thermal field variance index variability:
+evidence from long-term Landsat time series for temperate municipalities in
+Germany. *PFG – Journal of Photogrammetry, Remote Sensing and Geoinformation
+Science*, 94, 515-538. https://doi.org/10.1007/s41064-026-00390-1
+
 Sen, P.K. 1968. Estimates of the regression coefficient based on Kendall's tau.
 *Journal of the American Statistical Association*, 63(324), 1379-1389.
 https://doi.org/10.1080/01621459.1968.10480934
@@ -786,6 +796,11 @@ https://doi.org/10.1080/01621459.1968.10480934
 Voogt, J.A., Oke, T.R. 2003. Thermal remote sensing of urban climates. *Remote
 Sensing of Environment*, 86(3), 370-384.
 https://doi.org/10.1016/S0034-4257(03)00079-8
+
+Sobrino, J.A., Irakulis, I. 2020. A methodology for comparing the surface
+urban heat island in selected urban agglomerations around the world from
+Sentinel-3 SLSTR data. *Remote Sensing*, 12(12), 2052.
+https://doi.org/10.3390/rs12122052
 
 Weng, Q. 2009. Thermal infrared remote sensing for urban climate and
 environmental studies: methods, applications, and trends. *ISPRS Journal of

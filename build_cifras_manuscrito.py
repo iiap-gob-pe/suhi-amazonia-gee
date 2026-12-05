@@ -132,6 +132,23 @@ def pearson(x, y):
     return float(np.corrcoef([a for a, _ in p], [b for _, b in p])[0, 1])
 
 
+def spearman(x, y):
+    """Rho de rangos: las fracciones UTFVI son ordinales por definicion."""
+    p = [(a, b) for a, b in zip(x, y) if a is not None and b is not None]
+    if len(p) < 4:
+        return None
+    def _r(v):
+        o = sorted(range(len(v)), key=lambda i: v[i])
+        r = [0] * len(v)
+        for k, i in enumerate(o):
+            r[i] = k
+        return r
+    ra, rb = _r([a for a, _ in p]), _r([b for _, b in p])
+    m = len(p)
+    dd = sum((ra[i] - rb[i]) ** 2 for i in range(m))
+    return 1.0 - 6.0 * dd / (m * (m * m - 1))
+
+
 # --------------------------------------------------------------------------
 # bloques del manuscrito
 
@@ -208,6 +225,66 @@ def _sin_degradar(ciudad, anios):
     por_anio = _utfvi_anual().get(ciudad) or {}
     v = [por_anio[a] for a in anios if a in por_anio]
     return med(v) if v else None
+
+
+def utfvi_variantes(ciudades, filas):
+    """3.6: las dos referencias posibles del UTFVI, medidas sobre los mismos pixeles.
+
+    La del AOI es la de Zhang et al. (2006), que es lo que hay en los rasteres
+    publicados. La urbana restringe la media al dominio impermeable, siguiendo a
+    Sakretz et al. (2026) y a Sobrino e Irakulis (2020), que la adoptan
+    justamente para que el entorno rural no empuje toda la mancha a las clases
+    desfavorables. Las produce `build_utfvi_urbano.py`.
+
+    `coincide_raster` es el control de que el camino local reproduce el producto
+    de GEE; si deja de salir ~1 nada de este bloque es creible.
+    """
+    fp = os.path.join(config.OUTPUT_DIR, "utfvi_urbano_multiciudad.csv")
+    if not os.path.exists(fp):
+        return None
+    est = set(ciudades)
+    por, ctrl = {}, []
+    with open(fp, encoding="utf-8") as fh:
+        for r in csv.DictReader(fh):
+            if r["ciudad"] not in est:
+                continue
+            if r.get("coincide_raster"):
+                ctrl.append(float(r["coincide_raster"]))
+            fila = {}
+            for pre in ("aoi", "urb"):
+                v = [_num(r.get("%s_c%d" % (pre, c))) for c in (1, 2, 3)]
+                fila[pre] = 100.0 * sum(v) if None not in v else None
+            por.setdefault(r["ciudad"], []).append(fila)
+    if not por:
+        return None
+
+    cs = sorted(por)
+    aoi = [med([f["aoi"] for f in por[c]]) for c in cs]
+    urb = [med([f["urb"] for f in por[c]]) for c in cs]
+    brecha = {f["ciudad"]: f.get("brecha_C") for f in filas}
+    suhi = {f["ciudad"]: f.get("suhi_med_C") for f in filas}
+    bre = [brecha.get(c) for c in cs]
+    niv = [suhi.get(c) for c in cs]
+
+    def resumen(v):
+        w = [x for x in v if x is not None]
+        return {"mediana_pct": med(w), "min_pct": min(w), "max_pct": max(w),
+                "desv_pct": float(np.std(w)), "n_bajo_10pct": sum(1 for x in w if x < 10)}
+
+    return {
+        "n_ciudades": len(cs), "ciudades": cs,
+        "control_raster": {"n": len(ctrl), "min": min(ctrl) if ctrl else None,
+                           "mediana": med(ctrl)},
+        "ref_aoi": resumen(aoi),
+        "ref_urbana": resumen(urb),
+        "rho_entre_variantes": spearman(aoi, urb),
+        "rho_aoi_brecha": spearman(aoi, bre),
+        "rho_urbana_brecha": spearman(urb, bre),
+        # Cada variante reexpresa una cantidad que ya se reporta en grados: la
+        # del AOI sigue al NIVEL de la SUHI y la urbana a la AMPLITUD interna.
+        "rho_aoi_suhi": spearman(aoi, niv),
+        "rho_urbana_suhi": spearman(urb, niv),
+    }
 
 
 def por_era(ciudades):
@@ -641,6 +718,7 @@ def main():
         "escalon_regresion": escalon_regresion(amazonicas),
         "escalon_placebo": escalon_placebo(amazonicas),
         "cobertura": cobertura(amazonicas),
+        "utfvi_variantes": utfvi_variantes(amazonicas, filas),
         "bloque_minimo": None,  # se rellena abajo: necesita tau medido
         "exposicion": exposicion(filas),
     }

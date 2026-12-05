@@ -125,6 +125,26 @@ CIFRAS = [
                                    "salto_C"), 2)),
     ("sigma landsat", num(ruta("bloque_minimo", "landsat", "sigma_C"), 3)),
     ("sigma modis", num(ruta("bloque_minimo", "modis", "sigma_C"), 3)),
+    # Las dos referencias del UTFVI (3.6). Se vigilan porque el texto afirma que
+    # cada variante satura en un extremo distinto y que ninguna aporta orden
+    # nuevo: si esas cifras cambian, la afirmacion deja de sostenerse.
+    ("UTFVI ref AOI, mediana", num(ruta("utfvi_variantes", "ref_aoi",
+                                        "mediana_pct"), 1)),
+    ("UTFVI ref urbana, mediana", num(ruta("utfvi_variantes", "ref_urbana",
+                                           "mediana_pct"), 1)),
+    ("UTFVI ref AOI, desviacion", num(ruta("utfvi_variantes", "ref_aoi",
+                                           "desv_pct"), 2)),
+    ("UTFVI ref urbana, desviacion", num(ruta("utfvi_variantes", "ref_urbana",
+                                              "desv_pct"), 2)),
+    ("UTFVI rho entre variantes", num(ruta("utfvi_variantes",
+                                           "rho_entre_variantes"), 2)),
+    ("UTFVI rho AOI-nivel", num(ruta("utfvi_variantes", "rho_aoi_suhi"), 2, True)),
+    ("UTFVI rho AOI-amplitud", num(ruta("utfvi_variantes", "rho_aoi_brecha"),
+                                   2, True)),
+    ("UTFVI rho urbana-nivel", num(ruta("utfvi_variantes", "rho_urbana_suhi"),
+                                   2, True)),
+    ("UTFVI rho urbana-amplitud", num(ruta("utfvi_variantes",
+                                           "rho_urbana_brecha"), 2, True)),
 ]
 
 # Cuatro cantidades se RETIRARON como resultados el 2026-12-02 por no estar

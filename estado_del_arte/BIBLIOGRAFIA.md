@@ -6,7 +6,7 @@ dice lo que hay en la carpeta, no lo que bajo una corrida concreta: los
 marcados **sin PDF abierto** no estan en el corpus y se listan con su DOI para
 gestion via biblioteca institucional (el detalle, en `PENDIENTES_descarga.md`).
 
-**Total de entradas: 82 | con PDF local: 71 | solo DOI: 11**
+**Total de entradas: 82 | con PDF local: 72 | solo DOI: 10**
 
 ## 1. Conceptos: isla de calor urbana (UHI) y su variante superficial (SUHI)
 
@@ -76,7 +76,7 @@ gestion via biblioteca institucional (el detalle, en `PENDIENTES_descarga.md`).
 
 | # | Referencia | DOI / fuente | PDF |
 |---|---|---|---|
-| 1 | Assessment of urban heat islands and thermal discomfort in the Amazonia biome in Brazil: A case study of Manaus city | https://doi.org/10.1016/j.buildenv.2022.109772 | **sin PDF abierto** |
+| 1 | Assessment of urban heat islands and thermal discomfort in the Amazonia biome in Brazil: A case study of Manaus city | https://doi.org/10.1016/j.buildenv.2022.109772 | `04_tropico_amazonia_ciudades/2022_uhi_disconfort_termico_manaus.pdf` |
 | 2 | Assessment of Urban Heat Islands in an Eastern Amazonian city | - | `04_tropico_amazonia_ciudades/2024_uhi_ciudad_amazonia_oriental_isprs.pdf` |
 | 3 | Isla de Calor Urbana Superficial en las Areas Metropolitanas de Huancayo y Arequipa/Peru | - | **sin PDF abierto** |
 | 4 | Estimacion de Isla de Calor Urbana Superficial en el Area Metropolitana de Iquitos/Peru | https://doi.org/10.11137/2019_1_135_145 | `04_tropico_amazonia_ciudades/angeles2019_suhi_iquitos.pdf` |

@@ -1,43 +1,63 @@
-# Dos referencias que el manuscrito necesita y todavía no tiene
+# Las referencias que el manuscrito necesitaba
 
-Anotado el 1 de diciembre de 2026, tras la revisión externa que las señaló. No
-son dos huecos del mismo tipo: una es una cita que puede no existir como está
-escrita y la otra es el interlocutor del artículo, identificado pero no leído.
-Ninguna de las dos se resuelve editando el texto, y las dos están declaradas
-como pendientes dentro del manuscrito.
+Anotado el 1 de diciembre de 2026 tras la revisión externa que las señaló, y
+actualizado el 5 de diciembre de 2026. De las dos, la de Zhang queda **resuelta**
+y la de Liu sigue abierta. Lo que queda sin fuente es la escala de intensidad,
+que es un problema distinto y está al final.
 
-## Zhang et al. (2006): el índice que usamos no es exactamente el que citamos
+## Zhang et al. (2006): resuelta, y la cautela que llevaba el texto era falsa
 
-El manuscrito atribuye a «Zhang, Y., Balzter, H., Liu, B., Chen, Y. 2006.
-Analyzing surface urban heat island patterns and their relationship with land
-cover» tanto la fórmula del UTFVI como sus seis clases y sus umbrales. Esa
-entrada lleva desde su redacción una nota entre corchetes pidiendo completar la
-edición exacta, de modo que nunca estuvo verificada.
+La fuente primaria está localizada, descargada y leída. Es Zhang, Y.; Yu, T.;
+Gu, X.; Zhang, Y.; Chen, L.; Yu, S.; Zhang, W. y Li, X. (2006), «CBERS-02 IRMSS
+热红外数据地表温度反演及其在城市热岛效应定量化分析中的应用» / *Land Surface
+Temperature Retrieval from CBERS-02 IRMSS Thermal Infrared Data and Its
+Applications in Quantitative Analysis of Urban Heat Island Effect*, 遥感学报 /
+*Journal of Remote Sensing* 10(5): 789-797,
+https://doi.org/10.11834/jrs.200605117 El PDF está en
+`01_conceptos_uhi_suhi/zhang2006_utfvi_cbers02.pdf`; el cuerpo va en chino y en
+una codificación antigua que no extrae texto, pero las ecuaciones, las tablas y
+los rótulos de las figuras sí se leen.
 
-Al buscarla, la literatura secundaria atribuye el índice a «Zhang et al. (2006)»
-de forma unánime pero ninguna fuente consultada reproduce el original, su lista
-de autores ni su tabla de umbrales. Y los umbrales publicados no coinciden entre
-trabajos: unos cortan en 0,005, 0,010, 0,015 y 0,020, otros en 0 y 0,015, y las
-etiquetas de las clases varían —de «excelente» a «peor» en unos casos, de
-«ninguno» a «más fuerte» en otros—, con algunos trabajos citando a Liu y Zhang
-(2011) en lugar de a Zhang (2006) para la misma clasificación.
+La entrada que traía el manuscrito —«Zhang, Y., Balzter, H., Liu, B., Chen, Y.
+2006. Analyzing surface urban heat island patterns and their relationship with
+land cover»— no era este trabajo ni se le parecía: ni los autores, ni el título,
+ni la revista. Quedó sustituida entera.
 
-Lo decisivo es otra cosa. La formulación habitual del índice es
-(Ts − Tmedia)/Tmedia, donde la referencia es **la media del área de estudio**,
-mientras que en este trabajo el denominador térmico es **la mediana del bosque de
-referencia**. No estamos aplicando el índice de esa fuente sino una adaptación
-suya, y los umbrales con que clasificamos no tienen origen rastreable. Hay dos
-salidas y hay que elegir una antes de enviar: localizar la fuente primaria y
-comprobar su fórmula, su referencia y si sus temperaturas van en kelvin, o
-declarar el índice como adaptación propia, citar los umbrales desde una fuente
-que exista y renunciar a comparar las clases con las de otros estudios. El
-manuscrito ya reporta los porcentajes como descripción y no como condición
-ecológica, que es lo que se puede sostener mientras esto siga abierto.
+Lo verificado contra el original es lo siguiente. Su ecuación (11) es
+HI(T) = (T − T_MEAN)/T_MEAN, donde T es la LST del píxel y T_MEAN la LST media
+del área. Su Tabla 1, «Threshold of ecological evaluation index», fija seis
+clases en ≤ 0; 0,000-0,005; 0,005-0,010; 0,010-0,015; 0,015-0,020 y ≥ 0,020, que
+son exactamente las de `config.UTFVI_CLASSES`. Y sus mapas de LST van rotulados
+«单位:K» y recorren de 280 a 350 K, de modo que el índice está calculado en
+kelvin —cosa que importa, porque un cociente de temperaturas no es invariante al
+origen de la escala y parte de la literatura posterior lo aplica en grados
+Celsius—.
 
-El mismo problema afecta a la escala de intensidad cuya clase superior cierra en
-4 °C, que tampoco tiene fuente localizada y de la que depende la observación de
-que las treinta y una ciudades caen en el mismo intervalo —Lamas, con 3,93 °C,
-quedaría justo por debajo—.
+Lo decisivo es que la cautela que el manuscrito repetía en cinco sitios decía
+algo falso **sobre nuestro propio código**: que aquí el denominador térmico era
+la mediana del bosque y no la media del área, y que por eso la clasificación no
+era la de esa fuente. `suhi_gee/suhi.py::utfvi` calcula
+(LST_K − media del AOI)/media del AOI y clasifica con los umbrales de la Tabla 1.
+Es decir que aplicamos el índice de Zhang tal cual, en su unidad y con su
+referencia. La mediana del bosque es el denominador de la **SUHI**, no del
+UTFVI, y la cautela nació de generalizar lo uno a lo otro.
+
+Lo que sí queda como limitación, y así está escrito ahora en 2.3, en 3.6 y en
+4.4, es de contexto y no de procedencia: esas seis clases se fijaron sobre áreas
+urbanas templadas, mientras que aquí el área de estudio tiene un fondo forestal
+mucho más frío que rebaja la media de referencia y empuja la superficie
+impermeable hacia las clases desfavorables. Por eso las fracciones describen la
+posición relativa dentro de cada área y no se comparan con las de otros trabajos
+ni se leen como condición ecológica.
+
+## La escala de intensidad cuya clase superior cierra en 4 °C: sigue sin fuente
+
+Es independiente del UTFVI y sigue abierta. De ella depende la observación de que
+las treinta ciudades caen en el mismo intervalo —Lamas, con 3,93 °C, quedaría
+justo por debajo—. El manuscrito ya la cita como «escala de intensidad citada»
+con la advertencia de que su procedencia y su aplicabilidad requieren
+verificación; mientras no aparezca la fuente, cualquier categorización debe
+declararse como orden relativo derivado de esta muestra.
 
 ## Liu et al. (2023): identificado, no leído, y mide nuestra misma pregunta
 

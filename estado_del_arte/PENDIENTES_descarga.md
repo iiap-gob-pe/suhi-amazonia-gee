@@ -1,7 +1,11 @@
 # Pendientes de descarga manual del corpus
 
-Revisado el 2026-11-30 tras la ronda de descargas manuales del usuario.
-Con PDF: **70 de 81**. Faltan **11**, todos tras muro de pago.
+Revisado el 2026-12-05 tras la ronda de descargas manuales del usuario.
+Con PDF: **72 de 82**, segun `BIBLIOGRAFIA.md` ya con Zhang dentro. Faltan **10**, todos tras muro de pago. Llegó además la
+fuente primaria del UTFVI, que no estaba en esta lista porque hasta entonces no
+se sabía cuál era: Zhang et al. (2006), ahora en
+`01_conceptos_uhi_suhi/zhang2006_utfvi_cbers02.pdf` y verificada contra el texto
+del manuscrito —ver `REFERENCIAS_pendientes.md`—.
 
 De la lista anterior de cuarenta llegaron veintinueve, entre ellas Stewart (2011),
 que era la primera de las dos criticas. Ninguno quedó mal nombrado: el corpus
@@ -14,7 +18,6 @@ Para que el corpus lo reconozca basta guardar el PDF con el nombre exacto
 | # | prioridad | guardar como | DOI / enlace | título |
 |---|---|---|---|---|
 | 1 | **CRITICA** | `02_referencia_rural_vs_natural/liu_he2023_referencia_no_urbana_siete_metodos.pdf` | https://doi.org/10.1016/j.rse.2023.113735 | Influence of non-urban reference delineation on trend estimate of surface urban heat island intensity: A comparison of seven methods |
-| 2 | alta | `04_tropico_amazonia_ciudades/2022_uhi_disconfort_termico_manaus.pdf` | https://doi.org/10.1016/j.buildenv.2022.109772 | Assessment of urban heat islands and thermal discomfort in the Amazonia biome in Brazil: A case study of Manaus city |
 | 3 | alta | `04_tropico_amazonia_ciudades/angeles2019_suhi_huancayo_arequipa.pdf` | sin DOI | Isla de Calor Urbana Superficial en las Areas Metropolitanas de Huancayo y Arequipa/Peru |
 | 4 | alta | `04_tropico_amazonia_ciudades/belem_variabilidad_espaciotemporal_uhi.pdf` | sin DOI | Spatiotemporal variability of urban heat island: Influence of urbanization on seasonal pattern of land surface temperature in the Metropolitan Region of Belem, Brazil |
 | 5 | alta | `04_tropico_amazonia_ciudades/monteiro2020_uhi_brasil_modis.pdf` | sin DOI | Assessment of Urban Heat Islands in Brazil based on MODIS remote sensing data |
@@ -36,9 +39,9 @@ Gao, Sihang; Zhan, Qingming; Yang, Chen. *Remote Sensing of Environment* 296,
 artículo 113735, octubre de 2023. Las iniciales con que se cita en el manuscrito
 son correctas; lo que sigue faltando es el texto.
 
-Las cuatro de prioridad alta son antecedentes regionales -Huancayo y Arequipa,
-Manaos, Belém y el conjunto de Brasil- y su papel es comparar magnitudes con otras
-ciudades amazónicas y andinas; su ausencia se nota en la introducción y en la
+Las tres de prioridad alta que quedan son antecedentes regionales -Huancayo y
+Arequipa, Belém y el conjunto de Brasil; Manaos ya está descargada- y su papel es
+comparar magnitudes con otras ciudades amazónicas y andinas; su ausencia se nota en la introducción y en la
 discusión, no en los resultados.
 
 Las dos medias tocan decisiones ya tomadas: los límites administrativos como

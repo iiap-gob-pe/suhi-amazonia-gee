@@ -197,7 +197,16 @@ Analizamos por separado los dos términos de la ecuación (1). Un mismo aumento 
 Además del nivel mediano reportamos el percentil 95 de la LST del dominio
 impermeable frente a la misma referencia forestal, que caracteriza la cola
 cálida de la distribución intraurbana, y la clasificación ecológica UTFVI de
-Zhang et al. (2006) restringida a ese dominio.
+Zhang et al. (2006). Aplicamos su expresión original, (T − T_media)/T_media
+evaluada en kelvin, donde T_media es la media de la LST del área de estudio, y
+sus seis clases tal como las fija su Tabla 1 (≤ 0; 0–0,005; 0,005–0,010;
+0,010–0,015; 0,015–0,020; ≥ 0,020). El índice se calcula sobre el área completa,
+que es la referencia que define esa fuente, y lo tabulamos restringido al dominio
+impermeable. La unidad no es indiferente: al ser un cociente de temperaturas, el
+índice no es invariante al origen de la escala, y la fuente trabaja en kelvin
+—sus mapas de LST van rotulados en esa unidad—, mientras que parte de la
+literatura posterior lo aplica en grados Celsius, de modo que los umbrales no son
+trasladables entre ambas convenciones.
 
 ### 2.4. Unidad de análisis: tres ejes y una formulación
 
@@ -405,7 +414,7 @@ el mismo denominador —las seis clases son exhaustivas— y solo después tomam
 mediana entre años, porque la suma de las medianas de cada clase no equivale a
 la mediana de su suma. Así calculada, la fracción no degradada va del 0,1 %
 en San Ramón al 38,8 % en Rioja, y queda por debajo del 10 % en trece de
-las treinta ciudades. La interpretación depende de la definición exacta del índice, de su referencia térmica y de sus umbrales, cuya atribución a Zhang et al. (2006) permanece bibliográficamente incompleta: los umbrales publicados difieren entre trabajos y la formulación habitual del índice toma como referencia la media de la escena, mientras que aquí el denominador térmico es la mediana del bosque, de modo que la clasificación no es estrictamente la de esa fuente. Mientras esa procedencia no se resuelva, reportamos los porcentajes como descripción de la distribución térmica y no como condición ecológica, y no demuestran que la referencia sea la más fría posible. Hay dos cuestiones de presentación que conviene mantener. La primera es que debe publicarse la fracción no
+las treinta ciudades. El índice, su referencia térmica y sus umbrales proceden de Zhang et al. (2006) y los aplicamos sin alterarlos, de modo que la clasificación sí es la de esa fuente. Lo que no se traslada con ella es su contexto: las clases se fijaron sobre áreas urbanas templadas, mientras que aquí el área de estudio tiene un fondo forestal muy frío que rebaja la media de referencia y desplaza el dominio impermeable hacia las clases desfavorables. Por eso reportamos los porcentajes como descripción de la posición relativa dentro de cada área y no como condición ecológica, no los comparamos con los de otros trabajos, y no demuestran que la referencia sea la más fría posible. Hay dos cuestiones de presentación que conviene mantener. La primera es que debe publicarse la fracción no
 degradada y no la clase dominante, que no discrimina entre ciudades. La segunda
 es que donde la clase más desfavorable ya supera la mitad del dominio, una tendencia plana puede coexistir con cambios dentro de las clases; por sí sola no demuestra saturación ni estabilización térmica.
 
@@ -609,7 +618,7 @@ Siete ciudades carecen de referencia forestal a 1 km y no tienen valor en las se
 
 Los contrastes decenales que cruzan 2013 pueden incorporar el cambio de nivel y requieren identificarse explícitamente.
 
-Corregimos la agregación anual del UTFVI a fracciones conjuntas, pero su fórmula y sus umbrales siguen sin fuente primaria localizada y la referencia térmica empleada aquí no es la de la formulación habitual, de modo que sus clases no deben compararse con las de otros trabajos ni leerse como condición ecológica.
+Corregimos la agregación anual del UTFVI a fracciones conjuntas y verificamos su fórmula y sus umbrales contra la fuente primaria, que los fija en su ecuación (11) y en su Tabla 1. La limitación que queda no es bibliográfica sino de contexto: el área de estudio incluye un fondo forestal mucho más frío que el de las áreas urbanas sobre las que se definieron esas clases, lo que rebaja la media de referencia y empuja el dominio impermeable hacia las clases desfavorables. Las fracciones describen la posición relativa dentro de cada área y no deben leerse como condición ecológica ni compararse con las de otros trabajos.
 
 Las treinta ciudades tienen cobertura temporal desigual dentro de 1985–2025. Cada análisis declara su muestra y los criterios que la fijan: treinta ciudades en las tendencias diurnas, dieciocho en todo lo que exige resolver también 1 km, treinta en el nivel nocturno de ECOSTRESS pero solo siete en el contraste entre los cuatro sensores nocturnos y diez en el cociente noche/día, y treinta ciudades con 269 observaciones en el panel de 3.3. Las muestras no son intercambiables y ninguna cifra de una se traslada a otra. La
 asimetría es además temporal: el resultado nocturno es una climatología de unas
@@ -637,7 +646,7 @@ El modelo con corte en 2013 estima cambios de nivel medianos de +0,93 °C en el 
 
 La SUHI nocturna de las treinta ciudades, medida con ECOSTRESS a 70 m, tiene una mediana de +0,24 °C, positiva en veintiuna. Es el cinco por ciento del nivel diurno y su correlación con él entre ciudades es débil (r = +0,27), de modo que la fase nocturna constituye un resultado propio y no una atenuación del diurno. Las medianas de los cuatro sensores nocturnos caben en 0,19 °C, pero por ciudad los dos sensores finos coinciden en el signo solo en diecinueve de veintiocho: sostenemos el agregado y no el ordenamiento entre ciudades. El soporte temporal nocturno —siete noches por ciudad— no admite análisis de tendencia.
 
-La brecha anual emparejada entre el percentil 95 y la mediana urbana alcanza 4,09 °C en la ciudad típica y 9,45 °C en Iquitos. Describe heterogeneidad térmica superficial, sin equivaler a exposición poblacional. La interpretación ecológica del UTFVI requiere verificar su fórmula, fuente y agregación anual antes de concluir saturación.
+La brecha anual emparejada entre el percentil 95 y la mediana urbana alcanza 4,09 °C en la ciudad típica y 9,45 °C en Iquitos. Describe heterogeneidad térmica superficial, sin equivaler a exposición poblacional. La fracción UTFVI no degradada, calculada con la fórmula y los umbrales de su fuente primaria, queda por debajo del 10 % en trece ciudades; esa saturación depende del fondo forestal que rebaja la media de referencia y no equivale a una condición ecológica.
 
 ---
 
@@ -783,13 +792,12 @@ environmental studies: methods, applications, and trends. *ISPRS Journal of
 Photogrammetry and Remote Sensing*, 64(4), 335-344.
 https://doi.org/10.1016/j.isprsjprs.2009.03.007
 
-Zhang, Y., Balzter, H., Liu, B., Chen, Y. 2006. Analyzing surface urban heat
-island patterns and their relationship with land cover. [Referencia de la escala
-UTFVI. Entrada sin verificar: no se ha localizado la fuente primaria, los
-umbrales publicados difieren entre trabajos y la formulación habitual del índice
-toma como referencia la media de la escena y no la mediana forestal que se
-emplea aquí. Pendiente de resolver antes del envío; véase
-`estado_del_arte/REFERENCIAS_pendientes.md`.]
+Zhang, Y., Yu, T., Gu, X., Zhang, Y., Chen, L., Yu, S., Zhang, W., Li, X.
+2006. Land surface temperature retrieval from CBERS-02 IRMSS thermal infrared
+data and its applications in quantitative analysis of urban heat island effect.
+*Journal of Remote Sensing* (遥感学报), 10(5), 789-797. En chino, con resumen en
+inglés; el índice se define en su ecuación (11) y sus seis clases en su Tabla 1.
+https://doi.org/10.11834/jrs.200605117
 
 Zhou, D., Xiao, J., Bonafoni, S., Berger, C., Deilami, K., Zhou, Y., Frolking,
 S., Yao, R., Qiao, Z., Sobrino, J.A. 2019. Satellite remote sensing of surface
@@ -825,7 +833,7 @@ del nivel diurno. El detalle nocturno está en la Figura 7.
 **Figura 6.** Distribución intraurbana de la LST frente a la referencia forestal.
 Para cada ciudad, mediana y percentil 95 del dominio impermeable expresados como
 exceso sobre el bosque de referencia, y fracción del dominio en clases UTFVI no
-degradadas. La amplitud se calcula como mediana de las diferencias anuales emparejadas entre percentil 95 y mediana urbana; no se obtiene restando sus niveles multianuales. La fracción UTFVI requiere verificación con datos anuales conjuntos.
+degradadas. La amplitud se calcula como mediana de las diferencias anuales emparejadas entre percentil 95 y mediana urbana; no se obtiene restando sus niveles multianuales. La fracción UTFVI se agrega como mediana de las fracciones conjuntas anuales.
 
 **Figura 7.** Isla de calor nocturna (3.8). Para cada ciudad, SUHI nocturna de
 ECOSTRESS a 70 m, ASTER a 90 m, MODIS y VIIRS a 1 km, ordenadas por el valor de

@@ -119,22 +119,29 @@ def numeracion_continua(d):
 print("\n" + "=" * 72)
 print("CONVERSION")
 print("=" * 72)
-if not os.path.exists(PLANTILLA):
+hay_plantilla = os.path.exists(PLANTILLA)
+if not hay_plantilla:
     print("  FALTA la plantilla oficial en %s." % PLANTILLA)
     print("  Descargala de la revista y dejala ahi, o apunta RAET_PLANTILLA a")
     print("  su ruta. Sin ella pandoc produciria un .docx sin los estilos con")
     print("  nombre propio que exige la guia, de modo que no se convierte.")
-    # Un .docx de una corrida anterior aqui es peor que ninguno: se enviaria
-    # una version vieja del manuscrito. Se retira.
-    for nombre in list(versiones):
+    print("  Los .md del paquete si se regeneran.")
+
+# Los .md se escriben siempre: son la version limpia y la anonimizada del texto
+# de hoy, y dejarlos sin tocar seria dejar en el paquete los de la corrida
+# anterior. El .docx, en cambio, exige la plantilla; sin ella se RETIRA el de
+# antes, porque un .docx viejo en el paquete es lo que se acaba enviando.
+for nombre, cuerpo in versiones.items():
+    io.open(os.path.join(SALIDA, nombre + ".md"),
+            "w", encoding="utf-8").write(cuerpo)
+    if not hay_plantilla:
         viejo = os.path.join(SALIDA, nombre + ".docx")
         if os.path.exists(viejo):
             os.remove(viejo)
             print("  retirado el .docx anterior %s.docx" % nombre)
-    versiones = {}
-for nombre, cuerpo in versiones.items():
+
+for nombre, cuerpo in (versiones.items() if hay_plantilla else ()):
     md_tmp = os.path.join(SALIDA, nombre + ".md")
-    io.open(md_tmp, "w", encoding="utf-8").write(cuerpo)
     docx_out = os.path.join(SALIDA, nombre + ".docx")
     cmd = [PANDOC, md_tmp, "-f", "markdown", "-o", docx_out,
            "--reference-doc", PLANTILLA]

@@ -419,7 +419,10 @@ mediana entre años, porque la suma de las medianas de cada clase no equivale a
 la mediana de su suma. Así calculada, la fracción no degradada va del 0,1 %
 en San Ramón al 38,8 % en Rioja, y queda por debajo del 10 % en trece de
 las treinta ciudades. El índice, su referencia térmica y sus umbrales proceden de Zhang et al. (2006) y los aplicamos sin alterarlos, de modo que la clasificación sí es la de esa fuente. Lo que no se traslada con ella es su contexto: las clases se fijaron sobre áreas urbanas templadas, mientras que aquí el área de estudio tiene un fondo forestal muy frío que rebaja la media de referencia. Medimos cuánto pesa esa diferencia con la variante de 2.3, que restringe la media al dominio impermeable. El cambio no corrige la saturación: la invierte. La fracción no degradada pasa de una mediana entre ciudades del 11,8 %, con desviación de 9,95 puntos, a una del 89,8 % con desviación de 3,80, y su rango se encoge de 0,1-38,8 % a 75,0-94,1 %, sin que ninguna ciudad quede ya por debajo del 10 %. Las dos ordenaciones apenas coinciden, con un coeficiente de rangos de 0,32. Es un efecto de construcción: al centrar el índice en la propia mancha, la mitad de sus píxeles queda por debajo de su media y cae en la clase más benigna, de modo que la variante urbana discrimina entre ciudades menos que la del área completa, no más. Ninguna de las dos aporta información nueva. La del área completa ordena las ciudades casi como el nivel de la SUHI y es insensible a la amplitud intraurbana (coeficientes de rangos −0,55 y −0,10), mientras que la urbana hace lo contrario (−0,22 y −0,88): el índice reexpresa en una escala ordinal y adimensional dos cantidades que ya reportamos en grados. Reportamos por eso los porcentajes como descripción, en la variante del área completa que es la de la fuente, sin compararlos con los de otros trabajos ni leerlos como condición ecológica, y sin que demuestren que la referencia sea la más fría posible. Hay dos cuestiones de presentación que conviene mantener. La primera es que debe publicarse la fracción no
-degradada y no la clase dominante, que no discrimina entre ciudades. La segunda
+degradada y no la clase dominante, que no discrimina entre ciudades; sus valores
+por ciudad quedan en la Figura 6 y en los datos de reproducibilidad, y no se
+duplican como columna de la Tabla 3, porque ordenarían las ciudades casi como su
+columna de SUHI. La segunda
 es que donde la clase más desfavorable ya supera la mitad del dominio, una tendencia plana puede coexistir con cambios dentro de las clases; por sí sola no demuestra saturación ni estabilización térmica.
 
 En la escala de intensidad citada, cuya clase superior comienza en 4 °C, la mayoría de estas ciudades quedaría en el intervalo superior; Lamas, con 3,93 °C, quedaría por debajo de ese umbral. La procedencia y la aplicabilidad de esa escala requieren verificación. Una categorización derivada de esta muestra debe declararse como orden relativo, sin atribuirle validez ecológica o sanitaria absoluta.
@@ -894,42 +897,41 @@ coinciden los tres ejes de la unidad de análisis.
 **Tabla 3.** SUHI diurna multianual 1985–2025 (Landsat 30 m; numerador
 impermeable y referencia forestal de MapBiomas colección 4, ambos resueltos año
 a año según 2.2): nivel mediano, percentil 95 del dominio impermeable, amplitud térmica
-intraurbana como mediana de diferencias anuales emparejadas, fracción del dominio en clases UTFVI 1–3 agregada como mediana de las fracciones conjuntas anuales, pendiente de Sen y valores p nominales con Mann–Kendall modificado. El percentil 95 se expresa como exceso sobre la referencia forestal.
+intraurbana como mediana de diferencias anuales emparejadas, pendiente de Sen y valores p nominales con Mann–Kendall modificado. El percentil 95 se expresa como exceso sobre la referencia forestal.
 
-| Ciudad | Subregión | n años | SUHI (°C) | *P*₉₅ sobre bosque (°C) | Brecha anual emparejada (°C) | UTFVI 1–3 (%)¹ | Sen (°C/década) | *p* nominal (MK mod.) |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-| Pucallpa | llanura | 38 | 8,42 | 12,79 | 4,53 | 3,3 | +0,41 | 0,005 | 
-| Puerto Maldonado | selva sur | 40 | 7,51 | 11,50 | 3,74 | 6,3 | +0,45 | 0,006 | 
-| San Ramón | selva alta central | 36 | 7,42 | 12,11 | 4,60 | 0,1 | +0,07 | 0,531 | 
-| Yurimaguas | llanura | 37 | 7,39 | 12,66 | 5,18 | 5,8 | +0,83 | < 0,001 | 
-| La Merced | selva alta central | 41 | 6,97 | 11,62 | 4,60 | 0,2 | +0,23 | 0,064 | 
-| Iquitos | llanura | 35 | 6,91 | 16,38 | 9,45 | 14,9 | +0,34 | 0,025 | 
-| Juanjuí | selva alta norte | 31 | 6,64 | 10,68 | 3,97 | 11,6 | +0,26 | 0,269 | 
-| Aucayacu | selva alta central | 32 | 6,27 | 9,57 | 3,24 | 5,6 | -0,42 | 0,017 | 
-| Pichanaqui | selva alta central | 38 | 6,26 | 10,43 | 4,11 | 5,5 | +0,59 | 0,005 | 
-| Aguaytía | llanura | 34 | 6,17 | 10,18 | 4,01 | 11,3 | +0,02 | 0,976 | 
-| Tarapoto | selva alta norte | 39 | 6,03 | 10,65 | 4,72 | 14,5 | +0,54 | < 0,001 | 
-| Bellavista | selva alta norte | 31 | 5,94 | 9,10 | 3,49 | 28,9 | +0,16 | 0,292 | 
-| Tingo María | selva alta central | 40 | 5,75 | 10,20 | 4,59 | 2,5 | -0,20 | 0,013 | 
-| Satipo | selva alta central | 39 | 5,66 | 10,41 | 4,97 | 5,2 | +0,13 | 0,134 | 
-| Tocache | selva alta norte | 38 | 5,51 | 9,57 | 4,14 | 12,5 | +0,13 | 0,407 | 
-| Segunda Jerusalén | selva alta norte | 30 | 5,50 | 9,48 | 4,05 | 18,6 | +0,33 | 0,027 | 
-| Atalaya | llanura | 38 | 5,49 | 9,20 | 3,76 | 10,3 | +0,86 | < 0,001 | 
-| Villa Rica | selva alta central | 37 | 5,24 | 8,60 | 3,32 | 12,7 | +0,46 | 0,001 | 
-| Oxapampa | selva alta central | 36 | 5,18 | 8,88 | 3,43 | 1,4 | +0,54 | < 0,001 | 
-| Moyobamba | selva alta norte | 31 | 5,15 | 8,95 | 3,76 | 24,8 | +0,34 | 0,002 | 
-| Contamana | llanura | 30 | 5,14 | 9,63 | 4,37 | 20,1 | +0,16 | 0,454 | 
-| Mazamari | selva alta central | 38 | 5,13 | 10,15 | 4,89 | 8,1 | -0,07 | 0,606 | 
-| Pangoa | selva alta central | 39 | 5,05 | 9,89 | 4,29 | 8,3 | -0,07 | 0,628 | 
-| Rioja | selva alta norte | 30 | 4,97 | 8,99 | 3,86 | 38,8 | +0,29 | 0,032 | 
-| Requena | llanura | 33 | 4,96 | 9,99 | 4,85 | 22,1 | +0,07 | 0,780 | 
-| Nueva Cajamarca | selva alta norte | 32 | 4,78 | 8,46 | 3,55 | 21,2 | +0,44 | 0,002 | 
-| Soritor | selva alta norte | 29 | 4,64 | 8,77 | 3,98 | 21,6 | +0,38 | 0,001 | 
-| Nauta | llanura | 9 | 4,53 | 13,46 | 8,60 | 28,9 | +1,25 | 0,348 | 
-| Pichari | selva sur | 37 | 4,45 | 8,42 | 3,81 | 4,6 | +0,71 | < 0,001 | 
-| Lamas | selva alta norte | 38 | 3,93 | 8,00 | 4,07 | 28,7 | +0,10 | 0,247 | 
+| Ciudad | Subregión | n años | SUHI (°C) | *P*₉₅ sobre bosque (°C) | Brecha anual emparejada (°C) | Sen (°C/década) | *p* nominal (MK mod.) |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Pucallpa | llanura | 38 | 8,42 | 12,79 | 4,53 | +0,41 | 0,005 | 
+| Puerto Maldonado | selva sur | 40 | 7,51 | 11,50 | 3,74 | +0,45 | 0,006 | 
+| San Ramón | selva alta central | 36 | 7,42 | 12,11 | 4,60 | +0,07 | 0,531 | 
+| Yurimaguas | llanura | 37 | 7,39 | 12,66 | 5,18 | +0,83 | < 0,001 | 
+| La Merced | selva alta central | 41 | 6,97 | 11,62 | 4,60 | +0,23 | 0,064 | 
+| Iquitos | llanura | 35 | 6,91 | 16,38 | 9,45 | +0,34 | 0,025 | 
+| Juanjuí | selva alta norte | 31 | 6,64 | 10,68 | 3,97 | +0,26 | 0,269 | 
+| Aucayacu | selva alta central | 32 | 6,27 | 9,57 | 3,24 | -0,42 | 0,017 | 
+| Pichanaqui | selva alta central | 38 | 6,26 | 10,43 | 4,11 | +0,59 | 0,005 | 
+| Aguaytía | llanura | 34 | 6,17 | 10,18 | 4,01 | +0,02 | 0,976 | 
+| Tarapoto | selva alta norte | 39 | 6,03 | 10,65 | 4,72 | +0,54 | < 0,001 | 
+| Bellavista | selva alta norte | 31 | 5,94 | 9,10 | 3,49 | +0,16 | 0,292 | 
+| Tingo María | selva alta central | 40 | 5,75 | 10,20 | 4,59 | -0,20 | 0,013 | 
+| Satipo | selva alta central | 39 | 5,66 | 10,41 | 4,97 | +0,13 | 0,134 | 
+| Tocache | selva alta norte | 38 | 5,51 | 9,57 | 4,14 | +0,13 | 0,407 | 
+| Segunda Jerusalén | selva alta norte | 30 | 5,50 | 9,48 | 4,05 | +0,33 | 0,027 | 
+| Atalaya | llanura | 38 | 5,49 | 9,20 | 3,76 | +0,86 | < 0,001 | 
+| Villa Rica | selva alta central | 37 | 5,24 | 8,60 | 3,32 | +0,46 | 0,001 | 
+| Oxapampa | selva alta central | 36 | 5,18 | 8,88 | 3,43 | +0,54 | < 0,001 | 
+| Moyobamba | selva alta norte | 31 | 5,15 | 8,95 | 3,76 | +0,34 | 0,002 | 
+| Contamana | llanura | 30 | 5,14 | 9,63 | 4,37 | +0,16 | 0,454 | 
+| Mazamari | selva alta central | 38 | 5,13 | 10,15 | 4,89 | -0,07 | 0,606 | 
+| Pangoa | selva alta central | 39 | 5,05 | 9,89 | 4,29 | -0,07 | 0,628 | 
+| Rioja | selva alta norte | 30 | 4,97 | 8,99 | 3,86 | +0,29 | 0,032 | 
+| Requena | llanura | 33 | 4,96 | 9,99 | 4,85 | +0,07 | 0,780 | 
+| Nueva Cajamarca | selva alta norte | 32 | 4,78 | 8,46 | 3,55 | +0,44 | 0,002 | 
+| Soritor | selva alta norte | 29 | 4,64 | 8,77 | 3,98 | +0,38 | 0,001 | 
+| Nauta | llanura | 9 | 4,53 | 13,46 | 8,60 | +1,25 | 0,348 | 
+| Pichari | selva sur | 37 | 4,45 | 8,42 | 3,81 | +0,71 | < 0,001 | 
+| Lamas | selva alta norte | 38 | 3,93 | 8,00 | 4,07 | +0,10 | 0,247 | 
 
-¹ Mediana entre años de la fracción conjunta anual en las clases 1 a 3, sobre los mismos años válidos de cada ciudad, y no suma de las medianas por clase.
 
 **Tabla 4.** Serie paralela de Sentinel-3 SLSTR (1 km, 2016–2025): celdas de 1 km
 por dominio, pasadas usables, SUHI y error típico por fase. Las ciudades sin

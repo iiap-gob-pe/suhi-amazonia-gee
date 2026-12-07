@@ -39,21 +39,43 @@ print("=" * 72)
 print("CONTROLES DE LA PLANTILLA")
 print("=" * 72)
 
+# Limites verificados el 2026-12-07 contra la guia de la revista
+# (https://polipapers.upv.es/index.php/raet/Guidelines). Los que traia el guion
+# no estaban: el resumen admitia 300 palabras cuando el maximo es 250, las
+# palabras clave pedian un minimo de cinco cuando la regla es de cuatro a seis
+# -de modo que no avisaba de que hubiera siete-, los highlights se limitaban a
+# cinco cuando se admiten seis, y no habia control del titulo, que tiene maximo.
+PALABRAS_RESUMEN = 250     # la guia pide 200 como objetivo y 250 como maximo
+PALABRAS_TITULO = 15
+HIGHLIGHTS = (3, 6)
+CLAVES = (4, 6)
+
 ok = True
+
+titulos = [l[2:].strip() for l in texto.splitlines() if l.startswith("# ")]
+for t in titulos[:2]:
+    n = len(re.findall(r"\S+", t))
+    marca = "OK " if n <= PALABRAS_TITULO else "FUERA"
+    if n > PALABRAS_TITULO:
+        ok = False
+    print(f"[{marca:5}] Titulo: {n} palabras (max {PALABRAS_TITULO}) · {t[:60]}")
+
 bloque = texto.split("## Highlights", 1)[1].split("---", 1)[0]
 hl = [l[2:].strip() for l in bloque.splitlines() if l.startswith("- ")]
-marca = "OK " if 3 <= len(hl) <= 5 else "FUERA"
-if not 3 <= len(hl) <= 5:
+marca = "OK " if HIGHLIGHTS[0] <= len(hl) <= HIGHLIGHTS[1] else "FUERA"
+if not HIGHLIGHTS[0] <= len(hl) <= HIGHLIGHTS[1]:
     ok = False
-print(f"\n[{marca:5}] Highlights: {len(hl)} (la plantilla pide 3-5)")
+print(f"\n[{marca:5}] Highlights: {len(hl)} (la guia pide %d-%d)"
+      % HIGHLIGHTS)
 for h in hl:
     n = len(h)
-    marca = "OK " if 85 <= n <= 125 else "FUERA"
-    if not 85 <= n <= 125:
-        ok = False
-    print(f"  [{marca:5}] {n:3} car. · {h}")
+    # La guia no fija longitud por highlight; el intervalo es criterio propio
+    # para que quepan en una linea y digan algo, y por eso no hace fallar.
+    print(f"  [{'ok ' if 85 <= n <= 125 else 'largo' if n > 125 else 'corto'}]"
+          f" {n:3} car. · {h}")
 
-for titulo, limite in (("Resumen", 300), ("Abstract", 300)):
+for titulo, limite in (("Resumen", PALABRAS_RESUMEN),
+                       ("Abstract", PALABRAS_RESUMEN)):
     cuerpo = texto.split(f"## {titulo}", 1)[1].split("**Palabras clave", 1)[0]
     cuerpo = cuerpo.split("**Keywords", 1)[0]
     pal = len(re.findall(r"\S+", re.sub(r"[*_>]", "", cuerpo)))
@@ -66,10 +88,10 @@ for titulo, clave in (("Palabras clave", "**Palabras clave:**"),
                       ("Keywords", "**Keywords:**")):
     linea = texto.split(clave, 1)[1].split("\n\n", 1)[0]
     n = len([x for x in linea.replace("\n", " ").split(";") if x.strip()])
-    marca = "OK " if n >= 5 else "FUERA"
-    if n < 5:
+    marca = "OK " if CLAVES[0] <= n <= CLAVES[1] else "FUERA"
+    if not CLAVES[0] <= n <= CLAVES[1]:
         ok = False
-    print(f"[{marca:5}] {titulo}: {n} terminos (min 5)")
+    print(f"[{marca:5}] {titulo}: {n} terminos (la guia pide %d-%d)" % CLAVES)
 
 print("\nControles:", "TODOS OK" if ok else "HAY ALGUNO FUERA DE RANGO")
 

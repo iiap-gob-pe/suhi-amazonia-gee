@@ -6,7 +6,7 @@ dice lo que hay en la carpeta, no lo que bajo una corrida concreta: los
 marcados **sin PDF abierto** no estan en el corpus y se listan con su DOI para
 gestion via biblioteca institucional (el detalle, en `PENDIENTES_descarga.md`).
 
-**Total de entradas: 82 | con PDF local: 72 | solo DOI: 10**
+**Total de entradas: 82 | con PDF local: 73 | solo DOI: 9**
 
 ## 1. Conceptos: isla de calor urbana (UHI) y su variante superficial (SUHI)
 
@@ -43,7 +43,7 @@ gestion via biblioteca institucional (el detalle, en `PENDIENTES_descarga.md`).
 | 11 | Remote sensing of the urban heat island effect across biomes in the continental USA | https://doi.org/10.1016/j.rse.2009.10.008 | `02_referencia_rural_vs_natural/imhoff2010_uhi_across_biomes.pdf` |
 | 12 | Context sensitivity of surface urban heat island at the local and regional scales | https://doi.org/10.1016/j.scs.2021.103146 | `02_referencia_rural_vs_natural/li_zhou2021_context_sensitivity_suhi.pdf` |
 | 13 | Identification of surface urban heat versus cool islands for arid cities depends on the choice of urban and rural definitions | https://doi.org/10.1016/j.scitotenv.2024.175631 | `02_referencia_rural_vs_natural/liu2025_arid_cities_urban_rural_definitions.pdf` |
-| 14 | Influence of non-urban reference delineation on trend estimate of surface urban heat island intensity: A comparison of seven methods | https://doi.org/10.1016/j.rse.2023.113735 | **sin PDF abierto** |
+| 14 | Influence of non-urban reference delineation on trend estimate of surface urban heat island intensity: A comparison of seven methods | https://doi.org/10.1016/j.rse.2023.113735 | `02_referencia_rural_vs_natural/liu_he2023_referencia_no_urbana_siete_metodos.pdf` |
 | 15 | On the definition of urban heat island intensity: the rural reference | https://doi.org/10.3389/feart.2015.00024 | `02_referencia_rural_vs_natural/martinvide2015_referencia_rural_definicion.pdf` |
 | 16 | Background climate modulates the impact of land cover on urban surface temperature | https://doi.org/10.1038/s41598-022-19431-x | `02_referencia_rural_vs_natural/naserikia2022_clima_de_fondo_modula_cobertura.pdf` |
 | 17 | Surface Urban Heat Island Across 419 Global Big Cities | https://doi.org/10.1021/es2030438 | `02_referencia_rural_vs_natural/peng2012_suhi_419_ciudades.pdf` |

@@ -72,9 +72,13 @@ La sensibilidad más próxima a la que aquí se examina es la del denominador. L
 Z. et al. (2024) comparan doce definiciones de lo urbano y lo rural sobre ciento
 tres ciudades áridas y miden entre métodos una diferencia media de 1,41 °C de día
 y 1,09 °C de noche, con inversión del signo del indicador en cerca de la mitad de
-las ciudades durante el día; y recogen que Liu, H. et al. (2023), al contrastar
-siete delimitaciones de referencia no urbana, encontraron afectadas tanto la
-magnitud como la dirección de la tendencia estimada. Esos trabajos varían la geografía
+las ciudades durante el día. Liu, H. et al. (2023) contrastan siete
+delimitaciones de referencia no urbana sobre doscientas ochenta y una ciudades
+chinas, en verano y de día: la elección altera el valor del indicador en el 74 %
+de ellas y la naturaleza misma de la isla —de calor o de frío— en el 8 %, y
+afecta la magnitud de las tendencias significativas en el 41 % de las ciudades y
+su dirección en el 21 %; su recomendación es emplear referencias no urbanas
+estables. Esos trabajos varían la geografía
 entera de la referencia. La pregunta de este trabajo es más estrecha y no está
 respondida por ellos: cuánto depende el indicador de la composición de una
 referencia cuya geografía permanece fija, que es el caso de un bosque de contorno
@@ -413,7 +417,7 @@ duplican como columna de la Tabla 3, porque ordenarían las ciudades casi como s
 columna de SUHI. La segunda
 es que donde la clase más desfavorable ya supera la mitad del dominio, una tendencia plana puede coexistir con cambios dentro de las clases; por sí sola no demuestra saturación ni estabilización térmica.
 
-En la escala de intensidad citada, cuya clase superior comienza en 4 °C, la mayoría de estas ciudades quedaría en el intervalo superior; Lamas, con 3,93 °C, quedaría por debajo de ese umbral. La procedencia y la aplicabilidad de esa escala requieren verificación. Una categorización derivada de esta muestra debe declararse como orden relativo, sin atribuirle validez ecológica o sanitaria absoluta.
+No adoptamos ninguna escala de intensidad en grados. Las que circulan en esta literatura no son comparables entre sí —sus cortes van de 3 a 6 °C según el trabajo— y las cinco clases que suelen presentarse como débil a muy fuerte son en realidad las del UTFVI, adimensionales y con los mismos umbrales de su Tabla 1, de modo que no corresponden a ningún intervalo en grados. El único ordenamiento que declaramos es relativo a esta muestra, de +3,93 °C en Lamas a +8,42 °C en Pucallpa, sin validez ecológica o sanitaria absoluta.
 
 ### 3.7. Dependencia de la escala en la fase diurna
 
@@ -569,7 +573,13 @@ veinticuatro a veintiséis de las ciudades comparables. La comparación no opone
 dos medidas de lo mismo: allí cambia la geografía de la referencia y aquí solo su
 composición dentro de un contorno fijo. Lo que ese contraste sitúa es el orden de
 magnitud del término que este trabajo aísla, que es una fracción del que se
-obtiene al redefinir qué superficie hace de referencia.
+obtiene al redefinir qué superficie hace de referencia. Liu, H. et al. (2023) lo
+cifran por el otro lado: cambiar la delimitación invierte la dirección de la
+tendencia significativa en el 21 % de sus ciudades, mientras que aquí, con el
+contorno fijo, el signo se conserva en veinticuatro a veintiséis de las
+comparables. Su conclusión —que solo con una referencia estable cabe leer la
+tendencia del indicador como efecto urbano— es la que obliga a medir esa
+estabilidad en vez de suponerla, y es lo que hace 3.9.
 
 Esto es coherente con la literatura biofísica: si la cobertura forestal modifica
 el balance de energía superficial de forma medible a escala global (Alkama y
@@ -611,6 +621,8 @@ El cambio de nivel de 2013 se estima bajo un modelo específico y no se corrige 
 Siete ciudades carecen de referencia forestal a 1 km y no tienen valor en las series gruesas; otras cinco lo tienen con menos de cinco celdas en alguno de los dos dominios (2.1).
 
 Los contrastes decenales que cruzan 2013 pueden incorporar el cambio de nivel y requieren identificarse explícitamente.
+
+La referencia forestal es contigua a la mancha urbana, y Liu, H. et al. (2023) advierten que la parte de una referencia situada dentro de la huella térmica de la ciudad puede calentarse por ella y sesgar la tendencia estimada. No delimitamos esa huella ni excluimos su alcance, de modo que una fracción del calentamiento del denominador podría ser de origen urbano. El efecto, si existe, reduce la SUHI y su tendencia, no las infla, y por tanto no explica el contraste que reportamos.
 
 Corregimos la agregación anual del UTFVI a fracciones conjuntas y verificamos su fórmula y sus umbrales contra la fuente primaria, que los fija en su ecuación (11) y en su Tabla 1. La limitación que queda tampoco es de procedencia: medida en 3.6 contra la variante de referencia urbana, resulta que el índice satura en un extremo de la escala con la media del área completa y en el otro con la media urbana, y que cada variante reexpresa en forma ordinal una cantidad que el artículo ya reporta en grados —el nivel de la SUHI y la amplitud intraurbana, respectivamente—. Las fracciones describen la posición relativa dentro de cada área, no deben leerse como condición ecológica ni compararse con las de otros trabajos, y no añaden capacidad de ordenar estas ciudades. Conviene además recordar que las distribuciones del UTFVI de escenas sueltas dependen del tiempo atmosférico de los días de adquisición (Sakretz et al., 2026); nuestras fracciones salen de compuestos anuales agregados después por la mediana entre años, que es la precaución que ese trabajo reclama.
 
@@ -732,9 +744,7 @@ https://doi.org/10.1016/S0022-1694(97)00125-X
 Liu, H., He, B.-J., Gao, S., Zhan, Q., Yang, C. 2023. Influence of non-urban
 reference delineation on trend estimate of surface urban heat island intensity: a
 comparison of seven methods. *Remote Sensing of Environment*, 296, 113735.
-https://doi.org/10.1016/j.rse.2023.113735 [Texto completo no disponible para los
-autores en el momento del envío. Se cita por el hallazgo que recogen Liu, Z. et
-al. (2024), no por lectura directa.]
+https://doi.org/10.1016/j.rse.2023.113735
 
 Liu, Z., Ye, R., Yang, Q., Hu, T., Liu, Y., Chakraborty, T.C., Liao, Z. 2024.
 Identification of surface urban heat versus cool islands for arid cities depends

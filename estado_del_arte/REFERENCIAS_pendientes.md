@@ -1,9 +1,10 @@
 # Las referencias que el manuscrito necesitaba
 
 Anotado el 1 de diciembre de 2026 tras la revisión externa que las señaló, y
-actualizado el 5 de diciembre de 2026. De las dos, la de Zhang queda **resuelta**
-y la de Liu sigue abierta. Lo que queda sin fuente es la escala de intensidad,
-que es un problema distinto y está al final.
+actualizado el 6 de diciembre de 2026. Las dos quedan **resueltas**: Zhang está
+leído desde el 5 de diciembre y Liu desde el 6. La tercera cuestión, la escala de
+intensidad en grados, se cierra de otro modo: no tiene fuente porque no existía,
+y se ha retirado del manuscrito. Está al final.
 
 ## Zhang et al. (2006): resuelta, y la cautela que llevaba el texto era falsa
 
@@ -50,71 +51,86 @@ impermeable hacia las clases desfavorables. Por eso las fracciones describen la
 posición relativa dentro de cada área y no se comparan con las de otros trabajos
 ni se leen como condición ecológica.
 
-## La escala de intensidad cuya clase superior cierra en 4 °C: sigue sin fuente
+## La escala de intensidad de los 4 °C: no tenía fuente porque no existía
 
-Es independiente del UTFVI y sigue abierta. De ella depende la observación de que
-las treinta ciudades caen en el mismo intervalo —Lamas, con 3,93 °C, quedaría
-justo por debajo—. El manuscrito ya la cita como «escala de intensidad citada»
-con la advertencia de que su procedencia y su aplicabilidad requieren
-verificación; mientras no aparezca la fuente, cualquier categorización debe
-declararse como orden relativo derivado de esta muestra.
+Cerrada el 6 de diciembre de 2026, retirando la frase. El rastreo de su
+procedencia da un resultado incómodo: no viene de la literatura sino de nuestro
+propio borrador. Hasta el 1 de diciembre el texto afirmaba que «la magnitud de la
+SUHI amazónica satura las escalas de intensidad calibradas en ciudades templadas,
+cuya clase superior cierra en 4 °C: las treinta y una ciudades caerían en el
+mismo intervalo». La revisión externa de ese día no encontró la fuente; lo que
+hizo fue corregir la afirmación universal —Lamas, con 3,93 °C, queda por
+debajo— y dejar anotado que la procedencia estaba pendiente. De ahí salió la
+fórmula «la escala de intensidad citada», que agravaba el problema: el artículo
+no citaba ninguna escala en ningún sitio, de modo que la frase remitía a una
+referencia inexistente.
 
-## Liu et al. (2023): identificado, no leído, y mide nuestra misma pregunta
+Dos búsquedas no dan con ninguna escala en grados cuya clase superior empiece en
+4 °C. Lo que hay es de dos tipos. Las cinco clases que circulan con los rótulos
+débil, media, fuerte, muy fuerte y la más fuerte son adimensionales: son las del
+UTFVI, con los mismos umbrales de la Tabla 1 de Zhang —0,005, 0,010, 0,015,
+0,020—, y por tanto no corresponden a ningún intervalo en grados. Las que sí van
+en grados no coinciden entre sí ni con el 4: cortes en 3 y 5 K en un esquema de
+siete grados, 6 °C sobre la media de la ciudad como óptimo en un trabajo de
+Montreal, 3 °C por criterio experto en otro de Indonesia.
 
-La referencia completa, verificada contra Crossref el 2 de diciembre de 2026, es
-Liu, Huimin; He, Bao-jie; Gao, Sihang; Zhan, Qingming y Yang, Chen (2023).
-«Influence of non-urban reference delineation on trend estimate of surface urban
-heat island intensity: A comparison of seven methods». *Remote Sensing of
-Environment* 296, artículo 113735, octubre de 2023.
-https://doi.org/10.1016/j.rse.2023.113735 La duda sobre la autoría —el apellido
-compuesto con que se citaba salió de un nombre de fichero— queda así resuelta: las
-iniciales del manuscrito son correctas.
+La conclusión es que la comparación no era verificable porque no existía el
+término con que comparábamos. El manuscrito dice ahora que no adopta ninguna
+escala en grados, explica por qué las clases con rótulos de intensidad son las
+del UTFVI y declara el único orden que puede declarar, el relativo a esta
+muestra, de +3,93 °C en Lamas a +8,42 °C en Pucallpa.
 
-Está tras el muro de Elsevier, que es lo que bloqueó la descarga del corpus, y
-de ella solo se ha leído el resumen. Lo que ese resumen dice obliga a revisar el
-encuadre del artículo: contrasta siete maneras de delimitar la referencia no
-urbana sobre 281 ciudades chinas, en verano y de día, y encuentra que la
-elección no cambia solo la magnitud sino el signo —con las aproximaciones de
-anillo urbano y de límite municipal la mayoría de las ciudades sube, y con las
-otras la mayoría baja—, además de alterar la naturaleza misma de la isla, de
-calor o de frío, en una parte de la muestra.
+## Liu et al. (2023): leído, y dice más a nuestro favor de lo que suponíamos
 
-Eso sitúa nuestro resultado en su lugar correcto, y es más modesto de lo que el
-enfoque daba por supuesto. Entre la referencia congelada y la anual, nuestras
-pendientes correlacionan 0,902, el recuento de significativas no cambia y solo
-cuatro ciudades de treinta cambian de signo, todas con pendientes próximas a
-cero. Es decir que medimos una sensibilidad considerablemente **menor** que la
-que Liu y colaboradores reportan entre métodos de delimitación, lo cual es
-coherente: nuestras dos variantes comparten el dominio geométrico y se
-diferencian solo en el test de bosque, mientras que sus siete métodos cambian la
-geografía entera de la referencia.
+Resuelta el 6 de diciembre de 2026. El PDF está en
+`02_referencia_rural_vs_natural/liu_he2023_referencia_no_urbana_siete_metodos.pdf`.
+La referencia es Liu, Huimin; He, Bao-jie; Gao, Sihang; Zhan, Qingming y Yang,
+Chen (2023), «Influence of non-urban reference delineation on trend estimate of
+surface urban heat island intensity: A comparison of seven methods», *Remote
+Sensing of Environment* 296, artículo 113735.
+https://doi.org/10.1016/j.rse.2023.113735
 
-La consecuencia para el artículo es que la contribución no puede formularse como
-«la elección de la referencia condiciona la tendencia», que es el resultado de
-Liu et al., sino como algo más preciso: qué parte de esa sensibilidad procede de
-congelar la composición de la referencia en el tiempo, manteniendo fija su
-geografía. Esa distinción no está hecha en el manuscrito y no debe escribirse
-desde un resumen. Hace falta el texto completo, por biblioteca institucional o
-pidiéndolo a los autores.
+Sus cifras, ahora de primera mano y no por lo que de ellos recogía Liu, Z. et al.
+(2024): siete delimitaciones de referencia no urbana sobre 281 ciudades chinas,
+con LST MODIS de 1 km reconstruida sin huecos, en verano y a mediodía. La
+elección altera significativamente el valor de la SUHI en el 74 % de las ciudades
+y la naturaleza misma de la isla, de calor o de frío, en el 8 %; y en las
+tendencias, altera la amplitud en el 41 % y la dirección en el 21 %. De los siete
+métodos, el suburbio es el peor —produce entre 2,7 y 4,5 veces más descensos
+significativos mal estimados que los demás, porque es justo la parte del campo
+que la ciudad calienta— y el suburbio exterior es el mejor.
 
-**Lo que sí se resolvió.** Su hallazgo ya no cuelga de un resumen de editorial:
-Liu, Z. et al. (2024) lo cita y lo resume expresamente —«found that the magnitude
-and direction of the SUHII trend were significantly influenced by the selection of
-various rural references»—, de modo que la atribución tiene ahora una fuente
-revisada de por medio. Ese artículo —Liu, Z., Ye, R., Yang, Q., Hu, T., Liu, Y.,
-Chakraborty, T.C. y Liao, Z. (2024), *Science of the Total Environment* 951,
-175631, https://doi.org/10.1016/j.scitotenv.2024.175631— está abierto y ya en
-`02_referencia_rural_vs_natural/`: compara doce definiciones urbanas y rurales
-sobre 103 ciudades áridas y mide 1,41 °C de dispersión media diurna entre
-métodos, con inversión de signo en cerca de la mitad de las ciudades. Sirve de
-interlocutor abierto, con cifras legibles, mientras el original no esté.
+Lo que añade a lo que ya sabíamos de su resumen es el porqué, y el porqué es el
+nuestro: la referencia cambia de temperatura por causas propias. Citan que el
+reverdecimiento rural explicó el 22,5 % del aumento de la SUHI diurna mundial
+entre 2001 y 2017 (Yao et al., 2019) y lo dicen con nuestras palabras: un
+aumento de la SUHI puede no venir de un empeoramiento urbano sino de un
+enfriamiento mayor del campo. Su recomendación —solo con referencias no urbanas
+estables cabe leer la tendencia del indicador como efecto urbano— es exactamente
+lo que 3.9 mide en vez de suponer.
 
-Los dos quedaron citados el 2 de diciembre en 1.2 y en 4.2 del manuscrito, que
-hasta entonces no mencionaba a su interlocutor declarado en ningún sitio: la
-comparación con su sensibilidad vivía en estas notas y no en el texto. En 4.2 se
-sitúa el orden de magnitud —entre dos y tres décimas de grado al cambiar la
-composición de un contorno fijo, frente a 1,41 °C al cambiar la geografía de la
-referencia— con la advertencia de que no son dos medidas de lo mismo. Lo que
-sigue haciendo falta del original es su diseño, para contrastarlo con el de aquí;
-eso no se escribe desde un resumen. El estado del corpus y las rutas comprobadas
-están en `DESCARGAS_rutas_alternativas.md`.
+Y traen una cautela que nos toca y que no estaba en el manuscrito: la parte de
+una referencia que cae dentro de la huella térmica de la ciudad se calienta por
+ella. Nuestro bosque de referencia es contiguo a la mancha y no delimitamos esa
+huella, de modo que una fracción del calentamiento del denominador podría ser de
+origen urbano. El efecto, si existe, reduce la SUHI y su tendencia; no las infla,
+y por tanto no explica el contraste que reportamos. Queda escrito en 4.4.
+
+La distinción que hay que mantener sigue siendo la misma: sus siete métodos
+cambian la geografía entera de la referencia y nuestras variantes comparten el
+dominio geométrico y se diferencian solo en el test de bosque. Por eso medimos
+una sensibilidad menor —entre dos y tres décimas de grado en el nivel, con el
+signo de la tendencia conservado en veinticuatro a veintiséis de las ciudades
+comparables, frente a su 21 % de inversiones— y por eso la contribución no es «la
+elección de la referencia condiciona la tendencia», que es su resultado, sino qué
+parte de esa sensibilidad procede de congelar la composición de una referencia de
+geografía fija. Está en 1.2, en 4.2 y en 4.4 del manuscrito.
+
+El interlocutor abierto sigue siendo útil y se conserva citado: Liu, Z., Ye, R.,
+Yang, Q., Hu, T., Liu, Y., Chakraborty, T.C. y Liao, Z. (2024), *Science of the
+Total Environment* 951, 175631,
+https://doi.org/10.1016/j.scitotenv.2024.175631, que compara doce definiciones
+urbanas y rurales sobre 103 ciudades áridas y mide 1,41 °C de dispersión media
+diurna entre métodos, con inversión de signo en cerca de la mitad de ellas. El
+estado del corpus y las rutas comprobadas están en
+`DESCARGAS_rutas_alternativas.md`.

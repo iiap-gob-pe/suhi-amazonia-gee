@@ -1,23 +1,21 @@
 # Pendientes de descarga manual del corpus
 
-Revisado el 2026-12-05 tras la ronda de descargas manuales del usuario.
-Con PDF: **72 de 82**, segun `BIBLIOGRAFIA.md` ya con Zhang dentro. Faltan **10**, todos tras muro de pago. Llegó además la
-fuente primaria del UTFVI, que no estaba en esta lista porque hasta entonces no
-se sabía cuál era: Zhang et al. (2006), ahora en
-`01_conceptos_uhi_suhi/zhang2006_utfvi_cbers02.pdf` y verificada contra el texto
-del manuscrito —ver `REFERENCIAS_pendientes.md`—.
+Revisado el 2026-12-06. Con PDF: **73 de 82**. Faltan **9**, todas tras muro de
+pago y ninguna bloquea argumento. Las dos que sí lo bloqueaban llegaron en dos
+días: Zhang et al. (2006), la fuente primaria del UTFVI, que no estaba en esta
+lista porque hasta entonces no se sabía cuál era, y Liu et al. (2023), el
+interlocutor declarado del enfoque. Las dos quedaron leídas y contrastadas contra
+el texto; lo que cada una cambió en el manuscrito está en
+`REFERENCIAS_pendientes.md`.
 
-De la lista anterior de cuarenta llegaron veintinueve, entre ellas Stewart (2011),
-que era la primera de las dos criticas. Ninguno quedó mal nombrado: el corpus
-reconoce los setenta que hay en disco. Sigue faltando Liu et al. (2023), que es el
-interlocutor directo del enfoque y la única ausencia que bloquea argumento.
+De la lista anterior de cuarenta llegaron treinta. Ninguno quedó mal nombrado: el
+corpus reconoce los que hay en disco.
 
 Para que el corpus lo reconozca basta guardar el PDF con el nombre exacto
 `<clave>.pdf` dentro de su carpeta temática.
 
 | # | prioridad | guardar como | DOI / enlace | título |
 |---|---|---|---|---|
-| 1 | **CRITICA** | `02_referencia_rural_vs_natural/liu_he2023_referencia_no_urbana_siete_metodos.pdf` | https://doi.org/10.1016/j.rse.2023.113735 | Influence of non-urban reference delineation on trend estimate of surface urban heat island intensity: A comparison of seven methods |
 | 3 | alta | `04_tropico_amazonia_ciudades/angeles2019_suhi_huancayo_arequipa.pdf` | sin DOI | Isla de Calor Urbana Superficial en las Areas Metropolitanas de Huancayo y Arequipa/Peru |
 | 4 | alta | `04_tropico_amazonia_ciudades/belem_variabilidad_espaciotemporal_uhi.pdf` | sin DOI | Spatiotemporal variability of urban heat island: Influence of urbanization on seasonal pattern of land surface temperature in the Metropolitan Region of Belem, Brazil |
 | 5 | alta | `04_tropico_amazonia_ciudades/monteiro2020_uhi_brasil_modis.pdf` | sin DOI | Assessment of Urban Heat Islands in Brazil based on MODIS remote sensing data |
@@ -29,15 +27,6 @@ Para que el corpus lo reconozca basta guardar el PDF con el nombre exacto
 | 11 | baja | `07_lst_fina_downscaling/viirs_lst_validacion.pdf` | sin DOI | Evaluation of the VIIRS land surface temperature product |
 
 ## Por qué importa cada una de las que faltan
-
-Liu et al. (2023) compara siete delimitaciones de referencia no urbana y es con
-quién dialoga el artículo: sin su texto no se puede situar la contribución ni
-contrastar su diseño con el de aquí. La autoría, que estaba en duda porque el
-apellido compuesto con que se citaba salió de un nombre de archivo, quedó
-verificada el 2 de diciembre de 2026 contra Crossref: Liu, Huimin; He, Bao-jie;
-Gao, Sihang; Zhan, Qingming; Yang, Chen. *Remote Sensing of Environment* 296,
-artículo 113735, octubre de 2023. Las iniciales con que se cita en el manuscrito
-son correctas; lo que sigue faltando es el texto.
 
 Las tres de prioridad alta que quedan son antecedentes regionales -Huancayo y
 Arequipa, Belém y el conjunto de Brasil; Manaos ya está descargada- y su papel es

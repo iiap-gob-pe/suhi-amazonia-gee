@@ -147,7 +147,7 @@ def series_por_ciudad():
     return d
 
 
-def pendientes_por_era(ser, idx, min_anios=6):
+def pendientes_por_era(ser, idx, min_anios=8):
     """Sen por ciudad y era para el termino idx (0 imp, 1 bos, 2 suhi)."""
     out = {}
     for ciudad, por_anio in ser.items():
@@ -163,51 +163,37 @@ def pendientes_por_era(ser, idx, min_anios=6):
 
 # ------------------------------------------------------------------ figura 1
 def fig1():
-    """Los tres ejes de la unidad de analisis y lo que no existe."""
+    """Esquema de ventanas nominales y rejillas de representación."""
     fig, ax = plt.subplots(figsize=(8.4, 5.2))
-    # (etiqueta, hora central, resolucion m, pasadas utiles/decada, color)
-    S = [("Landsat 5/7/8/9", 10.2, 30, 85, "#2980b9"),
-         ("ECOSTRESS", 23.0, 70, 90, "#8e44ad"),
-         ("ASTER", 22.0, 90, 60, "#d35400"),
-         ("MODIS Terra/Aqua", 13.2, 1000, 3000, "#16a085"),
-         ("VIIRS", 13.4, 1000, 3000, "#27ae60"),
-         ("Sentinel-3 SLSTR", 9.3, 1000, 3000, "#c0392b"),
-         ("Sentinel-3 SLSTR ", 21.6, 1000, 3000, "#c0392b")]
-
-    # region imposible: cadencia alta y resolucion fina a la vez
-    ax.axhspan(20, 150, xmin=0, xmax=1, color="#bdc3c7", alpha=0.22, zorder=0)
-    ax.text(16.6, 55, "sin sensor con cadencia diaria\na esta resolución",
-            fontsize=8.5, color="#5d6d7e", ha="center", style="italic",
-            zorder=1)
-
-    for etq, h, res, cad, col in S:
-        ax.scatter(h, res, s=18 + cad / 6.0, color=col, alpha=0.78,
-                   edgecolor="white", linewidth=1.1, zorder=3)
-        ax.annotate(etq.strip(), (h, res), xytext=(0, -17 if res > 150 else 13),
-                    textcoords="offset points", ha="center", fontsize=8.2,
-                    color=col, fontweight="semibold", zorder=4)
-
-    for x0, x1, etq in ((9.0, 10.6, "V1"), (12.8, 13.8, "V2"),
-                        (21.0, 23.6, "V3"), (0.0, 2.0, "V4")):
-        if x1 <= 2.5:
-            continue
-        ax.axvspan(x0, x1, color="#f39c12", alpha=0.08, zorder=0)
-        ax.text((x0 + x1) / 2, 2100, etq, ha="center", fontsize=9.5,
-                color="#b9770e", fontweight="bold")
-
+    # Ventanas del manuscrito; no son observaciones horarias ni recuentos medidos.
+    datos = [("Landsat", 1, 30, "#2980b9", (0, -20)),
+             ("ECOSTRESS", 2, 70, "#8e44ad", (-20, -20)),
+             ("ECOSTRESS", 3, 70, "#8e44ad", (0, -20)),
+             ("ASTER", 2, 90, "#d35400", (20, 12)),
+             ("MODIS", 1, 1000, "#16a085", (-20, 12)),
+             ("VIIRS", 1, 1000, "#27ae60", (20, -20)),
+             ("MODIS", 3, 1000, "#16a085", (-20, 12)),
+             ("VIIRS", 3, 1000, "#27ae60", (20, -20)),
+             ("Sentinel-3", 0, 1000, "#c0392b", (0, 12)),
+             ("Sentinel-3", 2, 1000, "#c0392b", (0, 12))]
+    for nombre, ventana, rejilla, color, offset in datos:
+        ax.scatter(ventana + offset[0] / 400.0, rejilla, s=60, color=color, edgecolor="white", zorder=3)
+        ax.annotate(nombre, (ventana, rejilla), xytext=offset,
+                    textcoords="offset points", ha="center", fontsize=8.2, color=color)
     ax.set_yscale("log")
     ax.set_ylim(18, 2600)
-    ax.set_xlim(8, 24.5)
+    ax.set_xlim(-0.45, 3.45)
+    ax.set_xticks(range(4))
+    ax.set_xticklabels(["V1", "V2", "V3", "V4"])
     ax.set_yticks([30, 70, 90, 1000])
     ax.set_yticklabels(["30 m", "70 m", "90 m", "1 km"])
-    ax.set_xlabel("Hora local de paso")
-    ax.set_ylabel("Resolución espacial")
-    ax.set_title("Los tres ejes de la unidad de análisis\n"
-                 "(el tamaño del símbolo es la cadencia: pasadas útiles por década)",
-                 fontsize=10.5)
+    ax.set_xlabel("Ventana nominal de adquisición")
+    ax.set_ylabel("Rejilla de representación")
+    ax.set_title("Ventanas nominales y rejillas de los productos empleados\n"
+                 "La cadencia y la agregación temporal se describen en la Tabla 1", fontsize=10.5)
     ax.grid(alpha=0.25, linestyle=":")
-    for s in ("top", "right"):
-        ax.spines[s].set_visible(False)
+    for lado in ("top", "right"):
+        ax.spines[lado].set_visible(False)
     guarda(fig, "fig1_tres_ejes")
 
 
@@ -223,8 +209,8 @@ def fig2(ser):
     fig, axes = plt.subplots(1, 2, figsize=(9.6, 6.0), sharey=True)
     y = np.arange(len(orden))
     for k, (ax, (etq, _, _)) in enumerate(zip(axes, ERAS)):
-        vi = [(p_imp[c][k] or 0) * 10 for c in orden]
-        vb = [(p_bos[c][k] or 0) * 10 for c in orden]
+        vi = [p_imp[c][k] * 10 if p_imp[c][k] is not None else np.nan for c in orden]
+        vb = [p_bos[c][k] * 10 if p_bos[c][k] is not None else np.nan for c in orden]
         ax.barh(y - 0.2, vi, height=0.38, color=C_IMP, label="LST impermeable")
         ax.barh(y + 0.2, vb, height=0.38, color=C_BOS,
                 label="LST bosque de referencia")
@@ -241,8 +227,8 @@ def fig2(ser):
         fontsize=8.6)
     axes[0].invert_yaxis()
     axes[0].legend(loc="lower right", fontsize=8.4, frameon=False)
-    fig.suptitle("Las dos superficies se calientan, y lo hacen acopladas\n"
-                 "Pendientes estimadas DENTRO de cada era instrumental",
+    fig.suptitle("Pendientes urbana y forestal por ciudad\n"
+                 "Estimaciones por era instrumental; las ausencias no son ceros",
                  fontsize=11)
     fig.tight_layout(rect=(0, 0, 1, 0.94))
     guarda(fig, "fig2_descomposicion_por_era")
@@ -320,39 +306,23 @@ def fig3(_ser=None):
 # ------------------------------------------------------------------ figura 4
 def fig4(ser):
     """La expansion no ordena las tendencias de la SUHI."""
-    imp = {}
-    for r in lee("drivers_cobertura_multiciudad.csv"):
-        a, v = f(r["anio"]), f(r["impermeable_ha"])
-        if None not in (a, v):
-            imp.setdefault(r["ciudad"], {})[int(a)] = v
+    fuente = cifras()["cobertura"]["por_ciudad"]
+    filas = [(c, r) for c, r in sorted(fuente.items())
+             if c in ESTUDIO and r.get("factor_urb") is not None
+             and r.get("sen_suhi") is not None]
+    xs = np.array([r["factor_urb"] for c, r in filas])
+    ys = np.array([r["sen_suhi"] for c, r in filas])
+    et = [NOMBRE[c] for c, r in filas]
+    cl = ["#c0392b"] * len(filas)
 
-    xs, ys, et, cl = [], [], [], []
-    for c, por_anio in imp.items():
-        if c not in ser or not por_anio:
-            continue
-        a0, a1 = min(por_anio), max(por_anio)
-        if por_anio[a0] <= 0:
-            continue
-        # Tendencia de la SUHI sobre la SERIE COMPLETA, que es la definicion del
-        # protocolo: por ser una DIFERENCIA, la SUHI si puede cruzar el escalon
-        # instrumental de 2013 (+0.02 C), al contrario que las de nivel (8.8).
-        a = sorted(ser[c])
-        if len(a) < 10:
-            continue
-        s = sen([float(y) for y in a], [ser[c][y][2] for y in a])
-        if s is None:
-            continue
-        xs.append(por_anio[a1] / por_anio[a0])
-        ys.append(s * 10)
-        et.append(NOMBRE[c])
-        cl.append("#7f8c8d" if c in CONTROLES else "#c0392b")
-
-    xs, ys = np.array(xs), np.array(ys)
     fig, ax = plt.subplots(figsize=(8.0, 5.6))
     ax.scatter(xs, ys, s=72, c=cl, alpha=0.85, edgecolor="white", linewidth=1.2,
                zorder=3)
-    for x, y, e in zip(xs, ys, et):
-        ax.annotate(e, (x, y), xytext=(6, 4), textcoords="offset points",
+    # Rotular extremos; las treinta etiquetas se solapaban en el núcleo del gráfico.
+    extremos = {int(np.argmin(xs)), int(np.argmax(xs)),
+                int(np.argmin(ys)), int(np.argmax(ys))} if len(xs) else set()
+    for i in sorted(extremos):
+        ax.annotate(et[i], (xs[i], ys[i]), xytext=(6, 4), textcoords="offset points",
                     fontsize=8.1, color="#2c3e50")
     if len(xs) >= 3:
         b, a = np.polyfit(xs, ys, 1)
@@ -363,7 +333,7 @@ def fig4(ser):
                 ha="right", fontsize=11, color="#34495e", fontweight="bold")
 
     ax.axhline(0, color="#95a5a6", linewidth=0.9)
-    ax.set_xlabel("Factor de crecimiento del área impermeable (último año / 1985)")
+    ax.set_xlabel("Factor de crecimiento del área impermeable (último / primer año disponible)")
     ax.set_ylabel("Tendencia de la SUHI (°C/década)")
     ax.set_title("Área impermeable y tendencia de la SUHI\n"
                  "una ciudad por punto, sobre las %d del universo" % len(xs),
@@ -512,7 +482,7 @@ def fig7():
             ("noche_modis1km", "MODIS 1 km", "#16a085", "^"),
             ("noche_viirs1km", "VIIRS 1 km", "#27ae60", "v")]
     base = [x for x in r if f(x.get("noche_ecostress70m")) is not None]
-    base.sort(key=lambda x: -(f(x["noche_ecostress70m"])))
+    base.sort(key=lambda x: NOMBRE.get(x["ciudad"], x["ciudad"]).casefold())
     y = np.arange(len(base))
 
     fig = plt.figure(figsize=(10.2, 9.0))
@@ -567,9 +537,7 @@ def fig7():
     yv = np.array([ys[i] for i in ok])
     axd.scatter(xv, yv, s=58, color="#8e44ad", alpha=0.84, edgecolor="white",
                 linewidth=0.9, zorder=3)
-    for i in ok:
-        axd.annotate(NOMBRE[base[i]["ciudad"]], (xs[i], ys[i]), xytext=(5, 3),
-                     textcoords="offset points", fontsize=7.4, color="#2c3e50")
+    # Las ciudades se identifican en el panel superior; se evita solapar etiquetas.
     axd.axhline(0, color="#95a5a6", linewidth=0.9)
     if len(xv) >= 3:
         rr = float(np.corrcoef(xv, yv)[0, 1])
@@ -578,13 +546,12 @@ def fig7():
         axd.plot(gx, b * gx + a0, "--", color="#34495e", linewidth=1.1)
         axd.text(0.985, 0.08, "r = %s" % co(rr), transform=axd.transAxes,
                  ha="right", fontsize=11, color="#34495e", fontweight="bold")
-    axd.set_xlabel("SUHI diurna, Landsat 30 m (°C)")
+    axd.set_xlabel("SUHI diurna reciente, Landsat-Dynamic World 30 m (°C)")
     axd.set_ylabel("SUHI nocturna,\nECOSTRESS 70 m (°C)")
     axd.grid(alpha=0.25, linestyle=":")
     for s in ("top", "right"):
         axd.spines[s].set_visible(False)
-    axd.set_title("La noche no es una versión atenuada del día: la ciudad con "
-                  "más SUHI diurna no es la que más tiene de noche",
+    axd.set_title("Asociación descriptiva entre productos con distinto soporte temporal y espacial",
                   fontsize=10, loc="left")
 
     fig.suptitle("Isla de calor nocturna en las %d ciudades del universo"

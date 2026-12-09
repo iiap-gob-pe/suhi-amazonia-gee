@@ -546,7 +546,7 @@ def fig7():
         axd.plot(gx, b * gx + a0, "--", color="#34495e", linewidth=1.1)
         axd.text(0.985, 0.08, "r = %s" % co(rr), transform=axd.transAxes,
                  ha="right", fontsize=11, color="#34495e", fontweight="bold")
-    axd.set_xlabel("SUHI diurna reciente, Landsat-Dynamic World 30 m (°C)")
+    axd.set_xlabel("SUHI diurna, Landsat 30 m, mediana 1985-2025 (°C)")
     axd.set_ylabel("SUHI nocturna,\nECOSTRESS 70 m (°C)")
     axd.grid(alpha=0.25, linestyle=":")
     for s in ("top", "right"):

@@ -145,6 +145,40 @@ CIFRAS = [
                                    2, True)),
     ("UTFVI rho urbana-amplitud", num(ruta("utfvi_variantes",
                                            "rho_urbana_brecha"), 2, True)),
+    # Pisos altitudinales (3.10). Se vigilan las cifras que sostienen lo que la
+    # seccion afirma: que los dos grupos difieren en temperatura absoluta del
+    # bosque y NO en la SUHI ni en su tendencia. Si alguna cambia, la
+    # afirmacion deja de sostenerse y el auditor lo delata.
+    ("piso baja, SUHI", num(ruta("pisos_altitudinales", "selva_baja",
+                                 "suhi_mediana_C"), 2)),
+    ("piso alta, SUHI", num(ruta("pisos_altitudinales", "selva_alta",
+                                 "suhi_mediana_C"), 2)),
+    ("piso baja, bosque", num(ruta("pisos_altitudinales", "selva_baja",
+                                   "ref_bosque_mediana_C"), 2)),
+    ("piso alta, bosque", num(ruta("pisos_altitudinales", "selva_alta",
+                                   "ref_bosque_mediana_C"), 2)),
+    ("piso baja, brecha", num(ruta("pisos_altitudinales", "selva_baja",
+                                   "brecha_mediana_C"), 2)),
+    ("piso alta, brecha", num(ruta("pisos_altitudinales", "selva_alta",
+                                   "brecha_mediana_C"), 2)),
+    ("piso baja, sen", num(ruta("pisos_altitudinales", "selva_baja",
+                                "sen_mediana_C_decada"), 2)),
+    ("piso alta, sen", num(ruta("pisos_altitudinales", "selva_alta",
+                                "sen_mediana_C_decada"), 2)),
+    ("piso baja, noche", num(ruta("pisos_altitudinales", "selva_baja",
+                                  "noche_eco_mediana_C"), 2)),
+    ("piso alta, noche", num(ruta("pisos_altitudinales", "selva_alta",
+                                  "noche_eco_mediana_C"), 2)),
+    ("piso, p de la SUHI", num(ruta("pisos_altitudinales", "contraste",
+                                    "suhi", "p"), 3)),
+    ("piso, p de la brecha", num(ruta("pisos_altitudinales", "contraste",
+                                      "brecha", "p"), 3)),
+    ("piso, p de la tendencia", num(ruta("pisos_altitudinales", "contraste",
+                                         "sen", "p"), 3)),
+    ("piso, p de la noche", num(ruta("pisos_altitudinales", "contraste",
+                                     "noche_eco", "p"), 3)),
+    ("piso, hueco en la cota", num(ruta("pisos_altitudinales",
+                                        "hueco_en_la_cota", "amplitud_m"), 0)),
 ]
 
 # Cuatro cantidades se RETIRARON como resultados el 2026-12-02 por no estar

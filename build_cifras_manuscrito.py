@@ -589,6 +589,150 @@ def tendencia_global(filas):
 
 
 # --------------------------------------------------------------------------
+# pisos altitudinales (seccion 3.10)
+
+PISO_COTA_M = 400.0   # piso de la Selva Alta (Rupa Rupa) en Pulgar Vidal (1941)
+
+
+def _daynight():
+    """Lee `resumen_daynight_multiciudad.csv`: elevacion, 1 km y noche por ciudad.
+
+    Es el unico producto que reune la elevacion mediana del AOI con el soporte
+    de 1 km y el nivel nocturno, asi que la seccion de pisos lo toma de ahi en
+    vez de releer treinta reportes de calidad.
+    """
+    fp = os.path.join(config.OUTPUT_DIR, "resumen_daynight_multiciudad.csv")
+    d = {}
+    if not os.path.isfile(fp):
+        return d
+    with open(fp, encoding="utf-8") as fh:
+        for r in csv.DictReader(fh):
+            d[(r.get("ciudad") or "").strip()] = r
+    return d
+
+
+def _mannwhitney(a, b):
+    """U de Mann-Whitney bilateral. None si scipy no esta o falta muestra.
+
+    scipy se importa aqui y no arriba porque el resto del script no lo necesita
+    y el entorno de GEE no siempre lo trae.
+    """
+    a = [x for x in a if x is not None and np.isfinite(x)]
+    b = [x for x in b if x is not None and np.isfinite(x)]
+    if len(a) < 3 or len(b) < 3:
+        return None
+    try:
+        from scipy.stats import mannwhitneyu
+    except Exception:
+        return None
+    u, p = mannwhitneyu(a, b, alternative="two-sided")
+    return {"U": float(u), "p": float(p), "n_a": len(a), "n_b": len(b)}
+
+
+def pisos_altitudinales(filas):
+    """Seccion 3.10: Selva Baja frente a Selva Alta, con la cota de 400 m.
+
+    El corte NO es un cuantil de la muestra sino la cota con la que Pulgar Vidal
+    (1941) separa Omagua (Selva Baja, hasta ~400 m) de Rupa Rupa (Selva Alta,
+    400-1000 m). Sobre estas ciudades cae en un hueco vacio del histograma de
+    elevaciones, de modo que ninguna ciudad queda a un lado por decimas.
+
+    Se compara lo que la seccion afirma: el nivel de la SUHI, la temperatura del
+    bosque de referencia, la brecha al extremo, la tendencia y el soporte de
+    observacion (longitud de serie, celdas de 1 km y nivel nocturno). El
+    contraste entre grupos es una U de Mann-Whitney bilateral, que no supone
+    normalidad ni igualdad de varianzas y aguanta n = 11.
+    """
+    dn = _daynight()
+    g = {"selva_baja": [], "selva_alta": [], "sin_elevacion": []}
+    for f0 in filas:
+        r = dn.get(f0["ciudad"]) or {}
+        e = _num(r.get("elev_m"))
+        f = dict(f0)
+        f["elev_m"] = e
+        f["dia_modis1km_C"] = _num(r.get("dia_modis1km"))
+        f["noche_eco_C"] = _num(r.get("noche_ecostress70m"))
+        f["px1km_urb"] = _num(r.get("px1km_urb"))
+        if e is None:
+            g["sin_elevacion"].append(f)
+        elif e < PISO_COTA_M:
+            g["selva_baja"].append(f)
+        else:
+            g["selva_alta"].append(f)
+
+    def resumen(fs):
+        if not fs:
+            return None
+        sen = [x["sen_C_decada"] for x in fs if x["sen_C_decada"] is not None]
+        px = [x["px1km_urb"] for x in fs if x["px1km_urb"] is not None]
+        return {
+            "n_ciudades": len(fs),
+            "ciudades": [x["ciudad"] for x in fs],
+            "elev_mediana_m": med([x["elev_m"] for x in fs]),
+            "elev_min_m": min(x["elev_m"] for x in fs),
+            "elev_max_m": max(x["elev_m"] for x in fs),
+            "suhi_mediana_C": med([x["suhi_med_C"] for x in fs]),
+            "suhi_min_C": min(x["suhi_med_C"] for x in fs),
+            "suhi_max_C": max(x["suhi_med_C"] for x in fs),
+            "ref_bosque_mediana_C": med([x["ref_bosque_C"] for x in fs]),
+            "brecha_mediana_C": med([x["brecha_C"] for x in fs]),
+            "extremo_p95_mediano_C": med([x["extremo_p95_med_C"] for x in fs]),
+            "sen_mediana_C_decada": med(sen),
+            "al_alza": sum(1 for v in sen if v > 0),
+            "con_sen": len(sen),
+            "significativas_hr": sum(1 for x in fs if x["p_hr"] is not None
+                                     and x["p_hr"] < 0.05),
+            "n_anios_mediana": med([x["n_anios"] for x in fs]),
+            "n_anios_min": min(x["n_anios"] for x in fs),
+            "dia_modis1km_mediana_C": med([x["dia_modis1km_C"] for x in fs]),
+            "noche_eco_mediana_C": med([x["noche_eco_C"] for x in fs]),
+            "con_1km": sum(1 for v in px if v >= config.MIN_PX_1KM),
+            "con_px1km": len(px),
+        }
+
+    baja, alta = g["selva_baja"], g["selva_alta"]
+    ev = sorted(x["elev_m"] for x in baja + alta)
+    hueco = None
+    if baja and alta:
+        lo = max(x["elev_m"] for x in baja)
+        hi = min(x["elev_m"] for x in alta)
+        hueco = {"ultima_baja_m": lo, "primera_alta_m": hi,
+                 "amplitud_m": hi - lo,
+                 "ciudad_ultima_baja": max(baja, key=lambda x: x["elev_m"])["ciudad"],
+                 "ciudad_primera_alta": min(alta, key=lambda x: x["elev_m"])["ciudad"]}
+    return {
+        "cota_m": PISO_COTA_M,
+        "criterio": ("piso de la Selva Alta (Rupa Rupa) en Pulgar Vidal (1941), "
+                     "aplicado a la elevacion mediana del AOI; no es un cuantil "
+                     "de la muestra"),
+        "elevaciones_ordenadas_m": ev,
+        "hueco_en_la_cota": hueco,
+        "sobre_1000_m": sorted(
+            [(x["ciudad"], x["elev_m"]) for x in alta if x["elev_m"] > 1000.0],
+            key=lambda t: -t[1]),
+        "selva_baja": resumen(baja),
+        "selva_alta": resumen(alta),
+        "sin_elevacion": [x["ciudad"] for x in g["sin_elevacion"]],
+        "contraste": {
+            "suhi": _mannwhitney([x["suhi_med_C"] for x in baja],
+                                 [x["suhi_med_C"] for x in alta]),
+            "ref_bosque": _mannwhitney([x["ref_bosque_C"] for x in baja],
+                                       [x["ref_bosque_C"] for x in alta]),
+            "brecha": _mannwhitney([x["brecha_C"] for x in baja],
+                                   [x["brecha_C"] for x in alta]),
+            "sen": _mannwhitney([x["sen_C_decada"] for x in baja],
+                                [x["sen_C_decada"] for x in alta]),
+            "n_anios": _mannwhitney([x["n_anios"] for x in baja],
+                                    [x["n_anios"] for x in alta]),
+            "noche_eco": _mannwhitney([x["noche_eco_C"] for x in baja],
+                                      [x["noche_eco_C"] for x in alta]),
+            "nota": ("U de Mann-Whitney bilateral; None donde no hay tres "
+                     "valores por grupo o scipy no esta disponible"),
+        },
+    }
+
+
+# --------------------------------------------------------------------------
 
 def volcado(d):
     L = []
@@ -670,6 +814,42 @@ def volcado(d):
             if k in bm:
                 w("     %-10s sigma = %.3f C (n=%d) -> B = %.1f anios"
                   % (k, bm[k]["sigma_C"], bm[k]["n_ciudades"], bm[k]["B_anios"]))
+    pa = d.get("pisos_altitudinales") or {}
+    if pa.get("selva_baja") and pa.get("selva_alta"):
+        w("")
+        w("--- Pisos altitudinales: Selva Baja frente a Selva Alta (cota %d m)"
+          % pa["cota_m"])
+        h = pa["hueco_en_la_cota"]
+        if h:
+            w("     el corte cae en un hueco de %d m: %s %d m frente a %s %d m"
+              % (h["amplitud_m"], h["ciudad_ultima_baja"], h["ultima_baja_m"],
+                 h["ciudad_primera_alta"], h["primera_alta_m"]))
+        for k, etq in (("selva_baja", "Selva Baja"), ("selva_alta", "Selva Alta")):
+            v = pa[k]
+            w("  %s (n = %d, %d a %d m)"
+              % (etq, v["n_ciudades"], v["elev_min_m"], v["elev_max_m"]))
+            w("     SUHI %.2f C (%.2f a %.2f) | bosque %.2f C | brecha %.2f C"
+              % (v["suhi_mediana_C"], v["suhi_min_C"], v["suhi_max_C"],
+                 v["ref_bosque_mediana_C"], v["brecha_mediana_C"]))
+            w("     sen %+.3f C/decada | al alza %d/%d | significativas %d"
+              % (v["sen_mediana_C_decada"], v["al_alza"], v["con_sen"],
+                 v["significativas_hr"]))
+            w("     soporte: serie %d anios (minimo %d) | %d/%d resuelven 1 km"
+              % (v["n_anios_mediana"], v["n_anios_min"], v["con_1km"],
+                 v["con_px1km"]))
+            w("     1 km diurno %s | noche ECOSTRESS %s"
+              % ("%+.2f C" % v["dia_modis1km_mediana_C"]
+                 if v["dia_modis1km_mediana_C"] is not None else "s/d",
+                 "%+.2f C" % v["noche_eco_mediana_C"]
+                 if v["noche_eco_mediana_C"] is not None else "s/d"))
+        w("     contraste (U de Mann-Whitney bilateral):")
+        for k in ("suhi", "ref_bosque", "brecha", "sen", "n_anios", "noche_eco"):
+            u = pa["contraste"].get(k)
+            w("       %-12s %s" % (k, "U = %.1f, p = %.4f" % (u["U"], u["p"])
+                                   if u else "s/d"))
+        if pa["sobre_1000_m"]:
+            w("     por encima de los 1 000 m (fuera del techo de Rupa Rupa): %s"
+              % ", ".join("%s %d" % (c, e) for c, e in pa["sobre_1000_m"]))
     x = d["exposicion"]
     w("")
     w("--- Exposicion al extremo (lo que el nivel mediano esconde)")
@@ -719,6 +899,7 @@ def main():
         "escalon_placebo": escalon_placebo(amazonicas),
         "cobertura": cobertura(amazonicas),
         "utfvi_variantes": utfvi_variantes(amazonicas, filas),
+        "pisos_altitudinales": pisos_altitudinales(filas),
         "bloque_minimo": None,  # se rellena abajo: necesita tau medido
         "exposicion": exposicion(filas),
     }

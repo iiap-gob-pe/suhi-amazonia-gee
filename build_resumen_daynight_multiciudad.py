@@ -4,7 +4,7 @@ Consolida, por ciudad, el SUHI de TODOS los sensores térmicos disponibles en su
 dos fases, con las banderas de soporte que impiden confundir un valor robusto con
 uno apoyado en pocas celdas:
 
-  DÍA    Landsat 30 m (serie DW 2016-2025, sobre impermeable_t)  <- el fino, la referencia
+  DÍA    Landsat 30 m (serie MapBiomas 1985-2025, nivel mediano)  <- el fino, la referencia
          MODIS 1 km (media de la serie 2000-2025)
          VIIRS 1 km (media de la serie 2012-2025)
   NOCHE  MODIS 1 km / VIIRS 1 km (medias de serie)
@@ -61,32 +61,42 @@ def _serie_mean(fp, col):
 
 
 def _landsat_day(city):
-    """SUHI diurno fino (Landsat 30 m sobre impermeable_t), media de la serie DW.
+    """Nivel diurno fino: el MISMO que la Tabla 3 del articulo.
 
-    Solo AÑOS PUBLICABLES (cobertura >=90 % en ambas mascaras, §7.5); si la ciudad
-    no tiene ninguno, cae a los `valido` y lo declara en `calidad_dia`.
+    Mediana entre anios de `SUHI_A_expansion_C` sobre los anios cuyo
+    `flag_calidad` esta en `config.FLAGS_UTILES`, leida de la serie MapBiomas.
+    Es la cantidad que `build_cifras_manuscrito.py` publica como nivel por
+    ciudad, de manera que el contraste entre fases y entre rejillas compara lo
+    mismo que la tabla principal.
+
+    Antes tomaba la MEDIA de los anios publicables de `resumen_anual_dw.csv`, la
+    serie Dynamic World de 2016-2025. Eso daba entre cinco y diez anios por
+    ciudad frente a los 29 a 41 de la serie principal, de modo que el cociente
+    noche/dia y la correlacion entre fases cruzaban dos soportes distintos; lo
+    senialo la revision v6. Dynamic World sale del articulo por decision del
+    autor el 2026-12-08: aqui ya no se lee esa serie, ni como respaldo.
     """
-    fp = os.path.join(ROOT, city, "resumen_anual_dw.csv")
-    if not os.path.isfile(fp):
-        fp = os.path.join(ROOT, city, "resumen_anual_mapbiomas.csv")
+    fp = os.path.join(ROOT, city, "resumen_anual_mapbiomas.csv")
     if not os.path.isfile(fp):
         return None, 0, ""
-    porflag = {}
+    vals = []
     with open(fp, encoding="utf-8") as fh:
         for r in csv.DictReader(fh):
+            if (r.get("flag_calidad") or "").strip() not in config.FLAGS_UTILES:
+                continue
             v = (r.get("SUHI_A_expansion_C") or "").strip()
             if not v:
                 continue
             try:
-                porflag.setdefault((r.get("flag_calidad") or "").strip(),
-                                   []).append(float(v))
+                vals.append(float(v))
             except ValueError:
                 pass
-    for flag in ("publicable", "valido"):
-        vals = porflag.get(flag)
-        if vals:
-            return round(sum(vals) / len(vals), 2), len(vals), flag
-    return None, 0, ""
+    if not vals:
+        return None, 0, ""
+    vals.sort()
+    n = len(vals)
+    med = vals[n // 2] if n % 2 else (vals[n // 2 - 1] + vals[n // 2]) / 2.0
+    return round(med, 2), n, "mapbiomas_flags_utiles"
 
 
 def _expfija(city, tags_prefijo=None, tag=None):
@@ -238,7 +248,7 @@ def main():
     def f(v):
         return "  -  " if v is None else f"{v:+5.2f}"
 
-    lines = [f"# SUHI día y noche, todos los sensores ({len(rows)} ciudades)", "",
+    lines = [f"# SUHI día y noche, todos los sensores ({len(filas)} ciudades)", "",
              "| Ciudad | elev (m) | DÍA L30m | DÍA MODIS | DÍA VIIRS | NOCHE MODIS | "
              "NOCHE VIIRS | NOCHE ECO 70m | NOCHE ASTER 90m | banderas |",
              "|---|---|---|---|---|---|---|---|---|---|"]

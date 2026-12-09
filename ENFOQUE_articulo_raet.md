@@ -185,18 +185,26 @@ dos lo son respecto de la referencia y de la resolución.
 
 ## 4. El título
 
-El título queda sin subtítulo. **Decidido por el autor el 2026-12-02:** se adopta
-en castellano «Isla de calor superficial urbana en treinta ciudades de la Amazonía
-peruana medida contra un bosque de referencia que también se calienta, 1985-2025»,
-y en inglés «Surface urban heat island in thirty Peruvian Amazon cities measured
-against a warming forest reference, 1985-2025».
+El título queda sin subtítulo. **Decidido por el autor el 2026-12-08:** se adopta
+en castellano «Referencia forestal y soporte de observación en la isla de calor
+de treinta ciudades amazónicas», y en inglés «Forest reference and observational
+support in the surface heat island of thirty Amazonian cities».
 
-Nombra el fenómeno, la muestra, el lugar, contra qué se mide y el hecho de que
-eso contra lo que se mide no es un termómetro fijo. No nombra la fase, y la
-omisión es deliberada: el artículo deja de ser solo diurno, porque los productos
+Nombra los dos ejes de la reformulación de 3 y la muestra, y no nombra la fase,
+omisión deliberada: el artículo deja de ser solo diurno, porque los productos
 nocturnos finos de ECOSTRESS y ASTER se bajaron para las treinta ciudades el 2 de
 diciembre y la noche pasa a ser un resultado con sección propia, de modo que
 anunciar «diurna» describiría mal lo que el artículo contiene.
+
+**Lo que sustituye y por qué.** El título adoptado el 2026-12-02 era «Isla de
+calor superficial urbana en treinta ciudades de la Amazonía peruana medida contra
+un bosque de referencia que también se calienta, 1985-2025», con su equivalente
+inglés. Tenía veintitrés palabras en castellano y dieciséis en inglés, sobre el
+máximo de quince de la guía de la revista, que el guion de envío no comprobaba
+—verificado el 2026-12-07—. Y nombraba un solo eje, el de la referencia, cuando
+el artículo se ordena ya por dos. Con el periodo dentro no caben a la vez las
+treinta ciudades y los dos ejes; se eligió conservar los ejes, de modo que el
+rango 1985-2025 queda declarado en el resumen y en el método y no en el título.
 
 Tres decisiones de redacción dentro del propio título merecen quedar escritas,
 porque las tres podrían deshacerse por descuido. Se escribe «medida contra» y no

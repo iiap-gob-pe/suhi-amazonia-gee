@@ -1,6 +1,6 @@
-# Surface urban heat island in thirty Peruvian Amazon cities measured against a warming forest reference, 1985–2025
+# Forest reference and observational support in the surface heat island of thirty Amazonian cities
 
-# Isla de calor superficial urbana en treinta ciudades de la Amazonía peruana medida contra un bosque de referencia que también se calienta, 1985–2025
+# Referencia forestal y soporte de observación en la isla de calor de treinta ciudades amazónicas
 
 **Autores:** [Nombre M. Apellido]¹\*, https://orcid.org/0000-0000-0000-0000
 
@@ -37,9 +37,9 @@ observational support; nighttime heat island; thermal remote sensing.
 
 ---
 
-**To cite this article:** [Apellido, N.M.] 20xx. Surface urban heat island in
-thirty Peruvian Amazon cities measured against a warming forest reference,
-1985–2025. *Revista de Teledetección*, xx, epaperID.
+**To cite this article:** [Apellido, N.M.] 20xx. Forest reference and
+observational support in the surface heat island of thirty Amazonian cities.
+*Revista de Teledetección*, xx, epaperID.
 https://doi.org/10.4995/raet.20xx.xxxx
 
 ---

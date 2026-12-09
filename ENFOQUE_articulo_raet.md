@@ -92,17 +92,21 @@ siete métodos de delimitación, de modo que existe un precedente de formato y u
 comparación obligada y evidente.
 
 La evidencia en mano es inusualmente completa para esta pregunta. El bosque de
-referencia se calienta, y la conclusión sobrevive a restringirlo a la definición
-más estricta, con +0,77 °C por década sobre treinta y dos ciudades-año. La
-descomposición del cambio decenal reparte el sesenta y nueve por ciento al
-término común de las dos superficies y el treinta y uno al diferencial. Las dos
-superficies se calientan acopladas, con correlaciones de 0,88 dentro de cada era
-instrumental, y la impermeable amplifica el forzamiento compartido por un factor
-de 1,5 a 1,7. Y el análisis de sensibilidad de la propia definición está hecho:
-el desacuerdo entre Dynamic World y MapBiomas en bosque inundable es
-térmicamente nulo, mientras que el mosaico agropecuario aporta +0,96 °C, de
-donde se sigue que la SUHI publicada es una subestimación y no una cifra
-inflada, que es la dirección que conviene poder declarar.
+referencia se calienta: las pendientes forestales son positivas en mediana y la
+conclusión sobrevive a restringir la referencia a píxeles de cobertura
+persistente. Las dos superficies se calientan acopladas entre ciudades, con
+correlaciones de 0,918 y 0,864 dentro de cada era instrumental. Y el análisis de
+sensibilidad de la propia definición está hecho.
+
+**Retirado el 2026-12-08.** Este apartado conservaba dos cantidades que dejaron
+de ser resultados por no estar identificadas por el diseño: el reparto de
+sesenta y nueve a treinta y uno entre el término común y el diferencial del
+cambio decenal, y el factor de 1,5 a 1,7 con que la superficie impermeable
+amplificaría el forzamiento compartido. La correlación entre pendientes es
+compatible con variación térmica compartida y con errores de observación
+comunes, y no identifica ni un forzamiento ni una amplificación física. La cifra
+de +0,77 °C por década sobre treinta y dos ciudades-año procedía además de un
+universo que ya no existe.
 
 ### 2.4. El enfoque de la escala
 
@@ -125,13 +129,24 @@ como segundo eje que como columna.
 
 ## 3. El enfoque que se adopta
 
-Se adopta la referencia y la escala como los dos ejes de una sola afirmación,
-que es la siguiente: **lo que mide la isla de calor superficial de una ciudad
-amazónica depende más de contra qué y a qué escala se la mide que del
-crecimiento de la propia ciudad.** La elección se funda en que ese enunciado
-ordena los siete resultados sin dejar ninguno fuera y sin convertir ninguno en
-titular impostado, y en que es una afirmación positiva sobre el fenómeno y no un
-inventario de precauciones.
+**Reformulado por el autor el 2026-12-08, tras la revisión v6.** Hasta esa fecha
+se adoptaba la referencia y la escala como los dos ejes de una sola afirmación:
+que lo que mide la isla de calor superficial de una ciudad amazónica depende
+*más* de contra qué y a qué escala se la mide que del crecimiento de la propia
+ciudad. Esa formulación no estaba estimada. Compara magnitudes obtenidas de
+productos distintos con una asociación entre ciudades, y convierte esa
+yuxtaposición en una jerarquía causal; ordenar los tres términos en una misma
+escala exigiría estimarlos con una incertidumbre común, que este diseño no da.
+
+Se adoptan en su lugar **dos resultados medidos, sin jerarquía entre ellos ni
+frente al crecimiento urbano**: que la referencia forestal no es un termómetro
+invariante, de modo que el indicador describe un contraste entre dos superficies
+que cambian, y que la magnitud reportada depende del soporte de observación. El
+segundo eje se enuncia como soporte y no como resolución, porque los dos
+productos diurnos difieren a la vez en rejilla, periodo, máscaras y agregación,
+y el contraste no aisla la rejilla. El resultado sobre la expansión urbana
+—R² = 0,004— se conserva como lo que es, un resultado negativo sobre esa
+métrica, y no como el término vencido de una comparación.
 
 El orden de los resultados se sigue de ahí. Primero la base descriptiva, que
 conserva el valor regional del enfoque 2.2 sin pedirle que sostenga el artículo:
@@ -140,17 +155,19 @@ la isla de calor diurna existe y es grande en las treinta ciudades, de
 del área impermeable, de 1,5 a 9,6 veces, da un R² de 0,004 frente a la
 tendencia entre ciudades, y el modelo de panel de doscientas sesenta y nueve
 observaciones da un coeficiente de 0,112 frente a 0,277 del término forestal con
-un R² de 0,115 que no permite atribución. Tercero, la razón por la que la
-hipótesis falla, que es el primer eje: el bosque de referencia también se
-calienta, y sus pendientes van acopladas a las urbanas (r = 0,918 y 0,864), de
-modo que el indicador mide contraste y no calentamiento. El reparto común frente
+un R² de 0,115 que no permite atribución. Tercero, el primer eje, que no explica
+el fracaso de la hipótesis sino que acota lo que el indicador mide: el bosque de
+referencia también se calienta, y sus pendientes se correlacionan con las urbanas
+entre ciudades (r = 0,918 y 0,864), de modo que la SUHI describe un contraste y
+no el calentamiento de una de las dos superficies. El reparto común frente
 a diferencial que antes ocupaba este lugar se retiró como resultado el
 2026-12-02 por no estar identificado por el diseño.
 Cuarto, el análisis de sensibilidad de la definición de la referencia, que es la
-respuesta directa a Stewart y a Liu y He. Quinto, el segundo eje: la escala, con
-las dieciocho ciudades que resuelven el kilómetro, las siete sin bosque
-resoluble y el cambio de régimen de la magnitud, de +5,12 °C a 30 m a +2,29 °C
-a 1 km. Sexto, la fase nocturna, que desde el 2 de diciembre tiene cobertura
+respuesta directa a Stewart y a Liu y He. Quinto, el segundo eje: el soporte de
+observación, con las dieciocho ciudades que resuelven el kilómetro, las siete sin
+bosque resoluble y la diferencia de magnitud entre los dos productos diurnos,
++5,12 frente a +2,29 °C, que difieren también en periodo, máscaras y agregación
+y por tanto no aislan la rejilla. Sexto, la fase nocturna, que desde el 2 de diciembre tiene cobertura
 completa y sección propia: un nivel pequeño y positivo —+0,24 °C de mediana con
 ECOSTRESS, el cinco por ciento del diurno— que no guarda proporción con el
 diurno entre ciudades (r = +0,27) y cuyo agregado es interpretable mientras su

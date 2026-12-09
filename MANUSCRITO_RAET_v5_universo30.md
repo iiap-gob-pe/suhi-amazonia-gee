@@ -24,16 +24,16 @@
 
 Interpretar la isla de calor superficial urbana (SUHI) amazónica requiere caracterizar la referencia forestal y el soporte de observación, además del crecimiento urbano. Reconstruimos la SUHI diurna de treinta ciudades peruanas entre 1985 y 2025 con Landsat en una rejilla de 30 m, como diferencia de medianas entre dominios urbano y forestal delimitados anualmente con MapBiomas Perú colección 4 dentro de una geometría fija; retuvimos 1036 años-ciudad. Las medianas multianuales por ciudad van de +3,93 a +8,42 °C; las pendientes medianas de Sen son +0,43 y +0,81 °C/década en las eras L5/L7 y L8/L9, sin demostrar aceleración. El crecimiento relativo del área urbana presentó R² = 0,004 frente a la tendencia entre ciudades, sin identificar la causa de esa escasa asociación. Las pendientes urbana y forestal correlacionan entre ciudades (r = 0,918 y 0,864); las medianas forestales son positivas. Un modelo con corte en 2013 estima un cambio de nivel forestal mediano de +0,93 °C, sin identificar su causa. En dieciocho ciudades, los productos diurnos Landsat y MODIS presentan medianas de +5,12 y +2,29 °C, pero difieren también en periodo, máscaras y agregación, sin aislar resolución. La brecha anual emparejada entre percentil 95 y mediana urbana alcanza 4,09 °C en la ciudad mediana y 9,45 °C en Iquitos. ECOSTRESS presenta una mediana nocturna de +0,24 °C, con pocas noches y sin coincidencia temporal diurna. La SUHI debe acompañarse de sus dos términos y sus soportes.
 
-**Palabras clave:** isla de calor superficial urbana; referencia forestal;
-calentamiento forestal; temperatura de la superficie terrestre; escala de
-observación; isla de calor nocturna; Amazonía.
+**Palabras clave:** referencia forestal; calentamiento forestal; temperatura de
+la superficie terrestre; soporte de observación; isla de calor nocturna;
+teledetección térmica.
 
 ## Abstract
 
 Interpreting Amazonian surface urban heat island (SUHI) requires characterizing the forest reference and observational support, alongside urban growth. We reconstructed daytime SUHI for thirty Peruvian cities during 1985–2025 using Landsat on a 30 m grid, as the difference in median temperatures between urban and forest domains delineated annually with MapBiomas Peru Collection 4 within a fixed geometry; screening retained 1,036 city-year observations. City-level multiannual medians range from +3.93 to +8.42 °C; median Sen slopes are +0.43 and +0.81 °C per decade in the L5/L7 and L8/L9 eras, without demonstrating acceleration. Relative urban-area growth yielded R² = 0.004 against SUHI trend across cities, without identifying the cause of this weak association. Urban and forest slopes correlate across cities (r = 0.918 and 0.864); median forest slopes are positive. A model with a 2013 cut estimates a median forest level change of +0.93 °C, without identifying its cause. Across eighteen cities, daytime Landsat and MODIS products have medians of +5.12 and +2.29 °C, but also differ in period, masks and aggregation, without isolating resolution. The paired annual gap between urban 95th percentile and median reaches 4.09 °C for the median city and 9.45 °C for Iquitos. ECOSTRESS yields a nighttime median of +0.24 °C, based on few nights and without temporal matching to daytime observations. SUHI should be accompanied by both terms and their observational support.
 
-**Keywords:** surface urban heat island; forest reference; forest warming; land
-surface temperature; observation scale; nighttime heat island; Amazon.
+**Keywords:** forest reference; forest warming; land surface temperature;
+observational support; nighttime heat island; thermal remote sensing.
 
 ---
 
@@ -66,6 +66,10 @@ referencia no constituye un termómetro invariante.
 ### 1.1. Objetivos
 
 Nuestro objetivo es cuantificar el cambio de la SUHI a lo largo del periodo estudiado, examinar su asociación con la expansión del área urbana y caracterizar por separado la evolución térmica de los dominios urbano y forestal.
+
+Dos resultados ordenan la exposición, y los dos son medidas y no atribuciones. El primero es que la referencia forestal no es un termómetro invariante: sus pendientes son positivas en mediana y se correlacionan con las urbanas entre ciudades, de modo que el indicador describe un contraste entre dos superficies que cambian y no el calentamiento de la ciudad. El segundo es que la magnitud depende del soporte de observación: los dos productos diurnos de este trabajo dan medianas de +5,12 y +2,29 °C sobre las mismas dieciocho ciudades y difieren a la vez en rejilla, periodo, máscaras y agregación, de manera que el contraste establece la dependencia del soporte y no el efecto aislado de la resolución. Un tercer eje del mismo orden, menor, es la dependencia del estadístico de agregación, que la brecha entre el percentil 95 y la mediana urbana cuantifica.
+
+No comparamos esas sensibilidades con el efecto del crecimiento urbano. El R² de 0,004 que reportamos es un resultado sobre esa métrica de expansión y no una jerarquía entre causas: ordenar la referencia, el soporte y el crecimiento en una misma escala exigiría estimarlos con una incertidumbre común, lo que este diseño no permite.
 
 ### 1.2. Justificación de la definición previa de la unidad de análisis
 
@@ -395,6 +399,8 @@ El modelo con corte en 2013 estima cambios de nivel medianos de +0,93 °C en el 
 ECOSTRESS presenta una mediana nocturna de +0,24 °C en treinta ciudades, positiva en veintiuna. En siete ciudades con los cuatro sensores, sus medianas abarcan 0,19 °C; ECOSTRESS y ASTER coinciden en signo en diecinueve de veintiocho con ambos. Las diferencias de máscara, periodo y muestreo impiden leer la razón con el nivel diurno reciente como atenuación cuantificada del ciclo diario. Las pocas noches tampoco establecen representatividad climatológica, tendencias nocturnas ni un ordenamiento estable de ciudades.
 
 La brecha anual emparejada entre percentil 95 y mediana urbana alcanza 4,09 °C en la ciudad mediana y 9,45 °C en Iquitos. Describe heterogeneidad superficial, sin equivaler a exposición poblacional. La fracción urbana conjunta en clases UTFVI 1 a 3 queda por debajo del 10 % en trece ciudades con media de referencia del área completa. Su dependencia de esa media limita la lectura entre ciudades y no acredita degradación ecológica.
+
+Lo que estos resultados dejan establecido no es una explicación del calentamiento urbano amazónico, sino dos condiciones para medirlo: que la referencia forestal cambia de temperatura y debe declararse junto con el indicador, y que la magnitud reportada depende del soporte de observación con que se obtiene. Las dos son verificables sobre los productos depositados y ninguna requiere atribución causal. Su consecuencia práctica es que una SUHI amazónica publicada sin sus dos términos y sin su soporte no es comparable con otra.
 
 ---
 

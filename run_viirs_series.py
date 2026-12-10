@@ -30,7 +30,6 @@ import rasterio
 
 from suhi_gee import gee_common as G
 from suhi_gee import rejilla as RJ
-from suhi_gee import dynamicworld as DW
 from suhi_gee import viirs as V
 
 print = functools.partial(print, flush=True)
@@ -76,17 +75,12 @@ def main():
     G.init_ee()
     aoi = G.load_aoi(args.city)
     region = aoi.buffer(config.MODIS_BUFFER_M)
-    dry = config.DRY_SEASON_MONTHS[config.CITY_SUBREGION.get(args.city,
-                                                            config.DEFAULT_SUBREGION)]
-    print(f"[{args.city}] mascaras fijas urbano/bosque + agua...")
-    um, br = DW.build_fixed_masks(aoi, config.YEAR_START, config.YEAR_END, dry,
-                                  city=args.city)
-    # el agua invierte su rol termico de noche (mas calida que el bosque por
-    # inercia): se excluye SIEMPRE de ambas mascaras (metodologia §10.5)
-    water = (DW.dw_dryseason_probs(aoi, range(config.YEAR_START, config.YEAR_END + 1), dry)
-             .select("water").gt(0.5))
-    um = um.updateMask(water.Not())
-    br = br.updateMask(water.Not())
+    # DYNAMIC WORLD FUERA (2026-12-09). Aqui se construian en GEE las mascaras
+    # fijas y se les quitaba el agua, y NINGUNA de las dos imagenes se usaba:
+    # el calculo lee las mascaras locales con RJ.mascaras_1km, igual que MODIS.
+    # La exclusion de agua de §10.5 sigue garantizada por construccion, porque
+    # las mascaras MapBiomas son la clase 24 (urbano) y las 3 y 6 (bosque), y
+    # ninguna de las tres incluye la 33 (rio_lago).
 
     # soporte en la grilla de 1 km (igual criterio que la serie MODIS): si el
     # nucleo urbano o la referencia no estan resueltos, se dice explicitamente.

@@ -122,7 +122,7 @@ delimitación del universo se argumenta en el material suplementario.
 
 ### 2.2. Sensores y procesamiento
 
-Ejecutamos el procesamiento en Google Earth Engine (Gorelick et al., 2017). La implementación utiliza las bandas de temperatura superficial Landsat Collection 2 Level 2, ST_B6 en L5/L7 y ST_B10 en L8/L9, convertidas a kelvin mediante DN·0,00341802 + 149,0 y después a grados Celsius. Aplicamos las máscaras de calidad y calculamos la mediana temporal por píxel de las escenas retenidas en cada año. Obtuvimos las descargas de ECOSTRESS (Fisher et al., 2020) y ASTER de NASA LP DAAC, y Sentinel-3 SLSTR L2 LST del Copernicus Data Space Ecosystem (ESA, 2026). Las máscaras provienen de Dynamic World (Brown et al., 2022) para análisis recientes y de MapBiomas Perú colección 4 para la serie principal (MapBiomas, 2026).
+Ejecutamos el procesamiento en Google Earth Engine (Gorelick et al., 2017). La implementación utiliza las bandas de temperatura superficial Landsat Collection 2 Level 2, ST_B6 en L5/L7 y ST_B10 en L8/L9, convertidas a kelvin mediante DN·0,00341802 + 149,0 y después a grados Celsius. Aplicamos las máscaras de calidad y calculamos la mediana temporal por píxel de las escenas retenidas en cada año. Obtuvimos las descargas de ECOSTRESS (Fisher et al., 2020) y ASTER de NASA LP DAAC, y Sentinel-3 SLSTR L2 LST del Copernicus Data Space Ecosystem (ESA, 2026). Todas las máscaras de cobertura proceden de MapBiomas Perú colección 4 (MapBiomas, 2026). Las anuales —superficie impermeable, tejido urbano y bosque de referencia— son la clasificación del año correspondiente. Las dos fijas se derivan de esa misma serie: el dominio urbano máximo, que ancla la banda altitudinal y el anillo de exclusión de la referencia, es la unión de las máscaras anuales de tejido urbano e impermeable sobre 1985–2025, y la referencia forestal persistente es la intersección de las máscaras anuales de bosque sobre 2000–2025, es decir los píxeles clasificados como bosque en los veintiséis años.
 
 En la serie principal Landsat–MapBiomas, los dos términos de la ecuación (1) proceden del mismo producto de cobertura y año. El dominio urbano corresponde a la clase 24, infraestructura urbana, utilizada como aproximación a superficie impermeable en una rejilla de 30 m; el forestal comprende las clases 3 y 6, tierra firme e inundable. Esta simetría no se extiende automáticamente a los productos multisensor de 3.7 y 3.8, cuyas máscaras y periodos difieren. Fijamos la geometría del dominio de
 referencia para definir un entorno comparable con la ciudad que no cambie con
@@ -445,7 +445,7 @@ responsabilidad plena del contenido de la publicación.
 
 ## Disponibilidad de datos y código
 
-Los datos primarios proceden de Landsat y MODIS (USGS/NASA), VIIRS (NOAA/NASA), ECOSTRESS y ASTER (NASA LP DAAC), Sentinel-3 (ESA Copernicus), Dynamic World (Google/WRI) y MapBiomas Perú. El repositorio debe identificarse antes del envío: [repositorio a indicar]. build_cifras_manuscrito.py reúne estadísticas en cifras_manuscrito.json y audita_manuscrito.py comprueba su presencia en el texto, sin verificar su asociación con variable, muestra o afirmación correctas. build_resumen_daynight_multiciudad.py genera resumen_daynight_multiciudad.csv desde productos por ciudad; fig_articulo_raet.py lo lee para las Figuras 5 y 7 y coordina las ocho figuras y la Tabla 7. Los valores +5,50 °C y r = +0,38 de 3.8 proceden de ese resumen, cuyo término diurno es la mediana multianual de la serie principal 1985–2025.
+Los datos primarios proceden de Landsat y MODIS (USGS/NASA), VIIRS (NOAA/NASA), ECOSTRESS y ASTER (NASA LP DAAC), Sentinel-3 (ESA Copernicus) y MapBiomas Perú. El repositorio debe identificarse antes del envío: [repositorio a indicar]. build_cifras_manuscrito.py reúne estadísticas en cifras_manuscrito.json y audita_manuscrito.py comprueba su presencia en el texto, sin verificar su asociación con variable, muestra o afirmación correctas. build_resumen_daynight_multiciudad.py genera resumen_daynight_multiciudad.csv desde productos por ciudad; fig_articulo_raet.py lo lee para las Figuras 5 y 7 y coordina las ocho figuras y la Tabla 7. Los valores +5,50 °C y r = +0,38 de 3.8 proceden de ese resumen, cuyo término diurno es la mediana multianual de la serie principal 1985–2025.
 
 La reproducción desde insumos requiere máscaras, rásteres, inventarios con fechas y horas y productos por ciudad. La sensibilidad necesita suhi_persistente.csv con series y banderas por variante para reconciliar la línea base y emparejar años; la variación interanual necesita ruido_landsat_modis.csv y sus entradas. build_utfvi_urbano.py produce las variantes UTFVI y control de concordancia ráster en utfvi_urbano_multiciudad.csv, cuyos 1179 registros difieren de los 1036 años-ciudad válidos de la serie principal. La brecha térmica se agrega desde diferencias anuales emparejadas y el UTFVI desde fracciones conjuntas anuales, sin operar sobre medianas independientes. Código y resúmenes no sustituyen entrega de insumos ni verificación de filtros.
 
@@ -459,11 +459,6 @@ https://doi.org/10.1126/science.aac8083
 
 
 
-Brown, C.F., Brumby, S.P., Guzder-Williams, B., Birch, T., Hyde, S.B.,
-Mazzariello, J., Czerwinski, W., Pasquarella, V.J., Haertel, R., Ilyushchenko,
-S., Schwehr, K., Weisse, M., Stolle, F., Hanson, C., Guinan, O., Moore, R.,
-Tait, A.M. 2022. Dynamic World, Near real-time global 10 m land use land cover
-mapping. *Scientific Data*, 9, 251. https://doi.org/10.1038/s41597-022-01307-4
 
 Chakraborty, T., Lee, X. 2019. A simplified urban-extent algorithm to
 characterize surface urban heat islands on a global scale and examine vegetation

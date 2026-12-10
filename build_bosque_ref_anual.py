@@ -49,11 +49,19 @@ Definicion
 El DOMINIO geometrico es el mismo que el de 9.6 y se reconstruye en local a
 partir de `dem.tif` (bandas elev / pendiente, misma malla de 30 m):
 
-    banda altitudinal   |elev - elev_mediana(urbano_max)| <= REF_BANDA_ELEV_M
+    banda altitudinal   |elev - elev_mediana(urbano_max_mb)| <= REF_BANDA_ELEV_M
     pendiente           < REF_SLOPE_MAX_DEG
     anillo urbano       fuera de la dilatacion de URBAN_EDGE_BUFFER_M de
-                        urbano_max (misma estructura y radio que
+                        urbano_max_mb (misma estructura y radio que
                         postproc.apply_edge_exclusion)
+
+ENMIENDA del 2026-12-09: el anclaje urbano del dominio era `mask_urbano_max.tif`,
+la envolvente de Dynamic World 2016-2025 a 10 m. Pasa a ser
+`mask_urbano_max_mb.tif`, la union de las mascaras urbanas MapBiomas de
+1985-2025 a 30 m, para que ningun dato del estudio dependa de DW. No es la misma
+mancha: cubre cuatro decenios en vez de uno y en ciudades donde DW sobredetecta
+urbano es bastante menor (Tocache 12 943 px frente a 21 438). Desplaza por tanto
+la mediana altitudinal y el anillo, y con ellos el dominio de la referencia.
 
 Lo que cambia respecto de la congelada es el TEST DE BOSQUE: en vez de las
 probabilidades de Dynamic World del decenio 2016-2025 se exige que MapBiomas
@@ -147,16 +155,21 @@ def dominio_geometrico(cdir):
     depende de la diferencia; queda declarada en la metodologia y en 2.2.
     """
     f_dem = os.path.join(cdir, "dem.tif")
-    f_urb = os.path.join(cdir, "mask_urbano_max.tif")
+    # ANCLAJE URBANO: desde el 2026-12-09 es la envolvente MapBiomas
+    # (`mask_urbano_max_mb.tif`, build_mascaras_mapbiomas_fijas.py --fase urbano)
+    # y no la de Dynamic World. Era la ultima puerta por la que DW entraba en la
+    # serie publicada: el test de bosque ya era MapBiomas, pero la banda
+    # altitudinal y el anillo de 500 m se median sobre la mancha de DW.
+    f_urb = os.path.join(cdir, "mask_urbano_max_mb.tif")
     for fp in (f_dem, f_urb):
         if not os.path.isfile(fp):
             return None, f"falta {os.path.basename(fp)}"
     elev, pend = _bandas_dem(f_dem)
     with rasterio.open(f_dem) as s:
         prof = s.profile
-    # `mask_urbano_max.tif` esta en la malla de 10 m de Dynamic World y el resto
-    # de la referencia en la de 30 m de Landsat: se remuestrea por vecino mas
-    # cercano, igual que hace postproc._read_aligned en toda la cadena.
+    # La envolvente MapBiomas ya esta en la malla de 30 m; se remuestrea igual
+    # por si su extension no coincide pixel a pixel con el DEM, como hacia con
+    # la de 10 m de DW y como hace postproc._read_aligned en toda la cadena.
     with rasterio.open(f_urb) as s:
         urb = s.read(1, out_shape=elev.shape,
                      resampling=rasterio.enums.Resampling.nearest)

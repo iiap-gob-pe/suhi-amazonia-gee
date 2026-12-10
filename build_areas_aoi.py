@@ -41,8 +41,8 @@ from run_todas_ciudades import TODAS
 
 print = functools.partial(print, flush=True)
 
-MASCARAS = [("bosque_ref_fijo_ha", "mask_bosque_ref_fijo.tif"),
-            ("impermeable_max_ha", "mask_impermeable_max.tif")]
+MASCARAS = [("bosque_ref_fijo_ha", config.MASK_BOSQUE_REF_FIJO),
+            ("impermeable_max_ha", config.MASK_IMPERMEABLE_MAX)]
 
 
 def area_mascara(fp):

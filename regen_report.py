@@ -27,8 +27,9 @@ def main():
     out_root = config.city_output_dir(ciudad)
     aoi = gc.load_aoi(ciudad)
 
-    urbmax_path = os.path.join(out_root, "mask_urbano_max.tif")
-    bos_path = os.path.join(out_root, "mask_bosque_ref_fijo.tif")
+    # Mascaras fijas MapBiomas (config, 2026-12-09), no las de Dynamic World.
+    urbmax_path = os.path.join(out_root, config.MASK_URBANO_MAX)
+    bos_path = os.path.join(out_root, config.MASK_BOSQUE_REF_FIJO)
 
     elev_m = DW.city_ref_elev(aoi)
     ref_min_c = config.ref_lst_min_plausible(elev_m)

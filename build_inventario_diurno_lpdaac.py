@@ -141,13 +141,13 @@ def inventario(city, sensor, granulos, lector, res_m, med_range, min_urban_cov):
     cdir = config.city_output_dir(city)
     outdir = os.path.join(cdir, "lst_fina")
     os.makedirs(outdir, exist_ok=True)
-    ref = os.path.join(cdir, "mask_urbano_max.tif")
+    ref = os.path.join(cdir, config.MASK_URBANO_MAX)
     if not os.path.exists(ref):
-        print(f"  [{city}] falta mask_urbano_max.tif -> {sensor} omitido")
+        print(f"  [{city}] falta {config.MASK_URBANO_MAX} -> {sensor} omitido")
         return []
     crs, tr, w, h = _target_grid(ref, res_m)
     um = _mask_to_grid(ref, crs, tr, w, h)
-    br_fp = os.path.join(cdir, "mask_bosque_ref_fijo.tif")
+    br_fp = os.path.join(cdir, config.MASK_BOSQUE_REF_FIJO)
     br = _mask_to_grid(br_fp, crs, tr, w, h) if os.path.exists(br_fp) else None
 
     por_fecha, horas, utc = {}, {}, {}

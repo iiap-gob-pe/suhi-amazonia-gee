@@ -28,7 +28,6 @@ import rasterio
 
 from suhi_gee import gee_common as G
 from suhi_gee import rejilla as RJ
-from suhi_gee import dynamicworld as DW
 from suhi_gee import modis as M
 
 print = functools.partial(print, flush=True)
@@ -105,15 +104,16 @@ def main():
     G.init_ee()
     aoi = G.load_aoi(args.city)
     region = aoi.buffer(config.MODIS_BUFFER_M)
-    dry = config.DRY_SEASON_MONTHS[config.CITY_SUBREGION.get(args.city,
-                                                             config.DEFAULT_SUBREGION)]
-    print("mascaras fijas urbano/bosque + agua...")
-    um, br = DW.build_fixed_masks(aoi, config.YEAR_START, config.YEAR_END, dry,
-                                  city=args.city)
-    # agua fija (DW 2016-2025, cuerpos estables): se excluye del UTFVI
-    water = (DW.dw_dryseason_probs(aoi, range(config.YEAR_START, config.YEAR_END + 1), dry)
-             .select("water").gt(0.5))
-    land = water.Not()
+
+    # DYNAMIC WORLD FUERA (2026-12-09). Aqui habia dos llamadas a DW:
+    #   - `DW.build_fixed_masks(...)`, cuyo resultado NO se usaba en ningun sitio:
+    #     las mascaras del calculo se leen en local con RJ.mascaras_1km. Era un
+    #     viaje al servidor por nada.
+    #   - el agua fija (`water > 0.5` del compuesto DW de estacion seca), que si
+    #     se usa, para excluir cuerpos de agua del UTFVI. Pasa a ser la clase 33
+    #     de MapBiomas en al menos la mitad de los anos
+    #     (build_mascaras_mapbiomas_fijas.py --fase agua), agregada a la rejilla
+    #     de 1 km por fraccion de area como el resto de mascaras.
 
     # SOPORTE EN LA GRILLA DE 1 km. Una mascara de 10 m puede tener area suficiente
     # a 30 m y aun asi NO estar resuelta a 1 km (nucleo urbano pequeño, referencia
@@ -128,10 +128,6 @@ def main():
     moddir = os.path.join(cdir, "modis_1km")
     os.makedirs(moddir, exist_ok=True)
 
-    fp_land = os.path.join(moddir, "land_1km.tif")
-    if not os.path.exists(fp_land):
-        G.download_image(land.rename("land"), region, config.SCALE_MODIS,
-                         fp_land, as_byte=True)
     fp_probe = os.path.join(moddir, "annual_2020.tif")
     if not os.path.exists(fp_probe):
         G.download_image(M.annual_daynight(aoi, 2020)
@@ -140,7 +136,15 @@ def main():
 
     tr, crs, w, h = RJ.grid_de_raster(fp_probe)
     um_a, bm_a, n_urb, n_bos = RJ.mascaras_1km(cdir, tr, crs, w, h)
-    land_a = np.nan_to_num(_lee(fp_land, 1), nan=0) > 0
+    # Tierra = celda de 1 km con menos de la mitad de su area en agua estable
+    # MapBiomas. Si la mascara no esta, se trata todo como tierra y se declara:
+    # callarselo meteria los rios en el UTFVI sin que se notara.
+    fp_agua = os.path.join(cdir, "mask_agua_mb.tif")
+    if os.path.isfile(fp_agua):
+        land_a = RJ.fraccion_mascara(fp_agua, tr, crs, w, h) < 0.5
+    else:
+        land_a = np.ones((h, w), dtype=bool)
+        print("  OJO: sin mask_agua_mb.tif; el UTFVI de 1 km NO excluye agua")
     debil = [k for k, n in (("urbano", n_urb), ("bosque_ref", n_bos))
              if 0 < n < config.MIN_PX_1KM]
     print(f"soporte a 1 km: urbano={n_urb} px, bosque_ref={n_bos} px"

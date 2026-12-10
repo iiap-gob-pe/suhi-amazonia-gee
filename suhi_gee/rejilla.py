@@ -32,8 +32,9 @@ from rasterio.warp import Resampling, reproject
 
 import config
 
-MASCARA_URBANO = "mask_impermeable_max.tif"     # panel impermeable (10.5)
-MASCARA_BOSQUE = "mask_bosque_ref_fijo.tif"
+# Mascaras fijas canonicas: MapBiomas, no Dynamic World (config, 2026-12-09).
+MASCARA_URBANO = config.MASK_IMPERMEABLE_MAX    # panel impermeable (10.5)
+MASCARA_BOSQUE = config.MASK_BOSQUE_REF_FIJO
 
 
 def grid_de_raster(fp):

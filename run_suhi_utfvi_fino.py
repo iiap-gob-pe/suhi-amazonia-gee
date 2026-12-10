@@ -187,12 +187,24 @@ def main():
     args = ap.parse_args()
     cdir = config.city_output_dir(args.city)
     outdir = os.path.join(cdir, "lst_fina")
-    umax = os.path.join(cdir, "mask_urbano_max.tif")
-    br = os.path.join(cdir, "mask_bosque_ref_fijo.tif")
+    # MASCARAS MapBiomas (config, decision del 2026-12-09): ningun dato del
+    # estudio depende de Dynamic World. Antes aqui entraban las tres de DW -el
+    # panel urbano, el bosque congelado y, por `_impermeable_panel`, la union de
+    # impermeables canonicos, que en 2016-2025 son DW a 10 m-. Ahora el panel
+    # impermeable es la union MapBiomas y el numerador anual su mascara `_mb`.
+    # `_impermeable_panel` se conserva sin uso para la rama DW retirada.
+    umax = os.path.join(cdir, config.MASK_URBANO_MAX)
+    br = os.path.join(cdir, config.MASK_BOSQUE_REF_FIJO)
 
-    panel = _impermeable_panel(cdir)   # union impermeable para la noche
+    panel = os.path.join(cdir, config.MASK_IMPERMEABLE_MAX)
+    if not os.path.exists(panel):
+        raise SystemExit(
+            f"[{args.city}] falta {config.MASK_IMPERMEABLE_MAX}: corre antes\n"
+            f"  python build_mascaras_mapbiomas_fijas.py --fase urbano "
+            f"--ciudades {args.city}")
+
     def imp_year(y):
-        fp = os.path.join(cdir, str(y), f"mask_impermeable_{y}.tif")
+        fp = os.path.join(cdir, str(y), f"mask_impermeable_mb_{y}.tif")
         return fp if os.path.exists(fp) else panel
 
     # DIA: todos los anos con E7/E4; mascara impermeable del MISMO ano

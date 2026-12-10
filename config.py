@@ -169,6 +169,26 @@ URBAN_EDGE_BUFFER_M = 500   # anillo de transicion excluido de la referencia (pa
 REF_BANDA_ELEV_M = 150      # banda altitudinal comparable (selva baja, 9.6)
 REF_SLOPE_MAX_DEG = 15.0
 
+# ---------------------------------------------------------------------------
+# MASCARAS FIJAS CANONICAS (decision del autor, 2026-12-09)
+# ---------------------------------------------------------------------------
+# Ningun dato del estudio debe depender de Dynamic World. Las tres mascaras
+# fijas pasan a ser las derivadas SOLO de MapBiomas Peru C4, que produce
+# build_mascaras_mapbiomas_fijas.py:
+#
+#   mask_urbano_max_mb.tif        union de urbano_t MapBiomas 1985-2025
+#   mask_impermeable_max_mb.tif   union de impermeable MapBiomas 1985-2025
+#   mask_bosque_ref_fijo_mb.tif   bosque admisible en TODOS los anos 2000-2025
+#
+# Las de DW (`mask_urbano_max.tif`, `mask_impermeable_max.tif`,
+# `mask_bosque_ref_fijo.tif`) se conservan en disco como historico del proyecto
+# y solo las leen los scripts de la rama DW retirada (rebuild_dw_series_local,
+# fix_impermeable_dw, analiza_persistencia_ref_bosque), que documentan por que
+# se retiro. Todo consumidor del articulo lee estas constantes.
+MASK_URBANO_MAX = "mask_urbano_max_mb.tif"
+MASK_IMPERMEABLE_MAX = "mask_impermeable_max_mb.tif"
+MASK_BOSQUE_REF_FIJO = "mask_bosque_ref_fijo_mb.tif"
+
 # Meses de estacion seca por subregion (calendario subregional, 18.3/18.4).
 # La mascara bosque_ref_fijo se ancla a la estacion seca porque la clasificacion
 # Dynamic World es mas limpia y estable (9.6 / enmienda anual v4.6). NO define el

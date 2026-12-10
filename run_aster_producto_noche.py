@@ -125,10 +125,12 @@ def main():
     # (corrida dia-solo), usar mask_urbano_max (10 m, AOI completo, FASE 1).
     ref = os.path.join(outdir, "LST_night_10m_2020.tif")
     if not os.path.exists(ref):
-        ref = os.path.join(cdir, "mask_urbano_max.tif")
+        ref = os.path.join(cdir, config.MASK_URBANO_MAX)
     crs, tr, w, h = _target_grid(ref, 90.0)
-    um = _mask_to_grid(os.path.join(cdir, "mask_urbano_max.tif"), crs, tr, w, h)
-    br = _mask_to_grid(os.path.join(cdir, "mask_bosque_ref_fijo.tif"), crs, tr, w, h)
+    # Mascaras fijas MapBiomas (config, 2026-12-09), no las de Dynamic World.
+    um = _mask_to_grid(os.path.join(cdir, config.MASK_URBANO_MAX), crs, tr, w, h)
+    br = _mask_to_grid(os.path.join(cdir, config.MASK_BOSQUE_REF_FIJO),
+                       crs, tr, w, h)
 
     def in_win(hh):
         a, b = args.hour_window

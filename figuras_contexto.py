@@ -77,8 +77,8 @@ def fig_aoi(out_root: str, fig_dir: str, year: int) -> str:
 
 def fig_mascaras_rgb(out_root: str, fig_dir: str, year: int, ciudad: str = "iquitos") -> str:
     rgb_p = os.path.join(out_root, str(year), f"RGB_landsat_{year}.tif")
-    urb_p = os.path.join(out_root, "mask_urbano_max.tif")
-    bos_p = os.path.join(out_root, "mask_bosque_ref_fijo.tif")
+    urb_p = os.path.join(out_root, config.MASK_URBANO_MAX)
+    bos_p = os.path.join(out_root, config.MASK_BOSQUE_REF_FIJO)
     if not all(os.path.exists(p) for p in [rgb_p, urb_p, bos_p]):
         return None
     rgb, b, shape = _rgb(rgb_p)

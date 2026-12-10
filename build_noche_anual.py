@@ -133,13 +133,17 @@ def procesar(city: str, sensor: str) -> list:
         print(f"[{city}/{sensor}] sin descargas")
         return []
 
-    ref = os.path.join(root, "mask_urbano_max.tif")
+    # Mascaras fijas MapBiomas (config, decision del 2026-12-09). Antes eran las
+    # de Dynamic World; la urbana venia a 10 m y esta viene a 30 m, asi que la
+    # rejilla de trabajo del sensor nocturno se deriva de una malla mas gruesa.
+    ref = os.path.join(root, config.MASK_URBANO_MAX)
     if not os.path.isfile(ref):
-        print(f"[{city}/{sensor}] falta mask_urbano_max")
+        print(f"[{city}/{sensor}] falta {config.MASK_URBANO_MAX}")
         return []
     crs, tr, w, h = _grid(ref, res)
     um = _mask_grid(ref, crs, tr, w, h)
-    br = _mask_grid(os.path.join(root, "mask_bosque_ref_fijo.tif"), crs, tr, w, h)
+    br = _mask_grid(os.path.join(root, config.MASK_BOSQUE_REF_FIJO),
+                    crs, tr, w, h)
 
     piso = config.night_lst_floor(elev)
     print(f"[{city}/{sensor}] elev={elev if elev is None else round(elev)} m  "

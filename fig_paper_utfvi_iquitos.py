@@ -45,7 +45,7 @@ def read_ds(fp, maxw=900):
 
 def urban_contour(ax, ext_ref):
     """Contorno del área urbana en coordenadas del mapa."""
-    fp = os.path.join(CITY, "mask_urbano_max.tif")
+    fp = os.path.join(CITY, config.MASK_URBANO_MAX)
     with rasterio.open(fp) as ds:
         sc = max(1, ds.width // 900)
         h, w = ds.height // sc, ds.width // sc

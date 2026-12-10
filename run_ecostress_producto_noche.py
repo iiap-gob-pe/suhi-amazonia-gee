@@ -159,12 +159,13 @@ def main():
     # (FASE 1) existe siempre y evita depender del export E7-noche (dia-solo).
     ref = os.path.join(outdir, "LST_night_10m_2020.tif")
     if not os.path.exists(ref):
-        ref = os.path.join(cdir, "mask_urbano_max.tif")
+        ref = os.path.join(cdir, config.MASK_URBANO_MAX)
     crs, tr, w, h = _target_grid(ref, 70.0)
 
-    # mascaras (urbano/bosque/agua) — el urbano se usa tambien para exigir cobertura
-    um_fp = os.path.join(cdir, "mask_urbano_max.tif")
-    br_fp = os.path.join(cdir, "mask_bosque_ref_fijo.tif")
+    # mascaras (urbano/bosque/agua) — el urbano se usa tambien para exigir
+    # cobertura. Desde el 2026-12-09 son las MapBiomas (config), no las de DW.
+    um_fp = os.path.join(cdir, config.MASK_URBANO_MAX)
+    br_fp = os.path.join(cdir, config.MASK_BOSQUE_REF_FIJO)
     um = _mask_to_grid(um_fp, crs, tr, w, h) if os.path.exists(um_fp) else None
     br = _mask_to_grid(br_fp, crs, tr, w, h) if os.path.exists(br_fp) else None
 

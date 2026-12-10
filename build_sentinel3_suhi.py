@@ -63,9 +63,9 @@ def procesa_ciudad(city, min_pasadas=10):
         if um is None:
             tr, crs, w, h = S3.rejilla_nc(ds)
             fu = S3.fraccion_mascara(
-                os.path.join(cdir, "mask_impermeable_max.tif"), tr, crs, w, h)
+                os.path.join(cdir, config.MASK_IMPERMEABLE_MAX), tr, crs, w, h)
             fb = S3.fraccion_mascara(
-                os.path.join(cdir, "mask_bosque_ref_fijo.tif"), tr, crs, w, h)
+                os.path.join(cdir, config.MASK_BOSQUE_REF_FIJO), tr, crs, w, h)
             um, bm = fu >= S3.FRAC_URBANO, fb >= S3.FRAC_BOSQUE
             n_urb, n_bos = int(um.sum()), int(bm.sum())
             # Minimo POR PASADA adaptado al tamaño de la mascara: en una ciudad

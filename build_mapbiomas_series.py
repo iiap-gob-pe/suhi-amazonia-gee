@@ -186,7 +186,10 @@ def main():
     global CIUDAD_TITULO
     CIUDAD_TITULO = opts.ciudad.replace("_", " ").title()
     out_root = config.city_output_dir(opts.ciudad)
-    urbmax = os.path.join(out_root, "mask_urbano_max.tif")
+    # El panel A/C se mide sobre la envolvente urbana MapBiomas desde el
+    # 2026-12-09 (config.MASK_URBANO_MAX): esas dos columnas no se publican,
+    # pero tampoco deben depender de Dynamic World.
+    urbmax = os.path.join(out_root, config.MASK_URBANO_MAX)
     # El denominador es la referencia ANUAL de MapBiomas, una por ano (ver
     # encabezado y build_bosque_ref_anual.py). La congelada ya no se usa.
     if not os.path.isfile(os.path.join(out_root, "bosque_ref_anual.json")):

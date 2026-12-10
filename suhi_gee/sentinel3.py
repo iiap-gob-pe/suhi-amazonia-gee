@@ -105,7 +105,9 @@ def conecta(verbose=True):
 # --------------------------------------------------------------------------
 def bbox_ciudad(cdir, margen_grados=0.0):
     """BBox EPSG:4326 del AOI, leido de una mascara local (no necesita EE)."""
-    for n in ("mask_bosque_ref_fijo.tif", "mask_urbano_max.tif"):
+    # Solo se usa para leer la EXTENSION del AOI, pero se toman igualmente las
+    # mascaras MapBiomas (config, 2026-12-09): ningun producto abre las de DW.
+    for n in (config.MASK_BOSQUE_REF_FIJO, config.MASK_URBANO_MAX):
         fp = os.path.join(cdir, n)
         if os.path.isfile(fp):
             break

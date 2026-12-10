@@ -76,9 +76,9 @@ def modis_suhi_year(out_root: str, year: int, urb_frac_cache=None,
         nod = ds.nodata
         grid = ds
         urb_frac = urb_frac_cache if urb_frac_cache is not None else \
-            _frac_on_grid(os.path.join(out_root, "mask_urbano_max.tif"), ds)
+            _frac_on_grid(os.path.join(out_root, config.MASK_URBANO_MAX), ds)
         bos_frac = bos_frac_cache if bos_frac_cache is not None else \
-            _frac_on_grid(os.path.join(out_root, "mask_bosque_ref_fijo.tif"), ds)
+            _frac_on_grid(os.path.join(out_root, config.MASK_BOSQUE_REF_FIJO), ds)
     for a in (day, night):
         a[a == nod] = np.nan
         a[~np.isfinite(a)] = np.nan
@@ -303,8 +303,10 @@ def main():
             continue
         if urb_fc is None:
             with rasterio.open(mp) as ds:
-                urb_fc = _frac_on_grid(os.path.join(out_root, "mask_urbano_max.tif"), ds)
-                bos_fc = _frac_on_grid(os.path.join(out_root, "mask_bosque_ref_fijo.tif"), ds)
+                urb_fc = _frac_on_grid(os.path.join(out_root,
+                                                    config.MASK_URBANO_MAX), ds)
+                bos_fc = _frac_on_grid(os.path.join(out_root,
+                                                    config.MASK_BOSQUE_REF_FIJO), ds)
         r = modis_suhi_year(out_root, year, urb_fc, bos_fc)
         if r:
             rows.append({k: v for k, v in r.items() if not k.startswith("_")})

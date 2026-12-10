@@ -267,10 +267,13 @@ else:
                           % (_etq, _val))
     # Recuentos nocturnos: cobertura de cada sensor y acuerdo de signo entre los
     # dos finos, que es lo que distingue el agregado del ordenamiento.
-    _pal = {7: u"siete", 8: u"ocho", 10: u"diez", 12: u"doce", 17: u"diecisiete",
-            18: u"dieciocho", 19: u"diecinueve", 21: u"veintiuna",
-            23: u"veintitrés", 28: u"veintiocho", 29: u"veintinueve",
-            30: u"treinta"}
+    _pal = {5: u"cinco", 6: u"seis", 7: u"siete", 8: u"ocho",
+            9: u"nueve", 10: u"diez", 11: u"once", 12: u"doce",
+            14: u"catorce", 15: u"quince", 17: u"diecisiete",
+            18: u"dieciocho", 19: u"diecinueve", 20: u"veinte",
+            21: u"veintiuna", 23: u"veintitrés", 25: u"veinticinco",
+            26: u"veintiséis", 27: u"veintisiete", 28: u"veintiocho",
+            29: u"veintinueve", 30: u"treinta"}
 
     def _hay(n):
         # Se exige la forma en PALABRA: los digitos sueltos aparecen en fechas,
@@ -361,8 +364,8 @@ anchura = {k: len(v["cortes_con_signo_consistente"]) for k, v in pl.items()}
 if anchura["SUHI"] <= 5:
     fallos.append("  el perfil de la SUHI ya no es ancho (%d cortes): "
                   "la redaccion de 3.5 presupone que lo es" % anchura["SUHI"])
-if anchura["LST_bosque"] > 5:
-    fallos.append("  el perfil del bosque ya no es concentrado (%d cortes): "
+if anchura["LST_bosque"] <= 5:
+    fallos.append("  el perfil del bosque ya no es ancho (%d cortes): "
                   "la redaccion de 3.5 presupone que lo es"
                   % anchura["LST_bosque"])
 

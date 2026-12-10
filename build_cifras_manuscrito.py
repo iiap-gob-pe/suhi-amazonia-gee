@@ -653,6 +653,7 @@ def pisos_altitudinales(filas):
         f["dia_modis1km_C"] = _num(r.get("dia_modis1km"))
         f["noche_eco_C"] = _num(r.get("noche_ecostress70m"))
         f["px1km_urb"] = _num(r.get("px1km_urb"))
+        f["px1km_bos"] = _num(r.get("px1km_bos"))
         if e is None:
             g["sin_elevacion"].append(f)
         elif e < PISO_COTA_M:
@@ -664,7 +665,12 @@ def pisos_altitudinales(filas):
         if not fs:
             return None
         sen = [x["sen_C_decada"] for x in fs if x["sen_C_decada"] is not None]
-        px = [x["px1km_urb"] for x in fs if x["px1km_urb"] is not None]
+        # El producto de 1 km necesita LAS DOS caras: celdas urbanas y
+        # celdas de bosque de referencia. Hasta el 2026-12-10 esto contaba
+        # solo las urbanas, y con la referencia MapBiomas estricta el cuello
+        # de botella es el bosque, no el tejido.
+        px = [min(x["px1km_urb"], x["px1km_bos"]) for x in fs
+              if x["px1km_urb"] is not None and x["px1km_bos"] is not None]
         return {
             "n_ciudades": len(fs),
             "ciudades": [x["ciudad"] for x in fs],

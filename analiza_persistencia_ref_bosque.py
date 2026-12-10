@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Auditoria de PERSISTENCIA del bosque de referencia (mask_bosque_ref_fijo).
+"""Auditoria de PERSISTENCIA del bosque de referencia.
 
 El supuesto declarado en suhi_gee/mapbiomas.py -"el bosque de referencia estable
 2016-2025 fue bosque tambien en 1985-2015 (la deforestacion amazonica es
@@ -10,7 +10,8 @@ anual completa de MapBiomas Peru C4 (mb_label_<ano>.tif, 30 m, 1985-2025).
 Tres pasos, todos LOCALES (ningun acceso a Earth Engine):
 
   1. PERSISTENCIA. Para cada ciudad y cada ano, la fraccion de los pixeles de
-     mask_bosque_ref_fijo.tif que MapBiomas clasifica como bosque admisible.
+     MASCARA_PARTIDA (el dominio geometrico) que MapBiomas clasifica como
+     bosque admisible.
      Se reportan DOS definiciones de admisible, porque cual cuenta es una de
      las decisiones en discusion:
         estricta  = clase 3 (bosque de tierra firme), la que fija MB_FOREST_CLASS
@@ -46,6 +47,17 @@ Salidas (sufijos propios; no se sobrescribe ningun producto canonico):
   persistencia_referencia_multiciudad.csv     resumen por ciudad
   persistencia_efecto_suhi.csv                nivel/tendencia original vs persistente
 
+
+ENMIENDA del 2026-12-10: la mascara de PARTIDA era `mask_bosque_ref_fijo.tif`,
+la congelada de Dynamic World. Pasa a ser `mask_bosque_ref_dominio.tif`, el
+dominio geometrico de la referencia anual -banda altitudinal, pendiente y anillo
+de exclusion, sin ningun test de bosque-, por dos razones. La primera es que
+ningun dato del estudio puede depender de DW. La segunda es que la fija
+MapBiomas no sirve de partida aqui: se define como bosque en todos los anos de
+2000-2025, asi que medir dentro de ella la fraccion que es bosque todos los anos
+daria el 100 % por construccion. El dominio geometrico no prejuzga la cobertura
+y es la referencia correcta para preguntar cuanta de ella es bosque persistente.
+
 Uso:
     python analiza_persistencia_ref_bosque.py --todas
     python analiza_persistencia_ref_bosque.py --ciudad iquitos --force
@@ -68,6 +80,9 @@ import rasterio
 import config
 from suhi_gee import report as R
 
+# Mascara de partida de la auditoria: el dominio geometrico de la referencia
+# anual, sin ningun test de bosque (ver ENMIENDA del 2026-12-10, arriba).
+MASCARA_PARTIDA = "mask_bosque_ref_dominio.tif"
 ADMISIBLE = {"estricta": (3,), "amplia": (3, 6)}
 CLASES_APARTE = (4, 9)          # bosque seco y plantacion: se reportan, no cuentan
 ANIOS = list(range(config.MAPBIOMAS_YEAR_START, config.MAPBIOMAS_YEAR_END + 1))
@@ -119,7 +134,7 @@ def anios_disponibles(cdir):
 # Paso 1: persistencia
 # --------------------------------------------------------------------------
 def persistencia(ciudad, cdir, fh):
-    ref, prof_ref, _ = _leer(os.path.join(cdir, "mask_bosque_ref_fijo.tif"))
+    ref, prof_ref, _ = _leer(os.path.join(cdir, MASCARA_PARTIDA))
     refm = (ref == 1)
     n_ref = int(refm.sum())
     if n_ref == 0:
@@ -242,12 +257,12 @@ def suhi_persistente(ciudad, cdir, mascaras, ys, fh):
 
     `anual` es la referencia VIGENTE desde el 2026-12-01 (MapBiomas del propio
     ano, build_bosque_ref_anual.py) y por tanto la linea base de la comparacion;
-    `orig` es la congelada de Dynamic World, ya retirada, que se conserva como
-    historico; las tres `pers` son las variantes persistentes, que se midieron
-    pero no se adoptaron. Las cinco comparten numerador y escenas, de modo que
+    `dominio` es el dominio geometrico entero, sin test de bosque, que sirve
+    de cota superior; las tres `pers` son las variantes persistentes, que se
+    midieron pero no se adoptaron. Las cinco comparten numerador y escenas, de modo que
     la unica cosa que varia entre columnas es el denominador.
     """
-    refs = {"orig": os.path.join(cdir, "mask_bosque_ref_fijo.tif"),
+    refs = {"dominio": os.path.join(cdir, MASCARA_PARTIDA),
             "pers": mascaras["amplia"], "pers_p95": mascaras["amplia_p95"],
             "pers_c3": mascaras["estricta"]}
     # La anual no es una mascara fija: se carga dentro del bucle de anos.
@@ -359,7 +374,7 @@ def suhi_persistente(ciudad, cdir, mascaras, ys, fh):
 # seco la referencia de Dynamic World es bosque SECO, que MapBiomas rotula 4, y
 # excluirla hace desaparecer la referencia por definicion, no por deforestacion.
 def direccion(ciudad, cdir, fh):
-    ref, _, _ = _leer(os.path.join(cdir, "mask_bosque_ref_fijo.tif"))
+    ref, _, _ = _leer(os.path.join(cdir, MASCARA_PARTIDA))
     refm = (ref == 1)
     n_ref = int(refm.sum())
     if n_ref == 0:
@@ -502,7 +517,7 @@ def agregar():
         # `anual` es la referencia vigente y por tanto la LINEA BASE: las
         # diferencias se miden contra ella, no contra la congelada.
         BASE = "anual"
-        VARIANTES = ("orig", "pers", "pers_p95", "pers_c3")
+        VARIANTES = ("dominio", "pers", "pers_p95", "pers_c3")
         for k in (BASE,) + VARIANTES:
             if f"SUHI_{k}_C" not in d.columns:
                 continue

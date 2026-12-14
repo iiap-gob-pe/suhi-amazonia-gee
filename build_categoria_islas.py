@@ -295,7 +295,10 @@ def main() -> None:
     ap.add_argument("--ciudad", nargs="+")
     o = ap.parse_args()
 
-    ciudades = o.ciudad or config.ciudades_estudio(SERIE)
+    # Universo MEDIDO (config.ciudades_analizadas): este producto se cita
+    # como resultado, de modo que no puede incluir una ciudad sin ningun
+    # ano util. Ver la nota de ciudades_analizadas en config.py.
+    ciudades = o.ciudad or config.ciudades_analizadas(SERIE)
     apunta("universo: %d ciudades de la serie homogenea" % len(ciudades))
 
     # --- intensidad y extremo -------------------------------------------

@@ -20,7 +20,10 @@ import statistics as st
 import config
 # Universo del estudio, no la lista de procesamiento: las no amazonicas
 # (Chachapoyas, Bagua Grande, Jaen) quedan fuera de todo informe final.
-TODAS = config.ciudades_estudio()
+# Universo MEDIDO (config.ciudades_analizadas): este producto se cita
+# como resultado, de modo que no puede incluir una ciudad sin ningun
+# ano util. Ver la nota de ciudades_analizadas en config.py.
+TODAS = config.ciudades_analizadas("resumen_anual.csv")
 
 ROOT = config.OUTPUT_DIR
 

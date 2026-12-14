@@ -23,7 +23,10 @@ ROOT = config.OUTPUT_DIR
 # ninguna de las 19 ampliaciones ya procesadas.
 # Esta tabla usa la serie HOMOGENEA MapBiomas, que solo existe para las 15
 # primeras ciudades, asi que su universo son las 12 amazonicas de entre ellas.
-CITIES = config.ciudades_estudio("resumen_anual_mapbiomas.csv")
+# Universo MEDIDO (config.ciudades_analizadas): este producto se cita
+# como resultado, de modo que no puede incluir una ciudad sin ningun
+# ano util. Ver la nota de ciudades_analizadas en config.py.
+CITIES = config.ciudades_analizadas("resumen_anual_mapbiomas.csv")
 SUBREG = {"iquitos": "loreto_ucayali", "pucallpa": "loreto_ucayali",
           "yurimaguas": "loreto_ucayali", "puerto_maldonado": "selva_sur",
           "jaen": "selva_alta_norte", "bagua_grande": "selva_alta_norte",

@@ -66,7 +66,10 @@ import config
 from procedencia import sello
 # Universo del ESTUDIO, no la lista de procesamiento: las tres no
 # amazonicas quedan fuera de todo analisis e informe (config, 2026-11-30).
-TODAS = config.ciudades_estudio()
+# Universo MEDIDO (config.ciudades_analizadas): este producto se cita
+# como resultado, de modo que no puede incluir una ciudad sin ningun
+# ano util. Ver la nota de ciudades_analizadas en config.py.
+TODAS = config.ciudades_analizadas("resumen_anual.csv")
 
 print = functools.partial(print, flush=True)
 

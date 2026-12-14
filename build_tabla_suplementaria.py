@@ -18,7 +18,10 @@ ROOT = config.OUTPUT_DIR
 # lista de 15 ciudades cableada a mano que incluia a Jaen, Bagua Grande y
 # Chachapoyas -las tres incumplen C1, region natural Selva- y que no recogia
 # ninguna de las 19 ampliaciones ya procesadas.
-CITIES = config.ciudades_estudio()
+# Universo MEDIDO (config.ciudades_analizadas): este producto se cita
+# como resultado, de modo que no puede incluir una ciudad sin ningun
+# ano util. Ver la nota de ciudades_analizadas en config.py.
+CITIES = config.ciudades_analizadas("resumen_anual.csv")
 NAME = {"puerto_maldonado": "Pto. Maldonado", "nueva_cajamarca": "N. Cajamarca",
         "bagua_grande": "Bagua Grande", "tingo_maria": "Tingo María",
         "la_merced": "La Merced"}

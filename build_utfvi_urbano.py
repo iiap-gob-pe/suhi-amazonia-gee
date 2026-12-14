@@ -154,7 +154,10 @@ def anios_de(ciudad: str) -> List[int]:
 
 
 def main() -> int:
-    ciudades = config.ciudades_estudio()
+    # Universo MEDIDO (config.ciudades_analizadas): este producto se cita
+    # como resultado, de modo que no puede incluir una ciudad sin ningun
+    # ano util. Ver la nota de ciudades_analizadas en config.py.
+    ciudades = config.ciudades_analizadas("resumen_anual.csv")
     if "--ciudad" in sys.argv:
         ciudades = [sys.argv[sys.argv.index("--ciudad") + 1]]
     fp = os.path.join(config.OUTPUT_DIR, CSV_SALIDA)

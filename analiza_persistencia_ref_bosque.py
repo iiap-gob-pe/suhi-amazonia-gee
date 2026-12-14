@@ -479,9 +479,14 @@ def agregar():
     # Las DOS exclusiones del estudio: no amazonicas y sin soporte en la
     # referencia (Quillabamba, 2026-12-02). Filtrar solo por `es_amazonica`
     # metia aqui una ciudad que ningun otro agregado cuenta.
+    # Y la TERCERA, desde el 2026-12-13: las que no conservan ningun ano util.
+    # Filtrar solo por soporte dejaba aqui a Nauta, cuyos nueve anos cayeron al
+    # subir COVERAGE_MIN a 0,80 y que ya no aparece en ningun otro agregado.
+    medidas = set(config.ciudades_analizadas())
     cs = [c for c in sorted(os.listdir(D))
           if os.path.isfile(os.path.join(D, c, "persistencia_referencia.json"))
-          and config.es_amazonica(c) and config.tiene_soporte(c)]
+          and config.es_amazonica(c) and config.tiene_soporte(c)
+          and c in medidas]
     fp_res, fp_ef = [], []
     for c in cs:
         with open(os.path.join(D, c, "persistencia_referencia.json"),
@@ -589,9 +594,7 @@ def main():
     D = config.OUTPUT_DIR
     cs = o.ciudad or []
     if o.todas:
-        cs = [c for c in sorted(os.listdir(D))
-              if not c.startswith(("_", "."))
-              and os.path.isfile(os.path.join(D, c, "resumen_anual_mapbiomas.csv"))]
+        cs = config.ciudades_analizadas("resumen_anual_mapbiomas.csv")
     if not cs:
         ap.error("hace falta --ciudad, --todas o --agregar")
     os.makedirs(LOG_DIR, exist_ok=True)

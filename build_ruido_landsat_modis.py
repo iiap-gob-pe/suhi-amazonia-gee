@@ -52,7 +52,10 @@ from procedencia import sello
 # Universo canonico desde disco (config.ciudades_estudio): la comparacion
 # usa la serie HOMOGENEA MapBiomas, que solo existe para las 15 primeras,
 # y de ellas se excluyen Jaen, Bagua Grande y Chachapoyas por incumplir C1.
-TODAS = config.ciudades_estudio("resumen_anual_mapbiomas.csv")
+# Universo MEDIDO (config.ciudades_analizadas): este producto se cita
+# como resultado, de modo que no puede incluir una ciudad sin ningun
+# ano util. Ver la nota de ciudades_analizadas en config.py.
+TODAS = config.ciudades_analizadas("resumen_anual_mapbiomas.csv")
 
 print = functools.partial(print, flush=True)
 

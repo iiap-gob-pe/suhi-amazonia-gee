@@ -384,6 +384,50 @@ def ciudades_estudio(serie="resumen_anual.csv", solo_amazonicas=True,
         out.append(c)
     return out
 
+
+SERIE_PRINCIPAL = "resumen_anual_mapbiomas.csv"
+
+
+def ciudades_analizadas(serie=SERIE_PRINCIPAL, **kw):
+    """Universo MEDIDO: las que conservan al menos un ano util.
+
+    `serie` es, como en `ciudades_estudio`, el producto por ciudad que el
+    llamador necesita encontrar en disco. La UTILIDAD, en cambio, se juzga
+    siempre sobre SERIE_PRINCIPAL: lo que decide si una ciudad entra en un
+    agregado publicable es si la serie homogenea del estudio le deja algun ano,
+    no si el producto auxiliar que lea el generador trae o no una columna de
+    calidad.
+
+    `ciudades_estudio` devuelve el universo DESCUBIERTO -las que tienen la serie
+    en disco-, y no es lo mismo. Una ciudad puede tener cuarenta anos de serie y
+    ningun ano que pase el control de calidad; a Nauta le ocurrio el 2026-12-13
+    al subir COVERAGE_MIN a 0,80. Mientras cada generador decidia por su cuenta
+    si filtraba por `flag_calidad`, la exclusion dependia de que todos acertaran:
+    `nivel`, `tendencia` y `cobertura` filtraban, el bloque del UTFVI no filtraba
+    en absoluto y el de las eras dependia de que el producto en disco estuviera
+    al dia, de modo que Nauta reaparecia en la era L8/L9 con pendientes de -1,46
+    y -1,30 C/decada. Todo agregado que se publique como RESULTADO debe acotarse
+    con esta funcion; `ciudades_estudio` queda para describir el universo y para
+    los inventarios de imagenes, donde una ciudad sin anos utiles sigue teniendo
+    escenas que contar.
+    """
+    import csv
+    import io
+    import os
+    out = []
+    for c in ciudades_estudio(serie, **kw):
+        fp = os.path.join(OUTPUT_DIR, c, SERIE_PRINCIPAL)
+        try:
+            with io.open(fp, encoding="utf-8") as fh:
+                for r in csv.DictReader(fh):
+                    if (r.get("flag_calidad") or "").strip() in FLAGS_UTILES:
+                        out.append(c)
+                        break
+        except OSError:
+            continue
+    return out
+
+
 # ---------------------------------------------------------------------------
 # Control de cobertura valida sobre las mascaras (criterio C5, 4.1.7)
 # ---------------------------------------------------------------------------
@@ -396,11 +440,14 @@ def ciudades_estudio(serie="resumen_anual.csv", solo_amazonicas=True,
 # hace su trabajo; lo que fallaba era admitir una ciudad medida sobre dos tercios
 # de si misma. El umbral cae en un hueco real: la cobertura mediana de Nauta es
 # 0,670 y la de la siguiente ciudad, Iquitos, 0,932, de modo que 0,80 y 0,85 dan
-# el mismo resultado y el desenlace no depende del valor exacto. Retira 16 de los
-# 990 anios-ciudad utiles (1,6 %): los 9 de Nauta, que sale del estudio por regla
-# y no por nombre, 2 de Lamas y uno de Aguaytia, Bellavista, Iquitos y Pangoa;
-# ninguna otra ciudad baja de diez anios. Sobre el agregado no cambia nada
-# apreciable (SUHI mediana 5,388 -> 5,424 C), de modo que es higiene y no rescate.
+# el mismo resultado y el desenlace no depende del valor exacto. Medido sobre el
+# universo entero una vez reetiquetado -la cuenta de 16 anios que figuraba aqui se
+# hizo con solo 12 ciudades reetiquetadas y era falsa-, retira 43 de los 1037
+# anios-ciudad utiles (4 %) repartidos entre 21 localidades: los 9 de Nauta, que
+# sale del estudio por regla y no por nombre, 7 de Requena, que conserva 26, y
+# entre 1 y 3 de las demas. Ninguna otra ciudad baja del minimo operativo. Sobre
+# el agregado no cambia nada apreciable (SUHI mediana 5,388 -> 5,351 C), de modo
+# que es higiene y no rescate.
 COVERAGE_MIN = 0.80         # fraccion minima de pixeles validos por mascara
 COVERAGE_PUBLISHABLE = 0.90 # calidad publicable
 

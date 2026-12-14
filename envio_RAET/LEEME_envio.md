@@ -20,7 +20,7 @@ salen ambos. En `figuras_TIFF_300ppp/` están las ocho figuras como ficheros
 gráficos aparte, en TIFF a 300 puntos por pulgada, que la guía pide además de
 incrustadas.
 
-La fuente editable es `../MANUSCRITO_RAET_v5_universo30.md`. El paquete se
+La fuente editable es `../MANUSCRITO_RAET_v5.md`. El paquete se
 reconstruye con `python build_envio_raet.py`, que exige haber corrido antes
 `python fig_articulo_raet.py` para generar las figuras en `figuras_articulo/`.
 El constructor comprueba por sí mismo los límites de la plantilla y avisa si
@@ -89,10 +89,13 @@ prefiere antes de maquetar.
 Todas las cifras del manuscrito se generan desde las salidas del proyecto y no hay
 ninguna calculada a mano. La fuente única es `cifras_manuscrito.json`, que produce
 `build_cifras_manuscrito.py` sobre las series anuales de las ciudades, y de ahí
-salen tanto el texto como la Tabla 3 y las ocho figuras. El universo es de treinta
-ciudades amazónicas: Jaén, Bagua Grande y Chachapoyas quedan fuera de todo análisis,
-tabla, figura e informe por no ser amazónicas, y Quillabamba queda fuera por falta
-de soporte en la referencia forestal.
+salen tanto el texto como la Tabla 3 y las ocho figuras. El universo medido es de
+veintinueve ciudades amazónicas. Jaén, Bagua Grande y Chachapoyas quedan fuera de
+todo análisis, tabla, figura e informe por no ser amazónicas; Quillabamba queda
+fuera por falta de soporte en la referencia forestal; y Nauta, que sí tiene serie
+en disco, no conserva ningún año que pase el control de calidad, de modo que la
+serie homogénea existe para treinta ciudades y los agregados publicables se
+acotan a las veintinueve que dejan algún año útil.
 
 La reproducibilidad del conjunto la comprueba `audita_reproducibilidad.py`, que
 verifica los productos declarados, los productos por ciudad, las figuras y el

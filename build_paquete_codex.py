@@ -34,7 +34,7 @@ DESTINO_POR_DEFECTO = os.path.join(
     os.path.expanduser("~"), "revision_codex_v6")
 
 DOCUMENTOS = [
-    "MANUSCRITO_RAET_v5_universo30.md",
+    "MANUSCRITO_RAET_v5.md",
     "ENFOQUE_articulo_raet.md",
     "METODOLOGIA_articulo_diurno.md",
     "METODOLOGIA_GEE_variante.md",

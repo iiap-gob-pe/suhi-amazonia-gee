@@ -82,7 +82,7 @@ CADENA = [
      "python fig_sensibilidad_referencia.py"),
     ("audita_manuscrito.py",
      "comprueba que cada cifra del texto este en el JSON",
-     "python audita_manuscrito.py MANUSCRITO_RAET_v5_universo30.md "
+     "python audita_manuscrito.py MANUSCRITO_RAET_v5.md "
      "$SUHI_OUTPUT_DIR/cifras_manuscrito.json"),
     ("audita_reproducibilidad.py",
      "comprueba productos, figuras, rutas clavadas y entorno",
@@ -135,7 +135,7 @@ def anota(manif: list, raiz: str, rel: str, item: str, script: str) -> None:
 
 LEEME = u"""# Paquete de datos y codigo
 
-Acompana al articulo sobre la isla de calor superficial de treinta ciudades
+Acompana al articulo sobre la isla de calor superficial de veintinueve ciudades
 amazonicas peruanas (1985-2025). Contiene los datos tabulares que sostienen
 cada tabla y cada figura, el codigo que los regenera desde Google Earth Engine,
 las figuras publicadas y un manifiesto con la suma de verificacion de todo.
@@ -187,7 +187,7 @@ La reproduccion exacta de las series nocturnas depende de que los inventarios
 de escenas de ECOSTRESS y ASTER sigan disponibles en el LP DAAC con las mismas
 fechas; el articulo documenta cuantas noches sostienen cada ciudad.
 
-El repositorio completo contiene ademas treinta y cuatro scripts con rutas
+El repositorio completo contiene ademas %(n_clavados)d scripts con rutas
 absolutas escritas a mano -generadores de presentaciones, analisis puntuales y
 utilidades de censo- que NO forman parte de la cadena y no se incluyen aqui
 justamente por eso.
@@ -284,8 +284,11 @@ def main() -> None:
         "%d. `%s` — %s\n\n       %s\n" % (i + 1, s, q, cmd)
         for i, (s, q, cmd) in enumerate(CADENA))
     with io.open(os.path.join(raiz, "LEEME.md"), "w", encoding="utf8") as fh:
+        # El numero de scripts con ruta clavada se CUENTA al empaquetar: escrito
+        # a mano decia treinta y cuatro cuando ya eran treinta y cinco.
         fh.write(LEEME % {"commit": commit, "cadena": cadena_txt,
-                          "fecha": datetime.date.today().isoformat()})
+                          "fecha": datetime.date.today().isoformat(),
+                          "n_clavados": AR.audita_rutas()["n_clavados"]})
 
     with io.open(os.path.join(raiz, "MANIFIESTO.json"), "w",
                  encoding="utf8") as fh:

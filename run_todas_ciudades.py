@@ -8,6 +8,7 @@ Uso:
     python run_todas_ciudades.py --y0 1985 --y1 2025           # incluye histórico
     python run_todas_ciudades.py --ciudades pucallpa tarapoto  # subconjunto
     python run_todas_ciudades.py --skip iquitos
+    python run_todas_ciudades.py --incluir-excluidas               # + las 4 fuera del estudio
 """
 
 from __future__ import annotations
@@ -20,9 +21,14 @@ import time
 
 import config
 
-TODAS = ["bagua_grande", "chachapoyas", "iquitos", "jaen", "la_merced", "moyobamba",
-         "nueva_cajamarca", "pucallpa", "puerto_maldonado", "rioja", "satipo",
-         "tarapoto", "tingo_maria", "tocache", "yurimaguas"]
+# El universo se lee de DISCO: las ciudades con AOI fijo delimitado, menos las
+# cuatro excluidas del estudio. Antes era una lista de quince cableada a mano,
+# heredada de cuando el estudio tenia quince ciudades y tres de ellas no eran
+# amazonicas; cualquier `--todas` que la leyera procesaba Jaen, Bagua Grande y
+# Chachapoyas -que estan fuera de todo- y se saltaba las diecinueve ciudades
+# incorporadas despues. Ver `config.ciudades_con_aoi`, que explica por que aqui
+# el criterio es tener AOI y no tener serie.
+TODAS = config.ciudades_con_aoi()
 
 
 def main():
@@ -32,9 +38,13 @@ def main():
     ap.add_argument("--ciudades", nargs="+", default=None, help="subconjunto (default: todas)")
     ap.add_argument("--skip", nargs="+", default=[], help="ciudades a omitir")
     ap.add_argument("--extra", nargs="*", default=[], help="args extra para el pipeline")
+    ap.add_argument("--incluir-excluidas", action="store_true",
+                    help="procesa tambien las tres no amazonicas y quillabamba")
     args = ap.parse_args()
 
-    ciudades = [c for c in (args.ciudades or TODAS) if c not in args.skip]
+    universo = (config.ciudades_con_aoi(solo_amazonicas=False, con_soporte=False)
+                if args.incluir_excluidas else TODAS)
+    ciudades = [c for c in (args.ciudades or universo) if c not in args.skip]
     logdir = os.path.join(config.OUTPUT_DIR, "_logs_multiciudad")
     os.makedirs(logdir, exist_ok=True)
     print(f"FASE 1 LST base — {len(ciudades)} ciudades, años {args.y0}-{args.y1}", flush=True)

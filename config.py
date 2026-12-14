@@ -385,6 +385,35 @@ def ciudades_estudio(serie="resumen_anual.csv", solo_amazonicas=True,
     return out
 
 
+def ciudades_con_aoi(solo_amazonicas=True, con_soporte=True):
+    """Universo PROCESABLE: las que tienen AOI fijo delimitado en INTERIM_DIR.
+
+    `ciudades_estudio` no sirve para el orquestador de la fase 1, porque ese es
+    justamente el que ESCRIBE la serie que aquella busca en disco: pedirsela
+    seria pedir que una ciudad nueva no se procese nunca. Lo que acota el
+    procesamiento es tener AOI, y el AOI vive en INTERIM_DIR/<ciudad>/aoi_fijo.gpkg.
+
+    Aplica por defecto las mismas dos exclusiones del estudio, no por geografia
+    sino por economia: las tres no amazonicas y Quillabamba ya estan procesadas
+    en disco y ningun consumidor del articulo las lee, de modo que volver a
+    correrlas son horas de Earth Engine para productos que nadie abre. Con
+    `solo_amazonicas=False` o `con_soporte=False` vuelven a entrar, que es lo que
+    hace falta si alguna vez hay que regenerar sus productos.
+    """
+    out = []
+    for c in sorted(os.listdir(INTERIM_DIR)):
+        if c.startswith(("_", ".")):
+            continue
+        if not os.path.isfile(os.path.join(INTERIM_DIR, c, "aoi_fijo.gpkg")):
+            continue
+        if solo_amazonicas and not es_amazonica(c):
+            continue
+        if con_soporte and not tiene_soporte(c):
+            continue
+        out.append(c)
+    return out
+
+
 SERIE_PRINCIPAL = "resumen_anual_mapbiomas.csv"
 
 

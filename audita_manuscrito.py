@@ -23,7 +23,7 @@ calcula, y el contraste es que ese valor APAREZCA en el texto. Si una cifra se
 mueve y el manuscrito no se actualiza, el valor nuevo no esta y falla.
 
 Uso:
-    python.exe audita_manuscrito.py MANUSCRITO_RAET_v5_universo30.md \
+    python.exe audita_manuscrito.py MANUSCRITO_RAET_v5.md \
         <OUTPUT_DIR>/cifras_manuscrito.json
 
 Salida con codigo 1 si hay fallos, para poder encadenarlo.

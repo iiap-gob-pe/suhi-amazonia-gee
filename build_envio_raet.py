@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """Comprueba los limites de la plantilla RAET y genera los dos .docx.
 
-1. verifica highlights (85-125 caracteres) y resumenes (<=300 palabras);
+1. verifica titulo, highlights, resumenes y palabras clave contra los limites
+   reales de la guia (ver las constantes y su nota de verificacion mas abajo);
 2. convierte el .md con pandoc usando la plantilla oficial como reference-doc;
 3. reasigna los estilos con nombre propio de la plantilla (PaperTitle, Bodytext...);
 4. activa la numeracion de linea continua que exige la guia;

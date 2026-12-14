@@ -387,7 +387,21 @@ def ciudades_estudio(serie="resumen_anual.csv", solo_amazonicas=True,
 # ---------------------------------------------------------------------------
 # Control de cobertura valida sobre las mascaras (criterio C5, 4.1.7)
 # ---------------------------------------------------------------------------
-COVERAGE_MIN = 0.60         # fraccion minima de pixeles validos por mascara
+# Subido de 0,60 a 0,80 el 2026-12-13. El valor de 0,60 dejaba entrar a Nauta
+# como "valido" con una cobertura urbana mediana de 0,670: un tercio de su mancha
+# urbana no tiene LST, y ese tercio es INTEGRAMENTE clase construida (el 100 % de
+# los px urbanos sin LST en 2018, 2022 y 2025) y optico un 23-38 % mas brillante
+# que el retenido, es decir cubierta metalica, donde la emisividad baja y mal
+# conocida dispara el ST_QA y la temperatura recuperada no es fiable. El filtro
+# hace su trabajo; lo que fallaba era admitir una ciudad medida sobre dos tercios
+# de si misma. El umbral cae en un hueco real: la cobertura mediana de Nauta es
+# 0,670 y la de la siguiente ciudad, Iquitos, 0,932, de modo que 0,80 y 0,85 dan
+# el mismo resultado y el desenlace no depende del valor exacto. Retira 16 de los
+# 990 anios-ciudad utiles (1,6 %): los 9 de Nauta, que sale del estudio por regla
+# y no por nombre, 2 de Lamas y uno de Aguaytia, Bellavista, Iquitos y Pangoa;
+# ninguna otra ciudad baja de diez anios. Sobre el agregado no cambia nada
+# apreciable (SUHI mediana 5,388 -> 5,424 C), de modo que es higiene y no rescate.
+COVERAGE_MIN = 0.80         # fraccion minima de pixeles validos por mascara
 COVERAGE_PUBLISHABLE = 0.90 # calidad publicable
 
 # Piso de cobertura para el nivel DIAGNOSTICO (`cobertura_baja_limpio`). Un año

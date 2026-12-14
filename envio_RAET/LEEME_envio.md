@@ -1,85 +1,103 @@
-# Envío a Revista de Teledetección (RAET) — paquete y lista de verificación
+# Envío a Revista de Teledetección (RAET): paquete, requisitos y lo que falta
 
 Revista: **Revista de Teledetección** (AET / Universitat Politècnica de València).
-Plataforma: https://polipapers.upv.es/index.php/raet
-Sin cargos de envío ni de procesamiento (APC).
+Plataforma de envío: <https://polipapers.upv.es/index.php/raet>. No hay cargos de
+envío ni de procesamiento.
 
-Guía y plantilla descargadas el **2026-11-16** de:
-
-- Guía: https://polipapers.upv.es/index.php/raet/about/submissions
-- Plantilla Word: https://polipapers.upv.es/index.php/raet/libraryFiles/downloadPublic/400
+Los requisitos que se recogen aquí se comprobaron contra la guía de la revista y
+contra su política de autoría en diciembre de 2026, en
+<https://polipapers.upv.es/index.php/raet/Guidelines> y en las páginas de política
+editorial de PoliPapers. Conviene releerlos antes de enviar, porque la revista los
+ha cambiado al menos una vez durante la preparación de este manuscrito.
 
 ## Qué contiene el paquete
 
-| Fichero | Para qué |
-|---|---|
-| `MANUSCRITO_RAET_anonimizado.docx` | **el que se sube como manuscrito principal**: la sección va a revisión ciega |
-| `MANUSCRITO_RAET_completo.docx` | la versión con autoría, para el expediente y para la fase de aceptación |
-| `figuras_TIFF_300ppp/*.tif` | las cinco figuras como ficheros gráficos aparte, que la guía exige además de incrustadas |
-| `*.md` | el texto en Markdown, origen de los dos .docx |
+El fichero que se sube como manuscrito principal es
+`MANUSCRITO_RAET_anonimizado.docx`, porque el artículo va a revisión ciega.
+`MANUSCRITO_RAET_completo.docx` es la versión con autoría, para el expediente
+propio y para la fase de aceptación. Los dos `.md` son el texto de origen del que
+salen ambos. En `figuras_TIFF_300ppp/` están las ocho figuras como ficheros
+gráficos aparte, en TIFF a 300 puntos por pulgada, que la guía pide además de
+incrustadas.
 
-Fuente editable: `../MANUSCRITO_RAET_v3_unidad_analisis.md`
-Se reconstruye con: `python build_envio_raet.py` (requiere antes
-`python fig_raet_unidad_analisis.py` para las figuras).
+La fuente editable es `../MANUSCRITO_RAET_v5_universo30.md`. El paquete se
+reconstruye con `python build_envio_raet.py`, que exige haber corrido antes
+`python fig_articulo_raet.py` para generar las figuras en `figuras_articulo/`.
+El constructor comprueba por sí mismo los límites de la plantilla y avisa si
+alguno queda fuera de rango, de modo que su salida es la verificación, no este
+documento.
 
-## Lista de verificación de la revista
+## Los límites de la plantilla
 
-| Punto de la lista | Estado |
-|---|---|
-| No publicado antes ni en evaluación en otra revista | **lo confirma el autor** |
-| Fichero en formato Word o compatible | hecho: `.docx` |
-| Referencias con dirección web cuando sea posible | hecho: DOI o URL en todas |
-| Cumple los requisitos de estilo y bibliografía | hecho, ver abajo |
-| Preparado para revisión anónima | hecho: usar el fichero `_anonimizado` |
+Son cuatro y están verificados: el título admite como máximo quince palabras, el
+resumen tiene objetivo de doscientas palabras y máximo de doscientas cincuenta,
+las palabras clave van de cuatro a seis, y los highlights de tres a seis. Estos
+valores corrigen los que arrastraba este paquete en noviembre, que daban trescientas
+palabras de resumen y un mínimo de cinco palabras clave y no existían en la guía.
+El límite global es de veinticinco páginas A4 con todo incluido, y ese sí hay que
+comprobarlo abriendo el `.docx` en Word, porque depende de la maquetación final.
 
-## Requisitos de formato, uno por uno
+## Qué pide la revista sobre autoría, y qué no
 
-| Requisito | Estado |
-|---|---|
-| Máximo 25 páginas A4 con todo incluido | **verificar al abrir en Word**: el texto son ~18 páginas más 5 figuras y 8 tablas |
-| Título en inglés y en español, minúsculas salvo la inicial | hecho |
-| Resumen y palabras clave en los dos idiomas | hecho: 286 y 252 palabras (máx. 300) |
-| Al menos 5 palabras clave por idioma | hecho: 6 y 6 |
-| 3 a 5 highlights de 85 a 125 caracteres | hecho: 5, entre 93 y 99 caracteres |
-| Secciones numeradas, negrita 14 pt; subsecciones negrita 12 pt | los estilos `Heading` y `Subheading` de la plantilla ya están aplicados |
-| Numeración de línea continua | hecho: `lnNumType` activado en el documento |
-| Referencias, tablas y pies de figura al final | hecho |
-| Citas en el texto en minúsculas, autor-fecha | hecho |
-| Referencias en APA, alfabéticas, sin agrupar, año **sin paréntesis** | hecho |
-| Figuras en TIFF a 300 ppp, menos de 10 MB cada una | hecho: 0,36 a 0,51 MB |
-| Declaraciones de financiación, contribuciones, conflictos y uso de IA | **plantillas puestas, el autor las completa** |
+Conviene decir primero lo que **no** pide, porque la versión anterior de este
+documento lo daba por exigido: la revista **no requiere ORCID** en ninguna parte
+del proceso, ni fija un número máximo de autores. Tampoco pide declaración de
+conflictos de interés ni de consentimiento informado como secciones del artículo;
+ambas quedan delegadas en la declaración ética general de PoliPapers.
 
-## Lo que falta y solo puede poner el autor
+Lo que sí exige es lo siguiente. El manuscrito lleva los nombres de los autores,
+sus filiaciones y la dirección postal y el correo electrónico del autor de
+correspondencia, aunque la guía lo redacta como recomendación y no como
+obligación. Esos datos de identificación van además en los metadatos del envío en
+OJS, y no en el fichero anonimizado. La declaración **CRediT es obligatoria**, y
+con ella el acuerdo expreso de todos los autores sobre el orden de firma y la
+autorización al autor de correspondencia para actuar en nombre de todos. La
+financiación se declara **por autor**, con el nombre de la entidad, el número
+identificador del fondo y el papel que tuvo la entidad financiadora en el trabajo,
+y si no hubo financiación hay que declararlo explícitamente; va tanto en los
+metadatos como en la última sección antes de las referencias. El depósito de datos
+no es obligatorio pero sí está recomendado, en un repositorio FAIR y con DOI, bajo
+una sección titulada «Disponibilidad de los datos depositados». El uso de
+herramientas de inteligencia artificial debe declararse, y una herramienta de
+inteligencia artificial no puede figurar como autora. Por último, en la fase de
+aceptación hay que firmar la cesión de derechos, con la firma de todos los autores;
+la plantilla está en
+<https://polipapers.upv.es/public/journals/27/assignment_rights_RAET.docx>.
 
-1. **Autoría**: nombre, ORCID, filiación, dirección y correo de correspondencia.
-2. **Financiación**: proyecto o fuente, o la frase de que no hubo financiación externa.
-3. **Contribuciones**: reparto de roles (hay una propuesta CRediT ya redactada).
-4. **Repositorio de datos y código**: la URL o DOI donde se depositará.
-5. **Declaración de uso de IA**: está redactada y declara la herramienta y el uso;
-   conviene revisarla y ajustarla a lo que el autor quiera declarar.
-6. **Dos referencias marcadas**: la cita canónica de MapBiomas Amazonía y la del
-   producto Sentinel-3 SLSTR L2 LST van como referencia web; si existe una
-   publicación canónica, sustituirlas.
-7. **Las figuras incrustadas**: los .docx llevan los pies de figura pero no las
-   imágenes dentro del cuerpo. Hay que insertarlas en Word en su posición, o dejar
-   los pies al final y subir los TIFF como ficheros de figura, que es lo que la guía
-   pide. Revisar cómo lo prefiere la revista.
+## Lo que solo pueden poner los autores
+
+Quedan siete cosas que no se pueden generar desde el código. Los nombres, las
+filiaciones y la dirección y el correo del autor de correspondencia. El reparto
+CRediT por autor, para el que hay una propuesta ya redactada en el manuscrito que
+conviene revisar. La financiación de cada autor, con entidad, número de fondo y
+papel de la entidad, o la declaración explícita de que no hubo. El DOI del
+repositorio donde se depositen los datos y el código. La revisión de la
+declaración de uso de inteligencia artificial, que está redactada y declara la
+herramienta y el uso, para ajustarla a lo que los autores quieran declarar. Las dos
+referencias marcadas en el texto, la cita canónica de MapBiomas Amazonía y la del
+producto Sentinel-3 SLSTR L2 LST, que van como referencia web y conviene sustituir
+si existe publicación canónica. Y la cesión de derechos firmada, ya en aceptación.
+
+Hay además una decisión de formato pendiente: los `.docx` llevan los pies de
+figura pero no las imágenes dentro del cuerpo. Puede insertarse cada figura en su
+posición en Word, o dejar los pies al final y subir los TIFF como ficheros de
+figura, que es lo que la guía pide. Vale la pena confirmar con la revista cuál
+prefiere antes de maquetar.
 
 ## Trazabilidad de las cifras
 
-Todas las cifras del manuscrito salen de las salidas del proyecto y se recalcularon
-para este envío. Dos quedaron corregidas respecto de borradores anteriores:
+Todas las cifras del manuscrito se generan desde las salidas del proyecto y no hay
+ninguna calculada a mano. La fuente única es `cifras_manuscrito.json`, que produce
+`build_cifras_manuscrito.py` sobre las series anuales de las ciudades, y de ahí
+salen tanto el texto como la Tabla 3 y las ocho figuras. El universo es de treinta
+ciudades amazónicas: Jaén, Bagua Grande y Chachapoyas quedan fuera de todo análisis,
+tabla, figura e informe por no ser amazónicas, y Quillabamba queda fuera por falta
+de soporte en la referencia forestal.
 
-- **R² de la expansión urbana: 0,115**, no 0,124. El 0,124 no estaba en ninguna
-  salida del proyecto; venía de un cálculo suelto. El valor reproducible lo genera
-  `fig_raet_unidad_analisis.py`, que además escribe
-  `tabla7_hipotesis_cobertura.csv`. Las otras tres hipótesis quedan en 0,000, 0,027
-  y 0,027 en lugar de 0,007, 0,011 y 0,011. La conclusión no cambia.
-- **Las agregaciones son medianas sobre las 15 ciudades**, controles negativos
-  incluidos, y las tres convenciones de cociente de la Tabla 6 se calculan de
-  maneras distintas. Ahora está declarado en la sección 2.8, porque un revisor lo
-  preguntaría.
-
-Reproducido y verificado contra las salidas: tabla de eras (+1,36/+1,26, +0,84/+0,34,
-+0,55/+0,60), amplificación (1,47/1,91), acoplamiento (r = 0,781/0,825), SUHI al alza
-(12/15 y 13/15), Tingo María por era, y la Tabla 3 completa.
+La reproducibilidad del conjunto la comprueba `audita_reproducibilidad.py`, que
+verifica los productos declarados, los productos por ciudad, las figuras y el
+entorno, con suma de verificación por fichero. El paquete ligero de publicación lo
+construye `build_paquete_publicacion.py`, que deja el código de la cadena, los
+productos agregados, las series por ciudad, las figuras y un manifiesto con la
+suma SHA-256 de cada fichero, reproducible desde Google Earth Engine con dos
+variables de entorno.

@@ -239,7 +239,23 @@ def procesa(city):
     datos = {k: serie_terminos(root, fn) for k, fn in SERIES}
     datos = {k: v for k, v in datos.items() if v}
     if not datos:
-        print(f"  [{city}] sin series -> omitido")
+        # Omitir no basta: el producto de la ultima corrida buena sobrevive en
+        # disco y `config.ciudades_estudio` descubre las ciudades POR LA
+        # EXISTENCIA del archivo, de modo que una ciudad que se queda sin anios
+        # utiles vuelve a entrar en los agregados con su serie vieja. Le paso
+        # a Nauta el 2026-12-13: conservaba 9 filas anteriores al reetiquetado
+        # de cobertura y contaminaba la era L8/L9 de la Tabla 6 con pendientes
+        # de -1.46 y -1.30 C/decada. Se retiran renombrando, no borrando: la
+        # serie queda recuperable y el descubrimiento deja de verla.
+        print(f"  [{city}] sin series -> omitido; retiro productos obsoletos")
+        for fn in ("descomposicion_suhi.csv", "descomposicion_suhi.json"):
+            fp = os.path.join(root, fn)
+            if os.path.isfile(fp):
+                dst = fp + ".obsoleto"
+                if os.path.exists(dst):
+                    os.remove(dst)
+                os.rename(fp, dst)
+                print(f"      {fn} -> {fn}.obsoleto")
         return []
 
     atm = _tabla_externa(os.path.join(config.OUTPUT_DIR,

@@ -1,0 +1,1035 @@
+# -*- coding: utf-8 -*-
+"""SERVIDOR DE CAPAS: visor interactivo de todo lo que calculo el articulo.
+
+Sirve por HTTP los productos por ciudad y ano que ya estan en disco -SUHI,
+UTFVI, LST diurna y nocturna, mascaras, color verdadero- y las estadisticas del
+articulo, de modo que se puedan navegar y comparar desde cualquier maquina de la
+red que vea el recurso. No recalcula nada que ya exista: RENDERIZA a peticion,
+que es lo caro, y guarda el PNG en cache para la siguiente vez.
+
+Por que asi y no teselas. Un servidor de teselas exige reproyectar y cortar
+piramides para 30 ciudades x 41 anos x 20 capas, que son decenas de miles de
+piramides. Un AOI entero cabe en un PNG de pocos cientos de kilobytes y Leaflet
+lo dibuja como superposicion, que es lo que hace el visor del demo de URSA. A
+esta escala -AOI de 1000 a 1600 km2 a 30 m- la superposicion es suficiente y el
+coste de construirla es de segundos, no de horas.
+
+Endpoints:
+    GET  /                          el visor
+    GET  /api/indice                ciudades, anos y capas disponibles
+    GET  /api/ciudad/<c>            serie anual, descomposicion, drivers, flags
+    GET  /api/cifras                cifras_manuscrito.json entero
+    GET  /capa/<c>/<anio>/<capa>    PNG de la capa, con sus limites en cabecera
+    GET  /capa/<c>/<anio>/<capa>/meta  limites y escala de color de la capa
+    POST /api/calcular/<c>/<anio>   lanza el recalculo de una ciudad y ano
+    GET  /api/tareas                estado de los recalculos lanzados
+
+Uso:
+    python servidor_capas.py                 # escucha en 0.0.0.0:8808
+    python servidor_capas.py --puerto 9000 --host 127.0.0.1
+
+Para que otra maquina de la red lo vea (ws1, por ejemplo) basta con que este
+proceso corra en una maquina que tenga montado el recurso y que el cortafuegos
+deje pasar el puerto; el visor es HTML y no necesita nada instalado al otro lado.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import functools
+import io
+import json
+import os
+import re
+import subprocess
+import threading
+import traceback
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import numpy as np
+
+import config
+
+print = functools.partial(print, flush=True)
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+# La cache de PNG vivia junto a los datos, es decir DENTRO del recurso SMB, de
+# modo que cada entrega de una capa ya renderizada volvia a cruzar la red: 3 s
+# para 1,7 MB en bucle local. Es un derivado reconstruible, asi que su sitio es
+# el disco local. Con --cache se puede devolver al recurso o llevar a otro lado.
+CACHE = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"),
+                     "visor_suhi_cache")
+
+# --- Que capas se ofrecen y como se pintan ---------------------------------
+# (patron de fichero, etiqueta, tipo de escala). El tipo decide el color:
+#   div   divergente centrada en 0 (anomalias)
+#   seq   secuencial magma (temperaturas absolutas)
+#   clase entero con paleta fija (UTFVI, etiquetas de cobertura)
+#   mask  binaria
+#   rgb   tres bandas en color verdadero
+#   intra exceso sobre la mediana urbana, en clases fijas de grados (derivada)
+CAPAS = [
+    ("SUHI_anomalia_%d.tif", "SUHI, anomalia sobre el bosque", "div"),
+    ("UTFVI_%d.tif", "UTFVI", "div"),
+    ("LST_landsat_%d.tif", "LST Landsat, dia", "seq"),
+    ("LST_p90_landsat_%d.tif", "LST Landsat, percentil 90", "seq"),
+    ("LST_modis_daynight_%d.tif", "LST MODIS, dia y noche", "seq"),
+    ("LST_ecostress_night_%d.tif", "LST ECOSTRESS, noche", "seq"),
+    ("LST_aster_night_%d.tif", "LST ASTER, noche", "seq"),
+    ("LST_viirs_daynight_%d.tif", "LST VIIRS, dia y noche", "seq"),
+    ("RGB_landsat_%d.tif", "color verdadero Landsat", "rgb"),
+    ("RGB_sentinel2_%d.tif", "color verdadero Sentinel-2", "rgb"),
+    ("mb_label_%d.tif", "cobertura MapBiomas", "clase"),
+    ("mask_urbano_t_mb_%d.tif", "urbano del ano", "mask"),
+    ("mask_impermeable_mb_%d.tif", "impermeable del ano", "mask"),
+    ("LST_count_%d.tif", "observaciones validas", "seq"),
+]
+# Capas que viven en la raiz de la ciudad, no en la carpeta del ano.
+CAPAS_CIUDAD = [
+    ("mask_bosque_ref_anual_%d.tif", "bosque de referencia del ano", "mask"),
+    ("dem.tif", "elevacion", "seq"),
+]
+
+# Exceso intraurbano: LST del pixel menos la MEDIANA DEL DOMINIO URBANO de esa
+# ciudad y ese anio, en grados, cortado en clases FIJAS. Responde a una pregunta
+# que la SUHI no puede: que parte del casco se calienta mas. Con la referencia
+# forestal toda la ciudad esta 5-8 C por encima del bosque, de modo que el
+# contraste ciudad-bosque agota el rango de color y la estructura interna, que
+# son dos o tres grados, queda aplastada en una mancha uniforme.
+#
+# Es comparable entre ciudades PORQUE los cortes estan en grados y son fijos:
+# "dos grados por encima de su propia mediana" significa lo mismo en Iquitos que
+# en Oxapampa. Lo que NO es comparable es su cero, que es la mediana de cada
+# ciudad; por eso sirve para el patron y no para el nivel, que se lee con la
+# SUHI. Es el UTFVI con el cero reparado: aquel tiene el paso casi fijo (1,5 K)
+# pero pone el cero en la media del AREA COMPLETA, que depende de cuanto bosque
+# entre en el recuadro, y ademas lo deja en un cociente adimensional.
+INTRA_CORTES = [0.0, 1.0, 2.0, 4.0]
+INTRA_CLASES = [
+    ("por debajo de su mediana", (69, 117, 180)),
+    ("0 a +1 C", (255, 255, 191)),
+    ("+1 a +2 C", (254, 178, 76)),
+    ("+2 a +4 C", (227, 74, 51)),
+    ("+4 C o mas", (127, 0, 0)),
+]
+
+MB_COLORES = {
+    3: (20, 110, 40), 4: (120, 150, 60), 6: (40, 160, 110), 9: (140, 200, 90),
+    11: (120, 200, 200), 12: (200, 215, 120), 15: (235, 220, 120),
+    21: (240, 180, 100), 23: (230, 220, 190), 24: (210, 60, 60),
+    25: (200, 200, 200), 30: (120, 90, 160), 33: (40, 110, 220),
+    35: (190, 160, 60), 40: (160, 210, 180), 51: (120, 200, 200),
+    66: (170, 190, 110), 68: (190, 180, 160), 82: (120, 200, 200),
+    92: (150, 150, 150),
+}
+
+_lock = threading.Lock()
+TAREAS = {}
+
+# Cada listado de directorio y cada CSV viaja por SMB, que es lo que hacia lento
+# el cambio de ciudad: /api/ciudad tardaba segundos y no por el render. Se
+# memorizan con caducidad corta, que basta para navegar y no congela el dato.
+_memo = {}
+_memo_lock = threading.Lock()
+
+
+def memo(ttl):
+    """Memoriza por argumentos durante ttl segundos."""
+    import time
+
+    def deco(fn):
+        @functools.wraps(fn)
+        def envoltorio(*a):
+            clave = (fn.__name__,) + a
+            ahora = time.time()
+            with _memo_lock:
+                hit = _memo.get(clave)
+                if hit is not None and ahora - hit[0] < ttl:
+                    return hit[1]
+            val = fn(*a)
+            with _memo_lock:
+                _memo[clave] = (ahora, val)
+            return val
+        envoltorio.sin_memo = fn
+        return envoltorio
+    return deco
+
+
+# --- utilidades -------------------------------------------------------------
+def reintenta(fn, n=4):
+    """El recurso SMB se cae; reintentar antes de dar nada por ausente."""
+    import time
+    for i in range(n):
+        try:
+            return fn()
+        except OSError:
+            if i == n - 1:
+                raise
+            time.sleep(1 + i)
+
+
+@memo(600)
+def ciudades() -> list:
+    try:
+        return sorted(config.ciudades_estudio(
+            serie="resumen_anual_mapbiomas.csv", solo_amazonicas=True))
+    except Exception:
+        return sorted(
+            d for d in os.listdir(config.OUTPUT_DIR)
+            if os.path.isdir(os.path.join(config.OUTPUT_DIR, d))
+            and not d.startswith((".", "_"))
+            and d not in ("data", "informe", "demo_ursa",
+                          "presentacion_resultados",
+                          "revision_presentacion_original")
+            and not d.startswith("figuras"))
+
+
+@memo(120)
+def anios(ciudad: str) -> list:
+    d = os.path.join(config.OUTPUT_DIR, ciudad)
+    if not os.path.isdir(d):
+        return []
+    return sorted(int(x) for x in os.listdir(d) if re.fullmatch(r"\d{4}", x))
+
+
+@memo(120)
+def capas_de(ciudad: str, anio: int) -> list:
+    out = []
+    ydir = os.path.join(config.OUTPUT_DIR, ciudad, str(anio))
+    cdir = os.path.join(config.OUTPUT_DIR, ciudad)
+    for pat, etiq, tipo in CAPAS:
+        f = pat % anio
+        if os.path.exists(os.path.join(ydir, f)):
+            out.append({"id": f[:-4], "fichero": f, "etiqueta": etiq,
+                        "tipo": tipo, "donde": "anio"})
+    for pat, etiq, tipo in CAPAS_CIUDAD:
+        f = pat % anio if "%d" in pat else pat
+        if os.path.exists(os.path.join(cdir, f)):
+            out.append({"id": f[:-4], "fichero": f, "etiqueta": etiq,
+                        "tipo": tipo, "donde": "ciudad"})
+    if all(fuentes_intra(ciudad, anio)):
+        out.insert(1, {"id": "exceso_intraurbano_%d" % anio,
+                       "fichero": "(derivada)",
+                       "etiqueta": "exceso intraurbano, cortes fijos",
+                       "tipo": "intra", "donde": "derivada"})
+    return out
+
+
+def fuentes_intra(ciudad: str, anio: int):
+    """(LST, mascara urbana) del anio, o (None, None) si falta alguna."""
+    d = os.path.join(config.OUTPUT_DIR, ciudad, str(anio))
+    lst = os.path.join(d, "LST_landsat_%d.tif" % anio)
+    if not os.path.exists(lst):
+        return None, None
+    for nombre in ("mask_impermeable_mb_%d.tif", "mask_urbano_t_mb_%d.tif"):
+        urb = os.path.join(d, nombre % anio)
+        if os.path.exists(urb):
+            return lst, urb
+    return None, None
+
+
+def ruta_capa(ciudad: str, anio: int, capa: str):
+    for base in (os.path.join(config.OUTPUT_DIR, ciudad, str(anio)),
+                 os.path.join(config.OUTPUT_DIR, ciudad)):
+        p = os.path.join(base, capa + ".tif")
+        if os.path.exists(p):
+            return p
+    return None
+
+
+def tipo_de(capa: str) -> str:
+    if capa.startswith("exceso_intraurbano_"):
+        return "intra"
+    for pat, _, tipo in CAPAS + CAPAS_CIUDAD:
+        if re.fullmatch(pat.replace("%d", r"\d{4}")[:-4], capa):
+            return tipo
+    return "seq"
+
+
+UNIDADES = [
+    (r"UTFVI_\d{4}", ""),
+    (r"LST_count_\d{4}", "obs."),
+    (r"dem", "m"),
+    (r"mb_label_\d{4}", "clase"),
+]
+
+
+def unidad_de(capa: str) -> str:
+    """Unidad de la capa, para rotular la leyenda. Casi todo es grados."""
+    for pat, u in UNIDADES:
+        if re.fullmatch(pat, capa):
+            return u
+    return "\u00b0C"
+
+
+def rampa_de(mapa_color, n=11) -> list:
+    """Paradas de color de la paleta, para dibujar la barra en el navegador."""
+    return [[int(c * 255) for c in mapa_color(i / (n - 1.0))[:3]]
+            for i in range(n)]
+
+
+# --- renderizado ------------------------------------------------------------
+def render(path: str, tipo: str, dst: str) -> dict:
+    """GeoTIFF -> PNG RGBA en Web Mercator, con sus limites en lat/lon."""
+    import rasterio
+    from rasterio.warp import calculate_default_transform, reproject, Resampling
+    from rasterio.warp import transform_bounds
+    from matplotlib import cm
+    from PIL import Image
+
+    with rasterio.open(path) as src:
+        dst_crs = "EPSG:3857"
+        t, w, h = calculate_default_transform(
+            src.crs, dst_crs, src.width, src.height, *src.bounds)
+        # Techo de tamano: un AOI a 30 m cabe de sobra en 2000 px de lado.
+        esc = min(1.0, 2000.0 / max(w, h))
+        if esc < 1.0:
+            t, w, h = calculate_default_transform(
+                src.crs, dst_crs, src.width, src.height, *src.bounds,
+                dst_width=int(w * esc), dst_height=int(h * esc))
+        nb = min(src.count, 3)
+        datos = np.zeros((nb, h, w), dtype="float32")
+        for i in range(nb):
+            reproject(source=rasterio.band(src, i + 1), destination=datos[i],
+                      src_transform=src.transform, src_crs=src.crs,
+                      dst_transform=t, dst_crs=dst_crs,
+                      resampling=(Resampling.nearest if tipo in ("clase", "mask")
+                                  else Resampling.bilinear),
+                      src_nodata=src.nodata, dst_nodata=np.nan)
+        bounds = transform_bounds(dst_crs, "EPSG:4326",
+                                  t.c, t.f + t.e * h, t.c + t.a * w, t.f,
+                                  densify_pts=21)
+        nd = src.nodata
+
+    a = datos[0]
+    vacio = ~np.isfinite(a)
+    if nd is not None:
+        vacio |= np.isclose(a, nd)
+    meta = {"tipo": tipo,
+            "bounds": [[bounds[1], bounds[0]], [bounds[3], bounds[2]]]}
+
+    if tipo == "rgb":
+        rgb = np.zeros((a.shape[0], a.shape[1], 4), dtype=np.uint8)
+        for i in range(min(3, datos.shape[0])):
+            b = datos[i]
+            lo, hi = np.nanpercentile(b[np.isfinite(b)], [2, 98]) \
+                if np.isfinite(b).any() else (0, 1)
+            rgb[:, :, i] = np.clip((b - lo) / max(hi - lo, 1e-6), 0, 1) * 255
+        rgb[:, :, 3] = np.where(vacio, 0, 255)
+        img = Image.fromarray(rgb, "RGBA")
+    elif tipo == "clase":
+        rgb = np.zeros((a.shape[0], a.shape[1], 4), dtype=np.uint8)
+        for v, c in MB_COLORES.items():
+            s = np.isclose(a, v)
+            rgb[s, 0], rgb[s, 1], rgb[s, 2], rgb[s, 3] = c[0], c[1], c[2], 255
+        rgb[vacio, 3] = 0
+        img = Image.fromarray(rgb, "RGBA")
+        meta["leyenda"] = [{"valor": v, "nombre": config.MB_NAMES.get(v, "?"),
+                            "rgb": list(c)} for v, c in sorted(MB_COLORES.items())]
+    elif tipo == "mask":
+        rgb = np.zeros((a.shape[0], a.shape[1], 4), dtype=np.uint8)
+        s = np.isfinite(a) & (a > 0)
+        rgb[s] = (0, 150, 70, 220)
+        img = Image.fromarray(rgb, "RGBA")
+        meta["n_px"] = int(s.sum())
+    else:
+        fin = a[np.isfinite(a) & ~vacio]
+        if fin.size == 0:
+            lo, hi = 0.0, 1.0
+        elif tipo == "div":
+            m = float(np.nanpercentile(np.abs(fin), 98))
+            lo, hi = -m, m
+        else:
+            lo, hi = [float(x) for x in np.nanpercentile(fin, [2, 98])]
+        v = np.clip((a - lo) / max(hi - lo, 1e-6), 0, 1)
+        mapa = cm.RdBu_r if tipo == "div" else cm.magma
+        rgba = (mapa(np.nan_to_num(v)) * 255).astype(np.uint8)
+        rgba[vacio, 3] = 0
+        img = Image.fromarray(rgba, "RGBA")
+        meta.update({"lo": round(lo, 3), "hi": round(hi, 3),
+                     "paleta": "RdBu_r" if tipo == "div" else "magma",
+                     "rampa": rampa_de(mapa)})
+        if fin.size:
+            meta["estadisticas"] = {
+                "n": int(fin.size), "media": round(float(fin.mean()), 3),
+                "mediana": round(float(np.median(fin)), 3),
+                "p5": round(float(np.percentile(fin, 5)), 3),
+                "p95": round(float(np.percentile(fin, 95)), 3)}
+
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    img.save(dst, optimize=False, compress_level=6)
+    with io.open(dst + ".json", "w", encoding="utf8") as fh:
+        json.dump(meta, fh, ensure_ascii=False)
+    return meta
+
+
+_render_locks = {}
+
+
+def _lock_de(dst: str) -> threading.Lock:
+    with _lock:
+        return _render_locks.setdefault(dst, threading.Lock())
+
+
+def _en_cache(dst: str, src: str):
+    try:
+        if os.path.exists(dst) and os.path.exists(dst + ".json") and \
+                os.path.getmtime(dst) >= os.path.getmtime(src):
+            with io.open(dst + ".json", encoding="utf8") as fh:
+                return json.load(fh)
+    except (OSError, ValueError):
+        return None
+    return None
+
+
+def render_intra(lst_path: str, urb_path: str, dst: str) -> dict:
+    """Exceso sobre la mediana urbana de la ciudad, en clases fijas de grados."""
+    import rasterio
+    from rasterio.warp import calculate_default_transform, reproject, Resampling
+    from rasterio.warp import transform_bounds
+    from PIL import Image
+
+    with rasterio.open(lst_path) as src:
+        lst = src.read(1).astype("float32")
+        if src.nodata is not None:
+            lst = np.where(np.isclose(lst, src.nodata), np.nan, lst)
+        perfil = (src.crs, src.transform, src.width, src.height, src.bounds)
+    with rasterio.open(urb_path) as su:
+        urb = su.read(1, out_shape=(lst.shape[0], lst.shape[1]),
+                      resampling=Resampling.nearest).astype("float32")
+        if su.nodata is not None:
+            urb = np.where(np.isclose(urb, su.nodata), 0, urb)
+
+    dentro = np.isfinite(urb) & (urb > 0)
+    valido = dentro & np.isfinite(lst)
+    if not valido.any():
+        raise ValueError("sin pixeles urbanos con LST valida")
+    med = float(np.median(lst[valido]))
+    exceso = np.where(valido, lst - med, np.nan).astype("float32")
+
+    crs, t0, w0, h0, bnds = perfil
+    dst_crs = "EPSG:3857"
+    t, w, h = calculate_default_transform(crs, dst_crs, w0, h0, *bnds)
+    esc = min(1.0, 2000.0 / max(w, h))
+    if esc < 1.0:
+        t, w, h = calculate_default_transform(
+            crs, dst_crs, w0, h0, *bnds,
+            dst_width=int(w * esc), dst_height=int(h * esc))
+    fuera = np.zeros((h, w), dtype="float32")
+    reproject(source=exceso, destination=fuera, src_transform=t0, src_crs=crs,
+              dst_transform=t, dst_crs=dst_crs,
+              resampling=Resampling.nearest,
+              src_nodata=np.nan, dst_nodata=np.nan)
+    bounds = transform_bounds(dst_crs, "EPSG:4326",
+                              t.c, t.f + t.e * h, t.c + t.a * w, t.f,
+                              densify_pts=21)
+
+    rgba = np.zeros((h, w, 4), dtype=np.uint8)
+    idx = np.digitize(fuera, INTRA_CORTES, right=False)  # 0..len(cortes)
+    for k, (_, color) in enumerate(INTRA_CLASES):
+        sel = np.isfinite(fuera) & (idx == k)
+        rgba[sel, 0], rgba[sel, 1] = color[0], color[1]
+        rgba[sel, 2], rgba[sel, 3] = color[2], 235
+
+    fin = fuera[np.isfinite(fuera)]
+    total = max(fin.size, 1)
+    leyenda = []
+    for k, (nombre, color) in enumerate(INTRA_CLASES):
+        n = int((np.isfinite(fuera) & (idx == k)).sum())
+        leyenda.append({"valor": k, "rgb": list(color),
+                        "nombre": "%s  (%.1f %%)" % (nombre, 100.0 * n / total)})
+    meta = {"tipo": "intra", "unidad": "\u00b0C",
+            "bounds": [[bounds[1], bounds[0]], [bounds[3], bounds[2]]],
+            "mediana_urbana_C": round(med, 3),
+            "leyenda": leyenda,
+            "estadisticas": {
+                "n": int(fin.size), "media": round(float(fin.mean()), 3),
+                "mediana": round(float(np.median(fin)), 3),
+                "p5": round(float(np.percentile(fin, 5)), 3),
+                "p95": round(float(np.percentile(fin, 95)), 3)}}
+
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    Image.fromarray(rgba, "RGBA").save(dst, optimize=False, compress_level=6)
+    with io.open(dst + ".json", "w", encoding="utf8") as fh:
+        json.dump(meta, fh, ensure_ascii=False)
+    return meta
+
+
+def capa_png(ciudad: str, anio: int, capa: str):
+    """PNG de la capa, de cache si ya se construyo.
+
+    El visor pide /meta y el PNG casi a la vez, y antes eso disparaba DOS
+    renders del mismo fichero: el segundo llegaba mientras el primero aun
+    escribia. Con un cerrojo por fichero, el segundo espera y lee la cache.
+    """
+    if capa.startswith("exceso_intraurbano_"):
+        lst_p, urb_p = fuentes_intra(ciudad, anio)
+        if lst_p is None:
+            return None, None
+        dst = os.path.join(CACHE, ciudad, str(anio), capa + ".png")
+        meta = _en_cache(dst, lst_p)
+        if meta is None:
+            with _lock_de(dst):
+                meta = _en_cache(dst, lst_p)
+                if meta is None:
+                    meta = reintenta(lambda: render_intra(lst_p, urb_p, dst))
+        return dst, meta
+    src = ruta_capa(ciudad, anio, capa)
+    if src is None:
+        return None, None
+    dst = os.path.join(CACHE, ciudad, str(anio), capa + ".png")
+    meta = _en_cache(dst, src)
+    if meta is not None:
+        meta.setdefault("unidad", unidad_de(capa))
+        return dst, meta
+    with _lock_de(dst):
+        meta = _en_cache(dst, src)
+        if meta is None:
+            meta = reintenta(lambda: render(src, tipo_de(capa), dst))
+    meta.setdefault("unidad", unidad_de(capa))
+    return dst, meta
+
+
+def precalienta(ciudad: str, anio: int) -> int:
+    """Renderiza en segundo plano las demas capas de la ciudad y el ano.
+
+    Asi cambiar de capa es instantaneo en vez de costar un render. Se limita la
+    concurrencia porque el cuello de botella es el recurso SMB, no la CPU.
+    """
+    pendientes = [c["id"] for c in capas_de(ciudad, anio)]
+    sem = threading.Semaphore(3)
+
+    def uno(k):
+        with sem:
+            try:
+                capa_png(ciudad, anio, k)
+            except Exception:
+                pass
+
+    for k in pendientes:
+        threading.Thread(target=uno, args=(k,), daemon=True).start()
+    return len(pendientes)
+
+
+# --- datos tabulares --------------------------------------------------------
+def lee_csv(path: str) -> list:
+    if not os.path.exists(path):
+        return []
+    with io.open(path, encoding="utf8", newline="") as fh:
+        return [dict(r) for r in csv.DictReader(fh)]
+
+
+_cifras = {"mtime": None, "nivel": {}}
+
+
+def nivel_tabla3() -> dict:
+    """Filas por ciudad de la Tabla 3, tal como las dejo cifras_manuscrito.
+
+    No recalculamos la brecha ni el UTFVI: los leemos del mismo fichero que
+    alimenta el articulo, para que el visor no pueda discrepar de el.
+    """
+    p = os.path.join(config.OUTPUT_DIR, "cifras_manuscrito.json")
+    try:
+        mt = os.path.getmtime(p)
+    except OSError:
+        return _cifras["nivel"]
+    if _cifras["mtime"] != mt:
+        try:
+            with io.open(p, encoding="utf8") as fh:
+                j = json.load(fh)
+        except (OSError, ValueError):
+            return _cifras["nivel"]
+        _cifras["nivel"] = dict(
+            (r["ciudad"], r) for r in (j.get("nivel") or []) if r.get("ciudad"))
+        _cifras["mtime"] = mt
+    return _cifras["nivel"]
+
+
+@memo(120)
+def datos_ciudad(c: str) -> dict:
+    d = os.path.join(config.OUTPUT_DIR, c)
+    return {
+        "ciudad": c,
+        "serie": lee_csv(os.path.join(d, "resumen_anual_mapbiomas.csv")),
+        "descomposicion": lee_csv(os.path.join(d, "descomposicion_suhi.csv")),
+        "drivers": lee_csv(os.path.join(d, "drivers_cobertura.csv")),
+        "anios_con_capas": anios(c),
+        "tabla3": nivel_tabla3().get(c) or {},
+    }
+
+
+@memo(120)
+def indice() -> dict:
+    cs = ciudades()
+    out = {"ciudades": [], "flags_utiles": list(
+        getattr(config, "FLAGS_UTILES", []) or [])}
+    for c in cs:
+        ys = anios(c)
+        out["ciudades"].append({"ciudad": c, "anios": ys,
+                                "n_anios": len(ys)})
+    out["capas_posibles"] = [{"etiqueta": e, "tipo": t}
+                             for _, e, t in CAPAS + CAPAS_CIUDAD]
+    return out
+
+
+# --- recalculo bajo demanda -------------------------------------------------
+def lanza_calculo(ciudad: str, anio: int) -> str:
+    """Relanza la cadena de GEE para una ciudad y un ano, en segundo plano."""
+    clave = "%s/%d" % (ciudad, anio)
+    with _lock:
+        if TAREAS.get(clave, {}).get("estado") == "corriendo":
+            return clave
+        TAREAS[clave] = {"estado": "corriendo", "salida": ""}
+
+    def _corre():
+        cmd = [os.environ.get("PYTHON", "python"), "build_mapbiomas_series.py",
+               "--ciudades", ciudad, "--y0", str(anio), "--y1", str(anio)]
+        try:
+            p = subprocess.run(cmd, cwd=AQUI, capture_output=True, text=True,
+                               timeout=3600)
+            with _lock:
+                TAREAS[clave] = {
+                    "estado": "hecho" if p.returncode == 0 else "fallo",
+                    "rc": p.returncode,
+                    "salida": (p.stdout or "")[-4000:] + (p.stderr or "")[-2000:]}
+        except Exception as e:
+            with _lock:
+                TAREAS[clave] = {"estado": "fallo", "salida": str(e)}
+
+    threading.Thread(target=_corre, daemon=True).start()
+    return clave
+
+
+# --- HTTP -------------------------------------------------------------------
+class Handler(BaseHTTPRequestHandler):
+    server_version = "VisorSUHI/1.0"
+
+    def log_message(self, fmt, *a):
+        print("  %s %s" % (self.address_string(), fmt % a))
+
+    def _json(self, obj, codigo=200):
+        b = json.dumps(obj, ensure_ascii=False).encode("utf8")
+        self.send_response(codigo)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(b)))
+        self.send_header("Cache-Control", "no-cache")
+        self.end_headers()
+        self.wfile.write(b)
+
+    def _bin(self, path, mime):
+        with open(path, "rb") as fh:
+            b = fh.read()
+        etag = '"%x-%x"' % (int(os.path.getmtime(path)), len(b))
+        if self.headers.get("If-None-Match") == etag:
+            self.send_response(304)
+            self.send_header("ETag", etag)
+            self.end_headers()
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", mime)
+        self.send_header("Content-Length", str(len(b)))
+        # El PNG es inmutable mientras no cambie el .tif de origen, y el ETag
+        # cubre ese caso. Sin esto, volver a una capa ya vista la bajaba entera.
+        self.send_header("Cache-Control", "public, max-age=86400")
+        self.send_header("ETag", etag)
+        self.end_headers()
+        self.wfile.write(b)
+
+    def do_POST(self):
+        m = re.fullmatch(r"/api/calcular/([a-z_]+)/(\d{4})", self.path)
+        if not m:
+            return self._json({"error": "ruta desconocida"}, 404)
+        self._json({"tarea": lanza_calculo(m.group(1), int(m.group(2)))})
+
+    def do_GET(self):
+        try:
+            self._get()
+        except Exception as e:
+            traceback.print_exc()
+            self._json({"error": str(e)}, 500)
+
+    def _get(self):
+        p = self.path.split("?")[0]
+        if p in ("/", "/index.html"):
+            b = VISOR.encode("utf8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(b)))
+            self.end_headers()
+            return self.wfile.write(b)
+        if p == "/api/indice":
+            return self._json(indice())
+        if p == "/api/tareas":
+            with _lock:
+                return self._json(TAREAS)
+        if p == "/api/cifras":
+            f = os.path.join(config.OUTPUT_DIR, "cifras_manuscrito.json")
+            if not os.path.exists(f):
+                return self._json({"error": "sin cifras"}, 404)
+            with io.open(f, encoding="utf8") as fh:
+                return self._json(json.load(fh))
+        m = re.fullmatch(r"/api/ciudad/([a-z_]+)", p)
+        if m:
+            return self._json(datos_ciudad(m.group(1)))
+        m = re.fullmatch(r"/api/precalienta/([a-z_]+)/(\d{4})", p)
+        if m:
+            n = precalienta(m.group(1), int(m.group(2)))
+            return self._json({"capas": n})
+        m = re.fullmatch(r"/api/capas/([a-z_]+)/(\d{4})", p)
+        if m:
+            return self._json(capas_de(m.group(1), int(m.group(2))))
+        m = re.fullmatch(r"/capa/([a-z_]+)/(\d{4})/([A-Za-z0-9_]+)(/meta)?", p)
+        if m:
+            png, meta = capa_png(m.group(1), int(m.group(2)), m.group(3))
+            if png is None:
+                return self._json({"error": "capa no encontrada"}, 404)
+            if m.group(4):
+                return self._json(meta)
+            return self._bin(png, "image/png")
+        self._json({"error": "ruta desconocida", "ruta": p}, 404)
+
+
+VISOR = u"""<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Islas de calor amazonicas - visor</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+ html,body{margin:0;height:100%;font:14px/1.45 system-ui,sans-serif;color:#191919}
+ #app{display:flex;height:100%}
+ #panel{width:340px;flex:0 0 340px;overflow:auto;padding:14px 16px;
+        border-right:1px solid #dcdcdc;background:#fafafa}
+ #mapa{flex:1}
+ h1{font-size:16px;margin:0 0 10px}
+ h2{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#666;
+    margin:16px 0 6px;font-weight:600}
+ select,input[type=range]{width:100%}
+ label{display:block;margin:4px 0}
+ .nota{font-size:12px;color:#555}
+ .num{font-variant-numeric:tabular-nums}
+ table{border-collapse:collapse;width:100%;font-size:12.5px}
+ td,th{padding:2px 4px;border-bottom:1px solid #e8e8e8;text-align:right}
+ th:first-child,td:first-child{text-align:left}
+ button{font:inherit;padding:4px 10px;cursor:pointer}
+ #serie{width:100%;height:120px;background:#fff;border:1px solid #e0e0e0}
+ .leg i{display:inline-block;width:14px;height:10px;margin-right:6px;
+        border:1px solid rgba(0,0,0,.2)}
+ .rampa{height:12px;border:1px solid #ccc;border-radius:2px;margin:4px 0 2px}
+ .rampalab{display:flex;justify-content:space-between;font-size:11px;color:#555}
+ .leyclases{max-height:150px;overflow:auto;font-size:11.5px}
+ #cargando{position:absolute;z-index:1000;right:12px;top:12px;background:#fff;
+   border:1px solid #ccc;border-radius:3px;padding:3px 9px;font-size:12px;
+   box-shadow:0 1px 4px rgba(0,0,0,.2);display:none}
+ #mapa{position:relative}
+ .fila{display:flex;gap:6px;align-items:center;margin-top:6px}
+ .fila button{flex:1}
+</style></head><body>
+<div id="app"><div id="panel">
+<h1>Islas de calor amazonicas</h1>
+<h2>Ciudad</h2><select id="ciudad"></select>
+<h2>Ano</h2><select id="anio"></select>
+<h2>Capa</h2><select id="capa"></select>
+<label>opacidad <input type="range" id="op" min="0" max="100" value="85"></label>
+<div class="fila"><button id="encuadrar">encuadrar la ciudad</button></div>
+<h2>Esta capa</h2><div id="meta" class="nota"></div>
+<div class="leg" id="leyenda"></div>
+<h2>Serie anual de la ciudad</h2>
+<svg id="serie" viewBox="0 0 320 120" preserveAspectRatio="none"></svg>
+<div id="serieinfo" class="nota"></div>
+<h2>Heterogeneidad intraurbana</h2><table id="intra"></table>
+<div id="intranota" class="nota"></div>
+<h2>Resumen</h2><table id="tabla"></table>
+<h2>Recalcular</h2>
+<button id="calc">recalcular esta ciudad y ano</button>
+<div id="tarea" class="nota"></div>
+</div><div id="mapa"><div id="cargando">cargando capa...</div></div></div>
+<script>
+const mapa = L.map('mapa').setView([-6.5,-75.5], 6);
+const BASES = {
+ "satelite": L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Esri'}),
+ "claro": L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd',attribution:'OpenStreetMap, CARTO'}),
+ "sin fondo": L.tileLayer('')
+};
+BASES["satelite"].addTo(mapa);
+L.control.layers(BASES,null,{collapsed:false}).addTo(mapa);
+
+let IDX=null, CIUD=null, capa=null;
+// Encuadre: 'ajustar' solo la primera vez, 'centrar' al cambiar de ciudad
+// (conserva el zoom y lleva la vista al sitio), 'nada' al cambiar de ano o de
+// capa, que es lo que antes reencuadraba el mapa en cada clic.
+let modo='ajustar', ultimoBounds=null, peticion=0;
+const $ = id => document.getElementById(id);
+
+async function arranca(){
+  IDX = await (await fetch('/api/indice')).json();
+  IDX.ciudades.forEach(c => {
+    const o=document.createElement('option');
+    o.value=c.ciudad; o.textContent=c.ciudad.replace(/_/g,' ')+' ('+c.n_anios+')';
+    $('ciudad').appendChild(o);
+  });
+  $('ciudad').addEventListener('change', ()=>{ modo='centrar'; cargaCiudad(); });
+  $('anio').addEventListener('change', ()=>{ modo='nada'; cargaCapas(); });
+  $('capa').addEventListener('change', ()=>{ modo='nada'; pinta(); });
+  $('encuadrar').addEventListener('click', ()=>{
+    if(ultimoBounds) mapa.fitBounds(ultimoBounds);
+  });
+  $('op').addEventListener('input', ()=>{ if(capa) capa.setOpacity($('op').value/100); });
+  $('calc').addEventListener('click', recalcula);
+  await cargaCiudad();
+}
+
+async function cargaCiudad(){
+  const c = $('ciudad').value;
+  CIUD = await (await fetch('/api/ciudad/'+c)).json();
+  $('anio').innerHTML = CIUD.anios_con_capas.map(y=>'<option>'+y+'</option>').join('');
+  if (CIUD.anios_con_capas.length)
+    $('anio').value = CIUD.anios_con_capas[CIUD.anios_con_capas.length-1];
+  dibujaSerie(); dibujaIntra(); resumen();
+  await cargaCapas();
+}
+
+async function cargaCapas(){
+  const c=$('ciudad').value, y=$('anio').value;
+  const cs = await (await fetch('/api/capas/'+c+'/'+y)).json();
+  const prev = $('capa').value;
+  $('capa').innerHTML = cs.map(x=>'<option value="'+x.id+'">'+x.etiqueta+'</option>').join('');
+  const hay = cs.find(x=>x.id===prev);
+  if (hay) $('capa').value = prev;
+  else {
+    const suhi = cs.find(x=>x.id.startsWith('SUHI'));
+    if (suhi) $('capa').value = suhi.id;
+  }
+  await pinta();
+}
+
+async function pinta(){
+  const c=$('ciudad').value, y=$('anio').value, k=$('capa').value;
+  if(!k) return;
+  const mio = ++peticion;            // descarta respuestas fuera de orden
+  $('cargando').style.display='block';
+  let meta;
+  try {
+    meta = await (await fetch('/capa/'+c+'/'+y+'/'+k+'/meta')).json();
+  } catch(e){
+    if(mio===peticion) $('cargando').style.display='none';
+    return;
+  }
+  if(mio!==peticion) return;         // el usuario ya pidio otra cosa
+  ultimoBounds = meta.bounds;
+
+  // La capa nueva se anade y solo se retira la vieja cuando la imagen ya esta
+  // dibujada: antes se quitaba primero y el mapa parpadeaba en blanco durante
+  // todo el render, que es lo que se percibia como lentitud.
+  const vieja = capa;
+  const nueva = L.imageOverlay('/capa/'+c+'/'+y+'/'+k, meta.bounds,
+                               {opacity:$('op').value/100});
+  const quitaVieja = ()=>{
+    if(vieja && mapa.hasLayer(vieja)) mapa.removeLayer(vieja);
+    if(mio===peticion) $('cargando').style.display='none';
+  };
+  nueva.on('load', quitaVieja);
+  nueva.on('error', ()=>{ mapa.removeLayer(nueva); quitaVieja(); });
+  nueva.addTo(mapa);
+  capa = nueva;
+
+  if(modo==='ajustar') mapa.fitBounds(meta.bounds);
+  else if(modo==='centrar')
+    mapa.setView(L.latLngBounds(meta.bounds).getCenter(), mapa.getZoom());
+  modo='nada';
+
+  let t='';
+  if (meta.estadisticas){
+    const e=meta.estadisticas;
+    t = '<span class="num">mediana '+e.mediana+' &middot; media '+e.media
+      + ' &middot; p5 '+e.p5+' &middot; p95 '+e.p95+' &middot; n '
+      + e.n.toLocaleString('es')+'</span>';
+  } else if (meta.n_px !== undefined){
+    t = '<span class="num">'+meta.n_px.toLocaleString('es')+' pixeles ('
+      + (meta.n_px*0.0009).toFixed(1)+' km&sup2;)</span>';
+  }
+  $('meta').innerHTML = t;
+  pintaLeyenda(meta, $('capa').selectedOptions[0].textContent);
+
+  // Deja renderizadas las demas capas de este ano, para que cambiar de capa
+  // no cueste un render. Es fuego y olvido: si falla, no pasa nada.
+  fetch('/api/precalienta/'+c+'/'+y).catch(()=>{});
+}
+
+function pintaLeyenda(meta, etiqueta){
+  const u = meta.unidad ? ' ' + meta.unidad : '';
+  const n = v => (v===undefined||v===null) ? '' : (+v).toFixed(2);
+  if (meta.leyenda){                 // cobertura: clases con nombre
+    $('leyenda').innerHTML = '<div class="leyclases">' + meta.leyenda.map(x =>
+      '<div><i style="background:rgb('+x.rgb.join(',')+')"></i>'+x.nombre+'</div>'
+    ).join('') + '</div>';
+    return;
+  }
+  if (meta.tipo==='intra'){
+    $('leyenda').innerHTML = '<div class="leyclases">' + meta.leyenda.map(x =>
+      '<div><i style="background:rgb('+x.rgb.join(',')+')"></i>'+x.nombre+'</div>'
+    ).join('') + '</div>'
+     +'<div class="nota">Exceso sobre la mediana urbana de esta ciudad y ano, '
+     +'que es <span class="num">'+(meta.mediana_urbana_C)+' &deg;C</span>. Los '
+     +'cortes son fijos en grados, de modo que una clase significa lo mismo en '
+     +'todas las ciudades; lo que cambia entre ellas es el cero, la mediana de '
+     +'cada una. Sirve para el PATRON interno, no para el nivel: el nivel se lee '
+     +'con la SUHI. Solo se pinta el dominio urbano.</div>';
+    return;
+  }
+  if (meta.tipo==='mask'){
+    $('leyenda').innerHTML =
+      '<div><i style="background:rgb(0,150,70)"></i>'+etiqueta+'</div>'
+     +'<div class="nota">el resto del dominio queda transparente</div>';
+    return;
+  }
+  if (meta.tipo==='rgb'){
+    $('leyenda').innerHTML = '<div class="nota">color verdadero, realce por '
+      + 'percentiles 2 y 98 de cada banda; no es una escala de medida</div>';
+    return;
+  }
+  if (meta.rampa && meta.lo!==undefined){
+    const paradas = meta.rampa.map((c,i) =>
+      'rgb('+c.join(',')+') '+(100*i/(meta.rampa.length-1)).toFixed(1)+'%'
+    ).join(',');
+    const medio = (meta.lo+meta.hi)/2;
+    $('leyenda').innerHTML =
+      '<div class="rampa" style="background:linear-gradient(to right,'+paradas+')"></div>'
+     +'<div class="rampalab"><span class="num">'+n(meta.lo)+'</span>'
+     +'<span class="num">'+n(medio)+'</span>'
+     +'<span class="num">'+n(meta.hi)+u+'</span></div>'
+     +'<div class="nota">'+(meta.tipo==='div'
+        ? 'escala divergente, simetrica sobre el percentil 98 de |valor|; el '
+          + 'centro es cero'
+        : 'escala secuencial recortada a los percentiles 2 y 98')
+     +'. Se recalcula por capa, de modo que no es comparable entre ciudades '
+     +'sin leer sus extremos.</div>';
+    return;
+  }
+  $('leyenda').innerHTML='';
+}
+
+function col(fila, nombres){
+  for (const n of nombres) if (fila[n]!==undefined && fila[n]!=='') return fila[n];
+  return null;
+}
+
+function dibujaSerie(){
+  // Los anos que NO pasan el control de calidad se dibujan en gris y NO se
+  // unen con la linea: el articulo solo usa los de FLAGS_UTILES, y pintarlos
+  // todos iguales daria una serie mas larga de la que existe.
+  const utiles = new Set(IDX.flags_utiles||[]);
+  const s=(CIUD.serie||[]).map(r=>({
+    a:+col(r,['anio','year','ano']),
+    v:parseFloat(col(r,['SUHI_A_expansion_C','SUHI_C','suhi_C','SUHI'])||NaN),
+    ok: utiles.size ? utiles.has(col(r,['flag_calidad'])) : true
+  })).filter(d=>isFinite(d.a)&&isFinite(d.v));
+  const svg=$('serie');
+  if(!s.length){ svg.innerHTML=''; $('serieinfo').textContent='sin serie'; return; }
+  const val=s.filter(d=>d.ok);
+  const xs=s.map(d=>d.a), ys=s.map(d=>d.v);
+  const x0=Math.min(...xs), x1=Math.max(...xs);
+  const y0=Math.min(...ys), y1=Math.max(...ys);
+  const X=a=>8+(a-x0)/Math.max(x1-x0,1)*304;
+  const Y=v=>112-(v-y0)/Math.max(y1-y0,1e-6)*104;
+  const d=val.map((p,i)=>(i?'L':'M')+X(p.a).toFixed(1)+' '+Y(p.v).toFixed(1)).join(' ');
+  const pts=s.map(p=>'<circle cx="'+X(p.a).toFixed(1)+'" cy="'+Y(p.v).toFixed(1)
+    +'" r="'+(p.ok?2:1.6)+'" fill="'+(p.ok?'#b2182b':'#bbb')+'"><title>'+p.a+': '
+    +p.v.toFixed(2)+' C'+(p.ok?'':' (descartado por calidad)')+'</title></circle>').join('');
+  svg.innerHTML=(d?'<path d="'+d+'" fill="none" stroke="#b2182b" stroke-width="1.5"/>':'')+pts;
+  const vy=val.map(d=>d.v);
+  $('serieinfo').innerHTML = !val.length ? 'ningun ano pasa el control de calidad'
+    : 'SUHI de <span class="num">'+Math.min(...vy).toFixed(2)+'</span> a <span class="num">'
+      +Math.max(...vy).toFixed(2)+'</span> &deg;C en '+val.length+' anos validos de '
+      +s.length+' con dato (en gris, los descartados).';
+}
+
+function dibujaIntra(){
+  const t=CIUD.tabla3||{};
+  const f=(v,d)=>(v===null||v===undefined||!isFinite(v))?'&mdash;'
+    :(+v).toFixed(d===undefined?2:d);
+  if(!Object.keys(t).length){
+    $('intra').innerHTML='';
+    $('intranota').textContent=
+      'esta ciudad no tiene fila en cifras_manuscrito.json';
+    return;
+  }
+  const u = (t.utfvi_sin_degradar===null||t.utfvi_sin_degradar===undefined)
+    ? null : t.utfvi_sin_degradar*100;
+  $('intra').innerHTML =
+    '<tr><th>medida</th><th>valor</th></tr>'
+   +'<tr><td>nivel mediano SUHI</td><td class="num">'+f(t.suhi_med_C)
+   +' &deg;C</td></tr>'
+   +'<tr><td>extremo p95 sobre bosque</td><td class="num">'
+   +f(t.extremo_p95_med_C)+' &deg;C</td></tr>'
+   +'<tr><td>brecha p95 &minus; mediana</td><td class="num">'+f(t.brecha_C)
+   +' &deg;C</td></tr>'
+   +'<tr><td>UTFVI, clases 1 a 3</td><td class="num">'+f(u,1)+' %</td></tr>'
+   +'<tr><td>tendencia de Sen</td><td class="num">'+f(t.sen_C_decada)
+   +' &deg;C/decada</td></tr>'
+   +'<tr><td>p, Mann-Kendall mod.</td><td class="num">'+f(t.p_hr,3)
+   +'</td></tr>'
+   +'<tr><td>anos utiles</td><td class="num">'+(t.n_anios||0)+' ('
+   +(t.anio_ini||'')+'&ndash;'+(t.anio_fin||'')+')</td></tr>';
+  $('intranota').innerHTML='Tabla 3 del articulo, sobre los anos que pasan el '
+   +'control de calidad. La brecha es la mediana de las diferencias anuales '
+   +'emparejadas entre percentil 95 y mediana urbana, no la resta de los dos '
+   +'niveles multianuales. El UTFVI es la fraccion conjunta de superficie '
+   +'urbana en clases 1 a 3, con media de referencia del area completa; su '
+   +'denominacion convencional no acredita condicion ecologica. Ambas '
+   +'describen heterogeneidad superficial del compuesto anual, no exposicion '
+   +'poblacional. La capa de percentil 90 del mapa es otra cosa: un percentil '
+   +'temporal por pixel, no el percentil espacial del dominio urbano.';
+}
+
+function resumen(){
+  const d=CIUD.descomposicion||[], dr=CIUD.drivers||[];
+  $('tabla').innerHTML =
+    '<tr><th>producto</th><th>filas</th></tr>'
+    +'<tr><td>serie anual</td><td class="num">'+(CIUD.serie||[]).length+'</td></tr>'
+    +'<tr><td>descomposicion</td><td class="num">'+d.length+'</td></tr>'
+    +'<tr><td>drivers de cobertura</td><td class="num">'+dr.length+'</td></tr>'
+    +'<tr><td>anos con capas</td><td class="num">'+CIUD.anios_con_capas.length+'</td></tr>';
+}
+
+async function recalcula(){
+  const c=$('ciudad').value, y=$('anio').value;
+  $('tarea').textContent='lanzando...';
+  const r = await (await fetch('/api/calcular/'+c+'/'+y,{method:'POST'})).json();
+  $('tarea').textContent='tarea '+(r.tarea||r.error)+'; consultando estado...';
+  const t=setInterval(async()=>{
+    const s=await (await fetch('/api/tareas')).json();
+    const e=s[c+'/'+y];
+    if(!e) return;
+    $('tarea').textContent='estado: '+e.estado+(e.rc!==undefined?' (rc '+e.rc+')':'');
+    if(e.estado!=='corriendo'){ clearInterval(t); cargaCapas(); }
+  }, 4000);
+}
+
+arranca();
+</script></body></html>
+"""
+
+
+def main() -> None:
+    global CACHE
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--host", default="0.0.0.0")
+    ap.add_argument("--puerto", type=int, default=8808)
+    ap.add_argument("--cache", default=None,
+                    help="donde guardar los PNG renderizados "
+                         "(por defecto, disco local; es reconstruible)")
+    a = ap.parse_args()
+    if a.cache:
+        CACHE = a.cache
+    os.makedirs(CACHE, exist_ok=True)
+    cs = ciudades()
+    print("visor SUHI: %d ciudades, cache en %s" % (len(cs), CACHE))
+    print("escuchando en http://%s:%d/  (desde otra maquina de la red, "
+          "usar la IP de esta)" % (a.host, a.puerto))
+    ThreadingHTTPServer((a.host, a.puerto), Handler).serve_forever()
+
+
+if __name__ == "__main__":
+    main()

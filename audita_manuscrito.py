@@ -360,23 +360,28 @@ if ("%d de las %d ciudades" % (h["negativos"], h["n"])) not in cuerpo_todo:
 # diagnostico a la definicion de la referencia, no su causa. Lo que se vigila
 # aqui es por tanto solo que el texto describa el patron que de verdad sale de
 # los datos, sin atribuirle mecanismo.
-anchura = {k: len(v["cortes_con_signo_consistente"]) for k, v in pl.items()}
-if anchura["SUHI"] <= 5:
-    fallos.append("  el perfil de la SUHI ya no es ancho (%d cortes): "
-                  "la redaccion de 3.5 presupone que lo es" % anchura["SUHI"])
-if anchura["LST_bosque"] <= 5:
-    fallos.append("  el perfil del bosque ya no es ancho (%d cortes): "
-                  "la redaccion de 3.5 presupone que lo es"
-                  % anchura["LST_bosque"])
-
-# Cada ano de corte consistente de la SUHI tiene que estar NOMBRADO en el texto.
-# Sin esto, un corte nuevo -2007 aparecio al corregir el filtro de anios- pasa
-# inadvertido mientras el recuento siga por debajo del tope, y el texto queda
-# afirmando que el perfil esta limpio cuando ya no lo esta.
-for anio in pl["SUHI"]["cortes_con_signo_consistente"]:
-    if str(anio) not in cuerpo:
-        fallos.append("  corte consistente de la SUHI no declarado en el texto: "
-                      "%d (3.5 debe nombrarlo o explicarlo)" % anio)
+# Hasta el 2026-12-13 esto se vigilaba con un umbral de anchura -fallaba si una
+# de las dos series bajaba de seis cortes- y el 2026-12-13 fallo: el umbral de
+# cobertura dejo el perfil forestal en cinco cortes y el urbano en uno. Pero el
+# aviso no distinguia "la redaccion presupone otra cosa" de "la redaccion ya se
+# reviso", de modo que una vez corregido el texto el fallo quedaba encendido sin
+# nada que corregir. Y la anchura, como dice la nota de arriba, no es un
+# criterio calibrado. Lo que se exige ahora es verificable: que el texto declare
+# el NUMERO de cortes de cada serie y NOMBRE cada uno de ellos, de modo que un
+# corte que aparece o desaparece obligue a tocar la frase.
+ORDINAL = {0: "cero", 1: "uno", 2: "dos", 3: "tres", 4: "cuatro", 5: "cinco",
+           6: "seis", 7: "siete", 8: "ocho", 9: "nueve", 10: "diez"}
+for serie, etq in (("SUHI", "la SUHI"), ("LST_bosque", "el bosque"),
+                   ("LST_impermeable", "la superficie impermeable")):
+    cortes = pl[serie]["cortes_con_signo_consistente"]
+    pal = ORDINAL.get(len(cortes))
+    if pal and pal not in cuerpo.lower() and str(len(cortes)) not in cuerpo:
+        fallos.append("  3.5 no declara cuantos cortes consistentes tiene %s "
+                      "(son %d)" % (etq, len(cortes)))
+    for anio in cortes:
+        if str(anio) not in cuerpo:
+            fallos.append("  corte consistente de %s no declarado en el texto: "
+                          "%d (3.5 debe nombrarlo o explicarlo)" % (etq, anio))
 
 for i, ln in enumerate(cuerpo.split("\n"), 1):
     t2 = ln.strip()

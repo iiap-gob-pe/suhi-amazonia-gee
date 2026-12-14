@@ -883,11 +883,26 @@ def main():
     amazonicas = sorted(config.ciudades_estudio(SERIE))
     filas = nivel(amazonicas, categoria())
 
+    # DOS universos, y no son el mismo. `amazonicas` es el DESCUBIERTO: las
+    # ciudades que tienen la serie en disco. `analizadas` es el MEDIDO: las que
+    # conservan algun ano util tras el control de calidad. La diferencia es
+    # Nauta desde el 2026-12-13, cuyos 9 anos cayeron al subir COVERAGE_MIN a
+    # 0.80. Pasar el universo descubierto a los bloques de resultados dejaba la
+    # exclusion a merced de que cada bloque filtrara por su cuenta: `nivel`,
+    # `tendencia`, `cobertura` y `pisos` lo hacen, `utfvi_variantes` no filtraba
+    # en absoluto y `eras` dependia de que el producto en disco estuviera al
+    # dia. Derivando el conjunto de las propias filas, la filtracion deja de
+    # ser posible.
+    analizadas = sorted(f["ciudad"] for f in filas)
+
     d = {
         "producto": "cifras_manuscrito",
         "serie": SERIE,
         "universo": {
             "n_amazonicas": len(amazonicas), "amazonicas": amazonicas,
+            "n_analizadas": len(analizadas), "analizadas": analizadas,
+            "excluidas_sin_anios_utiles": sorted(
+                set(amazonicas) - set(analizadas)),
             "n_controles": 0, "controles": [],
             "criterio": ("ciudades amazonicas segun la definicion adoptada "
                          "(region natural Selva + categoria IGN); las no "
@@ -899,12 +914,12 @@ def main():
         # Los agregados de tendencia son SOLO sobre las amazonicas: los
         # controles no tienen referencia homologable y no entran en ninguna
         # mediana de pendiente.
-        "eras": por_era(amazonicas),
-        "escalon": escalon(amazonicas),
-        "escalon_regresion": escalon_regresion(amazonicas),
-        "escalon_placebo": escalon_placebo(amazonicas),
-        "cobertura": cobertura(amazonicas),
-        "utfvi_variantes": utfvi_variantes(amazonicas, filas),
+        "eras": por_era(analizadas),
+        "escalon": escalon(analizadas),
+        "escalon_regresion": escalon_regresion(analizadas),
+        "escalon_placebo": escalon_placebo(analizadas),
+        "cobertura": cobertura(analizadas),
+        "utfvi_variantes": utfvi_variantes(analizadas, filas),
         "pisos_altitudinales": pisos_altitudinales(filas),
         "bloque_minimo": None,  # se rellena abajo: necesita tau medido
         "exposicion": exposicion(filas),

@@ -18,6 +18,7 @@ Endpoints:
     GET  /                          el visor
     GET  /api/indice                ciudades, anos y capas disponibles
     GET  /api/ciudad/<c>            serie anual, descomposicion, drivers, flags
+    GET  /api/zonas/<c>             zonas de vuelo restringido (DJI), GeoJSON
     GET  /api/cifras                cifras_manuscrito.json entero
     GET  /capa/<c>/<anio>/<capa>    PNG de la capa, con sus limites en cabecera
     GET  /capa/<c>/<anio>/<capa>/meta  limites y escala de color de la capa
@@ -60,6 +61,14 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 # el disco local. Con --cache se puede devolver al recurso o llevar a otro lado.
 CACHE = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"),
                      "visor_suhi_cache")
+
+# Zonas de vuelo restringido (DJI Fly Safe) delimitadas por ciudad y guardadas
+# como shapefile en la carpeta de metodologia. No son un producto del articulo
+# ni se miden: sirven para planificar el vuelo del dron, de modo que entran en
+# el visor como superposicion vectorial que se enciende y se apaga, y no como
+# una capa mas del selector, que es donde van las cosas que el articulo mide.
+ZONAS_DJI = os.environ.get("ZONAS_DJI") or os.path.join(
+    os.path.dirname(os.path.dirname(AQUI)), "Metodologia", "Zona_restringida_dji")
 
 # --- Que capas se ofrecen y como se pintan ---------------------------------
 # (patron de fichero, etiqueta, tipo de escala). El tipo decide el color:
@@ -191,6 +200,64 @@ def anios(ciudad: str) -> list:
     if not os.path.isdir(d):
         return []
     return sorted(int(x) for x in os.listdir(d) if re.fullmatch(r"\d{4}", x))
+
+
+def _sin_tildes(nombre: str) -> str:
+    """Nombre de carpeta a identificador del visor: sin tildes y en minuscula."""
+    import unicodedata
+    s = unicodedata.normalize("NFKD", nombre)
+    s = "".join(c for c in s if not unicodedata.combining(c))
+    return s.lower().replace(" ", "_")
+
+
+def _carpeta_zonas(ciudad: str):
+    """Empareja la ciudad con su carpeta de zonas por nombre NORMALIZADO.
+
+    Las carpetas de zonas se nombraron a mano, con mayusculas y tildes
+    (`Pucallpa` lleva la suya, `Puerto_Maldonado` la mayuscula), y los
+    identificadores del visor salen de los directorios de datos, que no las
+    llevan. Compararlas tal cual dejaria a Pucallpa sin zonas sin avisar.
+    """
+    if not os.path.isdir(ZONAS_DJI):
+        return None
+    try:
+        hijos = reintenta(lambda: os.listdir(ZONAS_DJI))
+    except OSError:
+        return None
+    for d in hijos or []:
+        if d.startswith(("_", ".")):
+            continue
+        ruta = os.path.join(ZONAS_DJI, d)
+        if _sin_tildes(d) == ciudad and os.path.isdir(ruta):
+            return ruta
+    return None
+
+
+@memo(600)
+def zonas_dji(ciudad: str) -> dict:
+    """GeoJSON en WGS84 de las zonas de vuelo restringido de esa ciudad.
+
+    Son pocos poligonos -siete por ciudad en las cinco delimitadas- y ya vienen
+    en EPSG:4326, de modo que se sirven como vectores y los dibuja Leaflet:
+    convertirlos a PNG como a las demas capas perderia el nombre y el nivel de
+    cada zona, que es justo lo que hay que leer al planificar un vuelo.
+    """
+    carpeta = _carpeta_zonas(ciudad)
+    vacio = {"type": "FeatureCollection", "features": []}
+    if carpeta is None:
+        return vacio
+    shp = os.path.join(carpeta, "polygons", "polygons.shp")
+    if not os.path.isfile(shp):
+        return vacio
+    try:
+        import geopandas as gpd
+        g = reintenta(lambda: gpd.read_file(shp))
+        if g.crs is not None and g.crs.to_epsg() != 4326:
+            g = g.to_crs(4326)
+        return json.loads(g.to_json())
+    except Exception:
+        traceback.print_exc()
+        return vacio
 
 
 @memo(120)
@@ -676,6 +743,9 @@ class Handler(BaseHTTPRequestHandler):
         if m:
             n = precalienta(m.group(1), int(m.group(2)))
             return self._json({"capas": n})
+        m = re.fullmatch(r"/api/zonas/([a-z_]+)", p)
+        if m:
+            return self._json(zonas_dji(m.group(1)))
         m = re.fullmatch(r"/api/capas/([a-z_]+)/(\d{4})", p)
         if m:
             return self._json(capas_de(m.group(1), int(m.group(2))))
@@ -728,11 +798,13 @@ VISOR = u"""<!DOCTYPE html>
 </style></head><body>
 <div id="app"><div id="panel">
 <h1>Islas de calor amazonicas</h1>
+<div id="arranque" class="nota">cargando los datos del recurso de red, esto tarda unos segundos la primera vez...</div>
 <h2>Ciudad</h2><select id="ciudad"></select>
 <h2>Ano</h2><select id="anio"></select>
 <h2>Capa</h2><select id="capa"></select>
 <label>opacidad <input type="range" id="op" min="0" max="100" value="85"></label>
 <div class="fila"><button id="encuadrar">encuadrar la ciudad</button></div>
+<h2>Zonas de vuelo</h2><div id="zonasnota" class="nota"></div>
 <h2>Esta capa</h2><div id="meta" class="nota"></div>
 <div class="leg" id="leyenda"></div>
 <h2>Serie anual de la ciudad</h2>
@@ -741,19 +813,52 @@ VISOR = u"""<!DOCTYPE html>
 <h2>Heterogeneidad intraurbana</h2><table id="intra"></table>
 <div id="intranota" class="nota"></div>
 <h2>Resumen</h2><table id="tabla"></table>
-<h2>Recalcular</h2>
-<button id="calc">recalcular esta ciudad y ano</button>
-<div id="tarea" class="nota"></div>
 </div><div id="mapa"><div id="cargando">cargando capa...</div></div></div>
 <script>
 const mapa = L.map('mapa').setView([-6.5,-75.5], 6);
 const BASES = {
  "satelite": L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Esri'}),
+ // Calles con nombres de ciudades, pueblos y vias. El satelite no rotula nada,
+ // de modo que para situarse hacia falta salir del visor. Este fondo y la
+ // superposicion de rotulos resuelven lo mismo por dos caminos: el fondo
+ // cuando importa la trama urbana, los rotulos cuando importa la imagen y solo
+ // hace falta saber como se llama lo que se esta viendo.
+ "calles": L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'OpenStreetMap'}),
  "claro": L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd',attribution:'OpenStreetMap, CARTO'}),
  "sin fondo": L.tileLayer('')
 };
 BASES["satelite"].addTo(mapa);
-L.control.layers(BASES,null,{collapsed:false}).addTo(mapa);
+
+// Dos planos propios POR ENCIMA de la capa raster: la capa del articulo es un
+// imageOverlay y vive en overlayPane (z 400), de modo que unos rotulos o unos
+// poligonos en el plano por defecto quedarian tapados por ella en cuanto se
+// subiera la opacidad, que es casi siempre.
+mapa.createPane('rotulos');
+mapa.getPane('rotulos').style.zIndex = 450;
+mapa.getPane('rotulos').style.pointerEvents = 'none';
+mapa.createPane('zonas');
+mapa.getPane('zonas').style.zIndex = 460;
+
+const ROTULOS = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png',
+ {maxZoom:19,subdomains:'abcd',attribution:'OpenStreetMap, CARTO',pane:'rotulos'});
+
+const ZONAS = L.geoJSON(null, {
+ pane:'zonas',
+ style: f => {
+   const c = (f.properties||{}).color || '#EE8815';
+   return {color:c, weight:1.6, opacity:.95, fillColor:c, fillOpacity:.15};
+ },
+ onEachFeature: (f,l) => {
+   const p = f.properties||{};
+   const niv = (p.level===null||p.level===undefined) ? '?' : p.level;
+   l.bindTooltip((p.name||'zona sin nombre')+' &middot; nivel '+niv,{sticky:true});
+ }
+});
+ZONAS.addTo(mapa);
+
+L.control.layers(BASES,
+ {"nombres de lugares": ROTULOS, "zonas restringidas (DJI)": ZONAS},
+ {collapsed:false}).addTo(mapa);
 
 let IDX=null, CIUD=null, capa=null;
 // Encuadre: 'ajustar' solo la primera vez, 'centrar' al cambiar de ciudad
@@ -763,7 +868,15 @@ let modo='ajustar', ultimoBounds=null, peticion=0;
 const $ = id => document.getElementById(id);
 
 async function arranca(){
-  IDX = await (await fetch('/api/indice')).json();
+  $('cargando').textContent = 'cargando los datos...';
+  $('cargando').style.display = 'block';
+  try {
+    IDX = await (await fetch('/api/indice')).json();
+  } catch(e){
+    $('arranque').textContent = 'no se pudo leer el indice: ' + e;
+    $('cargando').style.display = 'none';
+    return;
+  }
   IDX.ciudades.forEach(c => {
     const o=document.createElement('option');
     o.value=c.ciudad; o.textContent=c.ciudad.replace(/_/g,' ')+' ('+c.n_anios+')';
@@ -776,8 +889,8 @@ async function arranca(){
     if(ultimoBounds) mapa.fitBounds(ultimoBounds);
   });
   $('op').addEventListener('input', ()=>{ if(capa) capa.setOpacity($('op').value/100); });
-  $('calc').addEventListener('click', recalcula);
   await cargaCiudad();
+  $('arranque').remove();
 }
 
 async function cargaCiudad(){
@@ -786,8 +899,37 @@ async function cargaCiudad(){
   $('anio').innerHTML = CIUD.anios_con_capas.map(y=>'<option>'+y+'</option>').join('');
   if (CIUD.anios_con_capas.length)
     $('anio').value = CIUD.anios_con_capas[CIUD.anios_con_capas.length-1];
-  dibujaSerie(); dibujaIntra(); resumen();
+  dibujaSerie(); dibujaIntra(); resumen(); cargaZonas();
   await cargaCapas();
+}
+
+async function cargaZonas(){
+  // Fuego y olvido, no bloquea el render de la capa: si esta ciudad no tiene
+  // zonas -solo cinco estan delimitadas- se dice y ya esta.
+  const c = $('ciudad').value;
+  ZONAS.clearLayers();
+  $('zonasnota').textContent = 'cargando zonas...';
+  let gj;
+  try { gj = await (await fetch('/api/zonas/'+c)).json(); }
+  catch(e){ $('zonasnota').textContent = 'no se pudieron leer las zonas'; return; }
+  if (c !== $('ciudad').value) return;   // el usuario ya cambio de ciudad
+  const n = (gj.features||[]).length;
+  if (!n){
+    $('zonasnota').textContent = 'esta ciudad no tiene zonas de vuelo delimitadas';
+    return;
+  }
+  ZONAS.addData(gj);
+  const niv = {};
+  gj.features.forEach(f => {
+    const v = (f.properties||{}).level;
+    const k = (v===null||v===undefined) ? '?' : v;
+    niv[k] = (niv[k]||0) + 1;
+  });
+  $('zonasnota').innerHTML = '<span class="num">'+n+'</span> poligonos de vuelo '
+   +'restringido ('+Object.keys(niv).sort().map(k=>niv[k]+' de nivel '+k).join(', ')
+   +'). El nombre y el color son los de la fuente; pasa el raton por encima para '
+   +'leerlos. No es un producto del articulo ni entra en ninguna cifra: esta aqui '
+   +'para planificar el vuelo del dron sobre la ciudad.';
 }
 
 async function cargaCapas(){
@@ -808,6 +950,7 @@ async function pinta(){
   const c=$('ciudad').value, y=$('anio').value, k=$('capa').value;
   if(!k) return;
   const mio = ++peticion;            // descarta respuestas fuera de orden
+  $('cargando').textContent='cargando capa...';
   $('cargando').style.display='block';
   let meta;
   try {
@@ -991,20 +1134,6 @@ function resumen(){
     +'<tr><td>descomposicion</td><td class="num">'+d.length+'</td></tr>'
     +'<tr><td>drivers de cobertura</td><td class="num">'+dr.length+'</td></tr>'
     +'<tr><td>anos con capas</td><td class="num">'+CIUD.anios_con_capas.length+'</td></tr>';
-}
-
-async function recalcula(){
-  const c=$('ciudad').value, y=$('anio').value;
-  $('tarea').textContent='lanzando...';
-  const r = await (await fetch('/api/calcular/'+c+'/'+y,{method:'POST'})).json();
-  $('tarea').textContent='tarea '+(r.tarea||r.error)+'; consultando estado...';
-  const t=setInterval(async()=>{
-    const s=await (await fetch('/api/tareas')).json();
-    const e=s[c+'/'+y];
-    if(!e) return;
-    $('tarea').textContent='estado: '+e.estado+(e.rc!==undefined?' (rc '+e.rc+')':'');
-    if(e.estado!=='corriendo'){ clearInterval(t); cargaCapas(); }
-  }, 4000);
 }
 
 arranca();

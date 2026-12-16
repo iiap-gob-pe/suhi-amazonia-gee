@@ -125,9 +125,28 @@ def main():
             f"{f(r.get('anom_pond_ghs_pop_C'))} | {f(r.get('pct_estres_ghs_pop'), 1)} |")
 
     # Todas las filas son ya del universo amazonico: no hay nada que excluir.
+    # Pero el titulo contaba FILAS, no ciudades con medida. La tabla trae una
+    # fila por ciudad del universo medido, y la exposicion solo se ha corrido
+    # en algunas: al resto se le escribe la fila con el numero de anos y nada
+    # mas. Las medianas de abajo siempre fueron correctas, porque se calculan
+    # sobre los valores no nulos, pero el encabezado prometia veintinueve
+    # ciudades detras de una mediana de doce, que es exactamente la clase de
+    # rotulo que un auditor de cifras no atrapa: el numero existe, solo que
+    # cuenta otra cosa. Ahora se cuenta lo que de verdad entra, se nombran las
+    # que faltan, y cada metrica declara su propio n, porque no tienen por que
+    # coincidir entre si.
     homolog = list(filas)
-    lines += ["", f"## Agregado amazónico ({len(homolog)} ciudades)", "",
-              "| Métrica | Mediana |", "|---|---|"]
+    con_dato = sorted(r["ciudad"] for r in homolog
+                      if r.get("exceso_dia_C") is not None)
+    faltan = sorted(set(r["ciudad"] for r in homolog) - set(con_dato))
+    lines += ["", "## Agregado amazónico (%d de %d ciudades)"
+              % (len(con_dato), len(homolog)), ""]
+    if faltan:
+        lines += ["A las %d ciudades restantes no se les ha corrido la "
+                  "exposición todavía: su fila existe pero está vacía, de modo "
+                  "que no entran en ninguna mediana. Son %s."
+                  % (len(faltan), ", ".join(faltan)), ""]
+    lines += ["| Métrica | Mediana | n |", "|---|---|---|"]
     for etq, k in [("Exceso LST día (°C)", "exceso_dia_C"),
                    ("Exceso LST noche (°C)", "exceso_noche_C"),
                    ("Fracción días ≥35 °C sobre impermeable", "frac_dia_ge35_imp"),
@@ -138,7 +157,8 @@ def main():
         vals = sorted(v for v in (r.get(k) for r in homolog) if v is not None)
         med = (vals[len(vals) // 2] if len(vals) % 2
                else (vals[len(vals) // 2 - 1] + vals[len(vals) // 2]) / 2) if vals else None
-        lines.append(f"| {etq} | {'-' if med is None else round(med, 3)} |")
+        lines.append("| %s | %s | %d |" % (
+            etq, '-' if med is None else round(med, 3), len(vals)))
 
     md = os.path.join(ROOT, "resumen_exposicion_multiciudad.md")
     with open(md, "w", encoding="utf-8") as fh:

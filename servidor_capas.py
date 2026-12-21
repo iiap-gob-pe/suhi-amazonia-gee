@@ -96,6 +96,8 @@ CAPAS = [
 ]
 # Capas que viven en la raiz de la ciudad, no en la carpeta del ano.
 CAPAS_CIUDAD = [
+    ("focos_persistentes.tif", "focos de calor persistentes 2013-2025",
+     "focos"),
     ("mask_bosque_ref_anual_%d.tif", "bosque de referencia del ano", "mask"),
     ("dem.tif", "elevacion", "seq"),
 ]
@@ -121,6 +123,16 @@ INTRA_CLASES = [
     ("+1 a +2 C", (254, 178, 76)),
     ("+2 a +4 C", (227, 74, 51)),
     ("+4 C o mas", (127, 0, 0)),
+]
+
+# Focos persistentes (build_focos_persistentes.py): en que porcentaje de los
+# anos utiles de 2013-2025 el pixel supera en 2 C a la mediana del nucleo.
+FOCOS_CORTES = [25.0, 50.0, 75.0]
+FOCOS_CLASES = [
+    ("menos del 25 % de los anos", (69, 117, 180)),
+    ("25 a 50 %", (255, 255, 191)),
+    ("50 a 75 %", (254, 178, 76)),
+    ("75 % o mas: foco persistente", (189, 0, 38)),
 ]
 
 MB_COLORES = {
@@ -275,7 +287,7 @@ def capas_de(ciudad: str, anio: int) -> list:
         if os.path.exists(os.path.join(cdir, f)):
             out.append({"id": f[:-4], "fichero": f, "etiqueta": etiq,
                         "tipo": tipo, "donde": "ciudad"})
-    if all(fuentes_intra(ciudad, anio)):
+    if fuentes_intra(ciudad, anio)[0]:
         out.insert(1, {"id": "exceso_intraurbano_%d" % anio,
                        "fichero": "(derivada)",
                        "etiqueta": "exceso intraurbano, cortes fijos",
@@ -284,16 +296,61 @@ def capas_de(ciudad: str, anio: int) -> list:
 
 
 def fuentes_intra(ciudad: str, anio: int):
-    """(LST, mascara urbana) del anio, o (None, None) si falta alguna."""
-    d = os.path.join(config.OUTPUT_DIR, ciudad, str(anio))
-    lst = os.path.join(d, "LST_landsat_%d.tif" % anio)
+    """(LST, impermeable, anio de la mascara), o (None, None, None) si falta.
+
+    MapBiomas C4 termina en 2025 y a alguna ciudad le falta un anio suelto. En
+    esos casos se usa la mascara del anio ANTERIOR, y solo la de ese, para que
+    la capa no desaparezca al recorrer los anios; la leyenda lo declara.
+    """
+    base = os.path.join(config.OUTPUT_DIR, ciudad)
+    lst = os.path.join(base, str(anio), "LST_landsat_%d.tif" % anio)
     if not os.path.exists(lst):
-        return None, None
-    for nombre in ("mask_impermeable_mb_%d.tif", "mask_urbano_t_mb_%d.tif"):
-        urb = os.path.join(d, nombre % anio)
+        return None, None, None
+    for a in (anio, anio - 1):
+        urb = os.path.join(base, str(a), "mask_impermeable_mb_%d.tif" % a)
         if os.path.exists(urb):
-            return lst, urb
-    return None, None
+            return lst, urb, a
+    return None, None, None
+
+
+def huella_dibujo(imp, urb_path: str, anio_urb: int):
+    """Contorno continuo de la ciudad, SOLO para dibujar el exceso intraurbano.
+
+    La mascara impermeable deja fuera patios, parques, solares y el borde fino
+    del casco (MapBiomas los llama mosaico agropecuario), y pintada tal cual la
+    ciudad salia agujereada. Aqui se une con el poligono urbano y con la clase
+    24 sin limpiar que lo toca, se cierran huecos de hasta unos 300 m y se
+    anaden 60 m de borde. El agua queda fuera. No interviene en ninguna cifra.
+    """
+    import rasterio
+    from scipy import ndimage as ndi
+
+    d = os.path.dirname(urb_path)
+
+    def lee(nombre):
+        p = os.path.join(d, nombre % anio_urb)
+        if not os.path.exists(p):
+            return None
+        with rasterio.open(p) as ds:
+            a = ds.read(1)
+        return a if a.shape == imp.shape else None
+
+    base = imp.copy()
+    pol, lab = lee("mask_urbano_t_mb_%d.tif"), lee("mb_label_%d.tif")
+    if pol is not None:
+        base |= pol == 1
+    if lab is not None:
+        base |= ndi.binary_propagation(
+            base, mask=base | (lab == config.MB_URBAN_CLASS),
+            structure=np.ones((3, 3)))
+    yy, xx = np.ogrid[-5:6, -5:6]
+    r2 = yy ** 2 + xx ** 2
+    m = ndi.binary_closing(np.pad(base, 8), r2 <= 26)
+    m = ndi.binary_fill_holes(m)[8:-8, 8:-8]
+    m = ndi.binary_dilation(m, (r2 <= 5)[3:8, 3:8])
+    if lab is not None:
+        m &= lab != 33
+    return m | imp
 
 
 def ruta_capa(ciudad: str, anio: int, capa: str):
@@ -450,7 +507,8 @@ def _en_cache(dst: str, src: str):
     return None
 
 
-def render_intra(lst_path: str, urb_path: str, dst: str) -> dict:
+def render_intra(lst_path: str, urb_path: str, anio_urb: int,
+                 dst: str) -> dict:
     """Exceso sobre la mediana urbana de la ciudad, en clases fijas de grados."""
     import rasterio
     from rasterio.warp import calculate_default_transform, reproject, Resampling
@@ -473,7 +531,11 @@ def render_intra(lst_path: str, urb_path: str, dst: str) -> dict:
     if not valido.any():
         raise ValueError("sin pixeles urbanos con LST valida")
     med = float(np.median(lst[valido]))
-    exceso = np.where(valido, lst - med, np.nan).astype("float32")
+    # El cero, los porcentajes y las estadisticas salen SOLO del impermeable; el
+    # dibujo cubre la huella completa para que la ciudad no salga agujereada.
+    fin = (lst - med)[valido]
+    pinta = huella_dibujo(dentro, urb_path, anio_urb) & np.isfinite(lst)
+    exceso = np.where(pinta, lst - med, np.nan).astype("float32")
 
     crs, t0, w0, h0, bnds = perfil
     dst_crs = "EPSG:3857"
@@ -499,16 +561,15 @@ def render_intra(lst_path: str, urb_path: str, dst: str) -> dict:
         rgba[sel, 0], rgba[sel, 1] = color[0], color[1]
         rgba[sel, 2], rgba[sel, 3] = color[2], 235
 
-    fin = fuera[np.isfinite(fuera)]
-    total = max(fin.size, 1)
+    clase = np.digitize(fin, INTRA_CORTES, right=False)
     leyenda = []
     for k, (nombre, color) in enumerate(INTRA_CLASES):
-        n = int((np.isfinite(fuera) & (idx == k)).sum())
         leyenda.append({"valor": k, "rgb": list(color),
-                        "nombre": "%s  (%.1f %%)" % (nombre, 100.0 * n / total)})
+                        "nombre": "%s  (%.1f %%)" % (nombre, 100.0 * float((clase == k).mean()))})
     meta = {"tipo": "intra", "unidad": "\u00b0C",
             "bounds": [[bounds[1], bounds[0]], [bounds[3], bounds[2]]],
             "mediana_urbana_C": round(med, 3),
+            "anio_mascara": anio_urb,
             "leyenda": leyenda,
             "estadisticas": {
                 "n": int(fin.size), "media": round(float(fin.mean()), 3),
@@ -516,6 +577,59 @@ def render_intra(lst_path: str, urb_path: str, dst: str) -> dict:
                 "p5": round(float(np.percentile(fin, 5)), 3),
                 "p95": round(float(np.percentile(fin, 95)), 3)}}
 
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    Image.fromarray(rgba, "RGBA").save(dst, optimize=False, compress_level=6)
+    with io.open(dst + ".json", "w", encoding="utf8") as fh:
+        json.dump(meta, fh, ensure_ascii=False)
+    return meta
+
+
+def render_focos(src_path: str, ciudad: str, dst: str) -> dict:
+    """Frecuencia del exceso >= 2 C; el nucleo opaco y el resto mas tenue."""
+    import rasterio
+    from rasterio.warp import calculate_default_transform, reproject, Resampling
+    from rasterio.warp import transform_bounds
+    from PIL import Image
+
+    with rasterio.open(src_path) as ds:
+        frec, nuc = ds.read(1), ds.read(2) == 1
+        crs, t0, bnds = ds.crs, ds.transform, ds.bounds
+    with io.open(src_path[:-4] + ".json", encoding="utf8") as fh:
+        info = json.load(fh)
+    ult = max(info["anios"])
+    urb_path = os.path.join(config.OUTPUT_DIR, ciudad, str(ult),
+                            "mask_impermeable_mb_%d.tif" % ult)
+    with rasterio.open(urb_path) as ds:
+        imp = ds.read(1) == 1
+    pinta = (huella_dibujo(imp, urb_path, ult) | nuc) & (frec >= 0)
+
+    # Un codigo entero por clase: 1..4 en el nucleo, 11..14 fuera de el.
+    clase = np.digitize(frec, FOCOS_CORTES) + 1
+    cod = np.where(pinta, clase + np.where(nuc, 0, 10), 0).astype("uint8")
+    t, w, h = calculate_default_transform(crs, "EPSG:3857", cod.shape[1],
+                                          cod.shape[0], *bnds)
+    esc = min(1.0, 2000.0 / max(w, h))
+    if esc < 1.0:
+        t, w, h = calculate_default_transform(
+            crs, "EPSG:3857", cod.shape[1], cod.shape[0], *bnds,
+            dst_width=int(w * esc), dst_height=int(h * esc))
+    fuera = np.zeros((h, w), dtype="uint8")
+    reproject(source=cod, destination=fuera, src_transform=t0, src_crs=crs,
+              dst_transform=t, dst_crs="EPSG:3857",
+              resampling=Resampling.nearest)
+    b = transform_bounds("EPSG:3857", "EPSG:4326", t.c, t.f + t.e * h,
+                         t.c + t.a * w, t.f, densify_pts=21)
+    rgba = np.zeros((h, w, 4), dtype=np.uint8)
+    leyenda = []
+    for k, (nombre, color) in enumerate(FOCOS_CLASES, 1):
+        rgba[fuera == k] = color + (240,)
+        rgba[fuera == k + 10] = color + (130,)
+        leyenda.append({"valor": k, "rgb": list(color), "nombre": "%s  (%.1f %%)"
+                        % (nombre, 100.0 * float((clase[nuc] == k).mean()))})
+    meta = {"tipo": "focos", "unidad": "%",
+            "bounds": [[b[1], b[0]], [b[3], b[2]]], "leyenda": leyenda,
+            "anio_ini": min(info["anios"]), "anio_fin": ult,
+            "n_anios": len(info["anios"]), "n_nucleo": int(nuc.sum())}
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     Image.fromarray(rgba, "RGBA").save(dst, optimize=False, compress_level=6)
     with io.open(dst + ".json", "w", encoding="utf8") as fh:
@@ -531,16 +645,18 @@ def capa_png(ciudad: str, anio: int, capa: str):
     escribia. Con un cerrojo por fichero, el segundo espera y lee la cache.
     """
     if capa.startswith("exceso_intraurbano_"):
-        lst_p, urb_p = fuentes_intra(ciudad, anio)
+        lst_p, urb_p, a_urb = fuentes_intra(ciudad, anio)
         if lst_p is None:
             return None, None
-        dst = os.path.join(CACHE, ciudad, str(anio), capa + ".png")
+        # "_huella": los PNG de antes, recortados al impermeable, no se reusan.
+        dst = os.path.join(CACHE, ciudad, str(anio), capa + "_huella.png")
         meta = _en_cache(dst, lst_p)
         if meta is None:
             with _lock_de(dst):
                 meta = _en_cache(dst, lst_p)
                 if meta is None:
-                    meta = reintenta(lambda: render_intra(lst_p, urb_p, dst))
+                    meta = reintenta(lambda: render_intra(
+                        lst_p, urb_p, a_urb, dst))
         return dst, meta
     src = ruta_capa(ciudad, anio, capa)
     if src is None:
@@ -553,7 +669,10 @@ def capa_png(ciudad: str, anio: int, capa: str):
     with _lock_de(dst):
         meta = _en_cache(dst, src)
         if meta is None:
-            meta = reintenta(lambda: render(src, tipo_de(capa), dst))
+            if tipo_de(capa) == "focos":
+                meta = reintenta(lambda: render_focos(src, ciudad, dst))
+            else:
+                meta = reintenta(lambda: render(src, tipo_de(capa), dst))
     meta.setdefault("unidad", unidad_de(capa))
     return dst, meta
 
@@ -795,12 +914,14 @@ VISOR = u"""<!DOCTYPE html>
  #mapa{position:relative}
  .fila{display:flex;gap:6px;align-items:center;margin-top:6px}
  .fila button{flex:1}
+ .fila select{flex:4;width:auto}
 </style></head><body>
 <div id="app"><div id="panel">
 <h1>Islas de calor amazonicas</h1>
 <div id="arranque" class="nota">cargando los datos del recurso de red, esto tarda unos segundos la primera vez...</div>
 <h2>Ciudad</h2><select id="ciudad"></select>
-<h2>Ano</h2><select id="anio"></select>
+<h2>Ano</h2><div class="fila"><button id="antes" title="ano anterior">&lsaquo;</button>
+<select id="anio"></select><button id="despues" title="ano siguiente">&rsaquo;</button></div>
 <h2>Capa</h2><select id="capa"></select>
 <label>opacidad <input type="range" id="op" min="0" max="100" value="85"></label>
 <div class="fila"><button id="encuadrar">encuadrar la ciudad</button></div>
@@ -865,6 +986,11 @@ let IDX=null, CIUD=null, capa=null;
 // (conserva el zoom y lleva la vista al sitio), 'nada' al cambiar de ano o de
 // capa, que es lo que antes reencuadraba el mapa en cada clic.
 let modo='ajustar', ultimoBounds=null, peticion=0;
+// Capa que el usuario QUIERE ver, sin el ano: los identificadores lo llevan
+// dentro (UTFVI_2024), y compararlos enteros devolvia a la SUHI en cada cambio.
+// Se conserva aunque un ano no la tenga, para recuperarla en el siguiente.
+let querida='SUHI_anomalia', lista=0;
+const sinAnio = id => id.replace(/_[0-9]{4}$/,'');
 const $ = id => document.getElementById(id);
 
 async function arranca(){
@@ -884,7 +1010,15 @@ async function arranca(){
   });
   $('ciudad').addEventListener('change', ()=>{ modo='centrar'; cargaCiudad(); });
   $('anio').addEventListener('change', ()=>{ modo='nada'; cargaCapas(); });
-  $('capa').addEventListener('change', ()=>{ modo='nada'; pinta(); });
+  $('capa').addEventListener('change', ()=>{
+    modo='nada'; querida=sinAnio($('capa').value); pinta(); });
+  const salta = d => {
+    const s=$('anio'), i=s.selectedIndex+d;
+    if(i<0 || i>=s.options.length) return;
+    s.selectedIndex=i; modo='nada'; cargaCapas();
+  };
+  $('antes').addEventListener('click', ()=>salta(-1));
+  $('despues').addEventListener('click', ()=>salta(1));
   $('encuadrar').addEventListener('click', ()=>{
     if(ultimoBounds) mapa.fitBounds(ultimoBounds);
   });
@@ -895,6 +1029,8 @@ async function arranca(){
 
 async function cargaCiudad(){
   const c = $('ciudad').value;
+  $('cargando').textContent='cargando la ciudad...';
+  $('cargando').style.display='block';
   CIUD = await (await fetch('/api/ciudad/'+c)).json();
   $('anio').innerHTML = CIUD.anios_con_capas.map(y=>'<option>'+y+'</option>').join('');
   if (CIUD.anios_con_capas.length)
@@ -933,16 +1069,31 @@ async function cargaZonas(){
 }
 
 async function cargaCapas(){
-  const c=$('ciudad').value, y=$('anio').value;
-  const cs = await (await fetch('/api/capas/'+c+'/'+y)).json();
-  const prev = $('capa').value;
-  $('capa').innerHTML = cs.map(x=>'<option value="'+x.id+'">'+x.etiqueta+'</option>').join('');
-  const hay = cs.find(x=>x.id===prev);
-  if (hay) $('capa').value = prev;
-  else {
-    const suhi = cs.find(x=>x.id.startsWith('SUHI'));
-    if (suhi) $('capa').value = suhi.id;
+  const c=$('ciudad').value, y=$('anio').value, mia=++lista;
+  ++peticion;                        // anula el dibujo del ano que se deja
+  $('cargando').textContent='cargando '+y+'...';
+  $('cargando').style.display='block';
+  let cs;
+  try { cs = await (await fetch('/api/capas/'+c+'/'+y)).json(); }
+  catch(e){
+    if(mia===lista) $('cargando').textContent='no se pudo leer '+y;
+    return;
   }
+  if(mia!==lista) return;            // el usuario ya paso a otro ano
+  $('capa').innerHTML = cs.map(x=>'<option value="'+x.id+'">'+x.etiqueta+'</option>').join('');
+  const hay = cs.find(x=>sinAnio(x.id)===querida);
+  if (!hay){
+    // No se cambia de capa por el usuario: se dice que este ano no la tiene.
+    $('capa').insertAdjacentHTML('afterbegin',
+      '<option value="" disabled selected>(sin dato en '+y+')</option>');
+    if(capa){ mapa.removeLayer(capa); capa=null; }
+    $('leyenda').innerHTML='';
+    $('meta').textContent='la capa elegida no existe para '+y
+      +'; se recupera sola en el proximo ano que la tenga';
+    $('cargando').style.display='none';
+    return;
+  }
+  $('capa').value = hay.id;
   await pinta();
 }
 
@@ -966,10 +1117,12 @@ async function pinta(){
   // dibujada: antes se quitaba primero y el mapa parpadeaba en blanco durante
   // todo el render, que es lo que se percibia como lentitud.
   const vieja = capa;
-  const nueva = L.imageOverlay('/capa/'+c+'/'+y+'/'+k, meta.bounds,
+  const nueva = L.imageOverlay('/capa/'+c+'/'+y+'/'+k+'?v=2', meta.bounds,
                                {opacity:$('op').value/100});
   const quitaVieja = ()=>{
     if(vieja && mapa.hasLayer(vieja)) mapa.removeLayer(vieja);
+    // Si mientras cargaba se paso a un ano sin esta capa, no debe quedarse.
+    if(capa!==nueva && mapa.hasLayer(nueva)) mapa.removeLayer(nueva);
     if(mio===peticion) $('cargando').style.display='none';
   };
   nueva.on('load', quitaVieja);
@@ -998,12 +1151,31 @@ async function pinta(){
   // Deja renderizadas las demas capas de este ano, para que cambiar de capa
   // no cueste un render. Es fuego y olvido: si falla, no pasa nada.
   fetch('/api/precalienta/'+c+'/'+y).catch(()=>{});
+  // Y esta misma capa en los anos vecinos, para recorrer la serie sin esperas.
+  if(/_[0-9]{4}$/.test(k)) [+y-1, +y+1].forEach(v => {
+    if(CIUD.anios_con_capas.includes(v))
+      fetch('/capa/'+c+'/'+v+'/'+sinAnio(k)+'_'+v+'/meta').catch(()=>{});
+  });
 }
 
 function pintaLeyenda(meta, etiqueta){
   const u = meta.unidad ? ' ' + meta.unidad : '';
   const n = v => (v===undefined||v===null) ? '' : (+v).toFixed(2);
-  if (meta.leyenda){                 // cobertura: clases con nombre
+  if (meta.tipo==='focos'){
+    $('leyenda').innerHTML = '<div class="leyclases">' + meta.leyenda.map(x =>
+      '<div><i style="background:rgb('+x.rgb.join(',')+')"></i>'+x.nombre+'</div>'
+    ).join('') + '</div>'
+     +'<div class="nota">En que parte de los <span class="num">'+meta.n_anios
+     +'</span> anos utiles de '+meta.anio_ini+'-'+meta.anio_fin+' cada pixel '
+     +'supera en 2 &deg;C o mas a la mediana del nucleo urbano. Es <b>un solo mapa '
+     +'para todo el periodo</b>: no cambia con el ano elegido. El nucleo es el suelo '
+     +'impermeable todos esos anos y fija el cero, de modo que el crecimiento de '
+     +'la ciudad no lo mueve. Los porcentajes son solo del nucleo. En tono mas '
+     +'tenue, el resto de la huella: ahi cuentan tambien los anos anteriores a '
+     +'construirse.</div>';
+    return;
+  }
+  if (meta.leyenda && meta.tipo!=='intra'){              // cobertura: clases con nombre
     $('leyenda').innerHTML = '<div class="leyclases">' + meta.leyenda.map(x =>
       '<div><i style="background:rgb('+x.rgb.join(',')+')"></i>'+x.nombre+'</div>'
     ).join('') + '</div>';
@@ -1018,7 +1190,10 @@ function pintaLeyenda(meta, etiqueta){
      +'cortes son fijos en grados, de modo que una clase significa lo mismo en '
      +'todas las ciudades; lo que cambia entre ellas es el cero, la mediana de '
      +'cada una. Sirve para el PATRON interno, no para el nivel: el nivel se lee '
-     +'con la SUHI. Solo se pinta el dominio urbano.</div>';
+     +'con la SUHI. Se pinta la huella urbana completa, con patios, parques y '
+     +'borde; la mediana y los porcentajes salen solo del suelo impermeable.'
+     +(meta.anio_mascara!=$('anio').value ? ' <b>No hay cobertura MapBiomas de '
+       +'este ano: se usa la de '+meta.anio_mascara+'.</b>' : '')+'</div>';
     return;
   }
   if (meta.tipo==='mask'){

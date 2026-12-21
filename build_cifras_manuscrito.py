@@ -872,6 +872,41 @@ def volcado(d):
     return "\n".join(L)
 
 
+def focos_persistentes(analizadas):
+    """Seccion 3.11 y Tabla 9: persistencia de los focos intraurbanos.
+
+    Lee el agregado de build_focos_persistentes.py. Exige las ciudades del
+    universo medido, ni una mas ni una menos: un agregado viejo falla aqui y no
+    en el texto.
+    """
+    fp = os.path.join(config.OUTPUT_DIR, "focos_persistentes_multiciudad.csv")
+    with open(fp, newline="", encoding="utf-8") as fh:
+        fs = [r for r in csv.DictReader(fh) if r["estado"] == "ok"]
+    if sorted(r["ciudad"] for r in fs) != list(analizadas):
+        raise ValueError("focos_persistentes_multiciudad.csv no cubre el "
+                         "universo medido: rehacer build_focos_persistentes.py")
+    out = {"n_ciudades": len(fs), "metricas": {}}
+    for k in fs[0]:
+        v = [(_num(r[k]), r["ciudad"]) for r in fs]
+        if k in ("ciudad", "estado") or any(x is None for x, _ in v):
+            continue
+        out["metricas"][k] = {
+            "mediana": float(np.median([x for x, _ in v])),
+            "min": min(v)[0], "ciudad_min": min(v)[1],
+            "max": max(v)[0], "ciudad_max": max(v)[1]}
+    out["n_deriva_positiva"] = sum(float(r["deriva_cero_C"]) > 0 for r in fs)
+
+    def rangos(k):
+        x = np.array([float(r[k]) for r in fs])
+        return np.array([(x < a).sum() + ((x == a).sum() + 1) / 2 for a in x])
+    base = rangos("frac_foco_persistente")
+    # Definiciones vecinas (un paso en umbral o en frecuencia) y la mas lejana.
+    out["spearman_con_definicion"] = {
+        k: float(np.corrcoef(base, rangos(k))[0, 1])
+        for k in fs[0] if k.startswith("foco_u")}
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--json", action="store_true",
@@ -923,6 +958,7 @@ def main():
         "pisos_altitudinales": pisos_altitudinales(filas),
         "bloque_minimo": None,  # se rellena abajo: necesita tau medido
         "exposicion": exposicion(filas),
+        "focos_persistentes": focos_persistentes(analizadas),
     }
 
     d["bloque_minimo"] = bloque_minimo(

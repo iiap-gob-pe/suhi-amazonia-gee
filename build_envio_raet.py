@@ -26,7 +26,7 @@ PLANTILLA = os.environ.get("RAET_PLANTILLA") or os.path.join(
     AQUI, "plantilla", "raet_plantilla.docx")
 SALIDA = os.path.join(AQUI, "envio_RAET")
 PANDOC = r"C:\ProgramData\Anaconda3\Scripts\pandoc.exe"
-# Las ocho figuras y la tabla las deja `fig_articulo_raet.py` aqui.
+# Las nueve figuras y la tabla las deja `fig_articulo_raet.py` aqui.
 FIGURAS = "figuras_articulo"
 N_FIGURAS = 8
 

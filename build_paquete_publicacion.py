@@ -71,11 +71,14 @@ CADENA = [
     ("build_tendencias_mk.py",
      "tendencias de Sen con Mann-Kendall modificado (Hamed y Rao)",
      "python build_tendencias_mk.py"),
+    ("build_focos_persistentes.py",
+     "persistencia interanual de los focos intraurbanos, 2013-2025",
+     "python build_focos_persistentes.py"),
     ("build_cifras_manuscrito.py",
      "reune TODAS las cifras del texto en cifras_manuscrito.json",
      "python build_cifras_manuscrito.py"),
     ("fig_articulo_raet.py",
-     "las ocho figuras y la Tabla 7",
+     "las nueve figuras y la Tabla 7",
      "python fig_articulo_raet.py"),
     ("fig_sensibilidad_referencia.py",
      "figura de sensibilidad a la referencia",
@@ -147,7 +150,7 @@ Generado el %(fecha)s con `build_paquete_publicacion.py`.
 
     codigo/       la cadena de proceso y sus modulos de apoyo
     datos/        agregados/ (una fila por ciudad) y por_ciudad/ (series anuales)
-    figuras/      las ocho figuras en PNG y TIFF a 300 ppp, y la Tabla 7
+    figuras/      las nueve figuras en PNG y TIFF a 300 ppp, y la Tabla 7
     MANIFIESTO.csv, MANIFIESTO.json   cada fichero con su SHA-256
     reporte_reproducibilidad.json     estado de la auditoria al empaquetar
 

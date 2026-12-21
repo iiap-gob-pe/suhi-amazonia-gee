@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Las OCHO figuras del manuscrito RAET.
+"""Las NUEVE figuras del manuscrito RAET.
 
 RAET exige TIFF a 300 ppp y menos de 10 MB por figura, asi que cada una se
 guarda en .tif con compresion LZW y ademas en .png para revisar a ojo.
@@ -607,6 +607,79 @@ def fig8():
         raise RuntimeError("fig_sensibilidad_referencia.py rc=%d" % r.returncode)
 
 
+def fig9(ciudad="aguaytia", anios=(2022, 2023)):
+    """Dos anos sueltos frente a la frecuencia multianual, y las 29 ciudades.
+
+    Los mapas anuales usan el mismo cero que la frecuencia -la mediana del
+    nucleo comun-, de modo que lo que cambia entre ellos no es el dominio.
+    """
+    import rasterio
+    from matplotlib.colors import BoundaryNorm, ListedColormap
+    base = os.path.join(config.OUTPUT_DIR, ciudad)
+    with rasterio.open(os.path.join(base, "focos_persistentes.tif")) as ds:
+        frec, nuc = ds.read(1), ds.read(2) == 1
+    # Ventana: la mancha conexa mayor del nucleo, con margen.
+    from scipy import ndimage as ndi
+    et, _ = ndi.label(ndi.binary_dilation(nuc, iterations=12))
+    mayor = np.bincount(et[nuc]).argmax()
+    yy, xx = np.where(nuc & (et == mayor))
+    v = (slice(max(yy.min() - 8, 0), yy.max() + 9),
+         slice(max(xx.min() - 8, 0), xx.max() + 9))
+
+    fig = plt.figure(figsize=(10.2, 9.6))
+    gs = fig.add_gridspec(2, 3, height_ratios=[1, 2.1], hspace=0.2, wspace=0.05)
+    c_ex = ListedColormap(["#4575b4", "#ffffbf", "#feb24c", "#e34a33", "#7f0000"])
+    c_fr = ListedColormap(["#4575b4", "#ffffbf", "#feb24c", "#bd0026"])
+    for i, y in enumerate(anios):
+        with rasterio.open(os.path.join(base, str(y),
+                                        "LST_landsat_%d.tif" % y)) as ds:
+            lst = ds.read(1).astype(float)
+            lst[lst == ds.nodata] = np.nan
+        ex = np.where(nuc, lst - np.nanmedian(lst[nuc]), np.nan)
+        ax = fig.add_subplot(gs[0, i])
+        m1 = ax.imshow(ex[v], cmap=c_ex, interpolation="nearest",
+                       norm=BoundaryNorm([-99, 0, 1, 2, 4, 99], 5))
+        ax.set_title("%s, exceso en %d" % (NOMBRE[ciudad], y), fontsize=10)
+        ax.set_xticks([]), ax.set_yticks([])
+    cb = fig.colorbar(m1, ax=fig.axes[:2], orientation="horizontal",
+                      fraction=0.07, pad=0.04, ticks=[0, 1, 2, 4])
+    cb.ax.set_xticklabels(["0", "+1", "+2", "+4"], fontsize=8)
+    cb.set_label("Exceso sobre la mediana del núcleo (°C)", fontsize=8.6)
+    ax = fig.add_subplot(gs[0, 2])
+    m2 = ax.imshow(np.where(nuc, frec, np.nan)[v], cmap=c_fr,
+                   interpolation="nearest",
+                   norm=BoundaryNorm([0, 25, 50, 75, 100.1], 4))
+    ax.set_title("Frecuencia, 2013-2025", fontsize=10)
+    ax.set_xticks([]), ax.set_yticks([])
+    cb = fig.colorbar(m2, ax=ax, orientation="horizontal", fraction=0.07,
+                      pad=0.04, ticks=[0, 25, 50, 75, 100])
+    cb.ax.set_xticklabels(["0", "25", "50", "75", "100"], fontsize=8)
+    cb.set_label("Años con exceso ≥ 2 °C (%)", fontsize=8.6)
+
+    fs = [r for r in lee("focos_persistentes_multiciudad.csv")
+          if r["estado"] == "ok"]
+    fs.sort(key=lambda r: -float(r["frac_foco_persistente"]))
+    y = np.arange(len(fs))
+    a = [100 * float(r["frac_alguna_vez"]) for r in fs]
+    p = [100 * float(r["frac_foco_persistente"]) for r in fs]
+    ax = fig.add_subplot(gs[1, :])
+    ax.barh(y, a, height=0.72, color="#d5d8dc", label="al menos un año")
+    ax.barh(y, p, height=0.72, color="#bd0026",
+            label="al menos el 75 % de los años (foco persistente)")
+    for i, q in enumerate(p):
+        ax.text(q + 0.5, i, co(q, 1), va="center", fontsize=7.6)
+    ax.set_yticks(y)
+    ax.set_yticklabels([NOMBRE[r["ciudad"]] for r in fs], fontsize=8.4)
+    ax.invert_yaxis()
+    ax.set_xlabel("Núcleo impermeable común con exceso ≥ 2 °C (%)")
+    ax.legend(fontsize=8.4, frameon=False, loc="lower center", ncol=2,
+              bbox_to_anchor=(0.5, 0.965))
+    ax.grid(axis="x", alpha=0.25, linestyle=":")
+    for s in ("top", "right", "left"):
+        ax.spines[s].set_visible(False)
+    guarda(fig, "fig9_focos_persistentes")
+
+
 def main():
     ser = series_por_ciudad()
     print("serie larga: %d ciudades del universo (%d en total)"
@@ -620,7 +693,7 @@ def main():
     for nombre, fn in (("fig1", fig1), ("fig2", lambda: fig2(ser)),
                        ("fig3", fig3), ("fig4", lambda: fig4(ser)),
                        ("fig5", fig5), ("fig6", fig6), ("fig7", fig7),
-                       ("fig8", fig8),
+                       ("fig8", fig8), ("fig9", fig9),
                        ("tabla7", lambda: tabla_hipotesis(ser))):
         try:
             fn()
@@ -631,7 +704,7 @@ def main():
     if fallos:
         print("FALLARON: %s" % ", ".join(fallos))
         return 1
-    print("las ocho figuras y la tabla 7, al dia")
+    print("las nueve figuras y la tabla 7, al dia")
     return 0
 
 

@@ -68,6 +68,8 @@ ITEMS = [
      "build_categoria_islas.py"),
     ("tendencias Mann-Kendall modificado", "tendencias_mk_modificado.csv",
      "build_tendencias_mk.py"),
+    ("Tabla 9 y Figura 9 (focos persistentes)",
+     "focos_persistentes_multiciudad.csv", "build_focos_persistentes.py"),
 ]
 
 # Productos POR CIUDAD, relativos a OUTPUT_DIR/<ciudad>/. La serie principal del
@@ -86,7 +88,8 @@ FIG_DIR_VIEJO = "figuras_raet"
 FIGURAS = ["fig1_tres_ejes", "fig2_descomposicion_por_era",
            "fig3_perfil_cortes", "fig4_expansion_no_explica",
            "fig5_patron_multisensor", "fig6_distribucion_intraurbana",
-           "fig7_isla_nocturna", "fig8_sensibilidad_referencia"]
+           "fig7_isla_nocturna", "fig8_sensibilidad_referencia",
+           "fig9_focos_persistentes"]
 
 RE_RUTA = re.compile(r"""['"][A-Za-z]:\\\\?[^'"]*['"]""")
 RE_CONFIG = re.compile(r"config\.(INTERIM_DIR|OUTPUT_DIR)")

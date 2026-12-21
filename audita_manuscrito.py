@@ -298,6 +298,68 @@ else:
             fallos.append("  recuento nocturno ausente del texto: %s = %d"
                           % (_etq, _n))
 
+# El resumen, el Abstract y las conclusiones repiten cifras del cuerpo, y buscar
+# en el texto ENTERO no los vigila: hasta el 2026-12-21 el Abstract daba treinta
+# ciudades y las conclusiones las pendientes de una version anterior sin que
+# nada fallara. Aqui cada seccion responde de las suyas.
+def _seccion(ini, fin):
+    m = re.search(ini + r"(.*?)" + fin, cuerpo_todo, flags=re.S)
+    return m.group(1) if m else ""
+
+
+_h = ruta("cobertura", "hipotesis", "crecimiento_area_impermeable", "R2")
+_r2 = u"R² < 0,001" if _h < 0.001 else u"R² = " + num(_h, 3)
+_comunes = [num(ruta("eras", "L5/L7", "SUHI"), 2),
+            num(ruta("eras", "L8/L9", "SUHI"), 2),
+            num(ruta("eras", "L5/L7", "acoplamiento_r"), 3),
+            num(ruta("eras", "L8/L9", "acoplamiento_r"), 3), _r2,
+            num(ruta("escalon_regresion", "LST_bosque", "salto_C"), 2),
+            num(ruta("exposicion", "brecha_mediana_C"), 2),
+            num(ruta("exposicion", "brecha_max_C"), 2)]
+_niv = [r["suhi_med_C"] for r in d["nivel"]]
+_solo_resumen = [num(min(_niv), 2), num(max(_niv), 2),
+                 str(sum(r["n_anios"] for r in d["nivel"]))]
+for _nom, _txt, _vals in (
+        ("Resumen", _seccion(r"## Resumen\n", r"\n## Abstract"),
+         _comunes + _solo_resumen),
+        ("Abstract", _seccion(r"## Abstract\n", r"\n---"),
+         [v.replace(",", ".") for v in _comunes + _solo_resumen]),
+        ("Conclusiones", _seccion(r"## 5\. Conclusiones\n", r"\n---"),
+         _comunes)):
+    for _val in _vals:
+        if _val not in _txt:
+            fallos.append("  %s: falta la cifra vigente %s"
+                          % (_nom, _val.replace(u"²", "2")))
+if re.search(r"\bthirty\b", cuerpo_todo) or "n = 30" in cuerpo_todo:
+    fallos.append("  queda una mencion al universo de treinta ciudades")
+
+# Focos persistentes (3.11 y Tabla 9). Se buscan SOLO en su seccion y su tabla:
+# son porcentajes cortos, y en el texto entero aparecerian por casualidad.
+_fp = ruta("focos_persistentes", "metricas")
+_sec = "".join(re.findall(r"### 3\.11\..*?(?=\n---)|\*\*Tabla 9\.\*\*.*",
+                          cuerpo_todo, flags=re.S))
+if _fp is None:
+    fallos.append("  faltan los focos persistentes en el JSON")
+else:
+    for _k, _dec, _esc in (("frac_foco_persistente", 1, 100),
+                           ("frac_alguna_vez", 1, 100),
+                           ("frac_anual_sobre2_med", 1, 100),
+                           ("sigue_sobre2", 1, 100), ("sigue_sobre4", 1, 100),
+                           ("cae_bajo2_desde4", 1, 100),
+                           ("r_entre_anios_med", 2, 1),
+                           ("cambio_abs_consec_med_C", 2, 1),
+                           ("cambio_abs_consec_p90_C", 2, 1),
+                           ("deriva_cero_C", 2, 1),
+                           ("foco_u1p5_f60", 1, 100),
+                           ("foco_u3p0_f90", 1, 100)):
+        for _q in ("mediana", "min", "max"):
+            if _k.startswith("foco_u") and _q != "mediana":
+                continue
+            _val = num(_esc * _fp[_k][_q], _dec, absoluto=True)
+            if _val not in _sec:
+                fallos.append("  foco persistente ausente de 3.11/Tabla 9: "
+                              "%s %s = %s" % (_k, _q, _val))
+
 # Recuentos: el numero tiene que aparecer, y aparecer junto a su total.
 e, t = d["eras"], d["tendencia"]
 RECUENTOS = [

@@ -12,7 +12,7 @@
 
 ## Highlights
 
-- Las medianas diurnas por ciudad van de +3,78 a +8,40 °C; las pendientes medianas son +0,54 y +0,70 °C/década según la era.
+- Las medianas diurnas por ciudad van de +3,79 a +8,38 °C; las pendientes medianas son +0,54 y +0,70 °C/década según la era.
 - El crecimiento relativo del área urbana presenta R² < 0,001 frente a la tendencia de la SUHI entre ciudades.
 - El bosque de referencia también se calienta: la SUHI por sí sola no describe el calentamiento urbano.
 - Los productos diurnos difieren: +5,42 °C a 30 m y +2,95 °C a 1 km en las once ciudades que resuelven ambas caras a 1 km.
@@ -23,7 +23,7 @@
 
 ## Resumen
 
-Interpretar la isla de calor superficial urbana (SUHI) amazónica requiere caracterizar la referencia forestal y el soporte de observación, además del crecimiento urbano. Reconstruimos la SUHI diurna de veintinueve ciudades peruanas entre 1985 y 2025 con Landsat en una rejilla de 30 m, como diferencia de medianas entre dominios urbano y forestal delimitados anualmente con MapBiomas Perú colección 4 dentro de una geometría fija; retuvimos 994 años-ciudad. Las medianas multianuales por ciudad van de +3,78 a +8,40 °C; las pendientes medianas de Sen son +0,54 y +0,70 °C/década en las eras L5/L7 y L8/L9, sin demostrar aceleración. El crecimiento relativo del área urbana presentó R² < 0,001 frente a la tendencia entre ciudades, sin identificar la causa de esa escasa asociación. Las pendientes urbana y forestal correlacionan entre ciudades (r = 0,909 y 0,872); las medianas forestales son positivas. Un modelo con corte en 2013 estima un cambio de nivel forestal mediano de +0,80 °C, sin identificar su causa. En once ciudades, los productos diurnos Landsat y MODIS presentan medianas de +5,42 y +2,95 °C, pero difieren también en periodo, máscaras y agregación, sin aislar resolución. La brecha anual emparejada entre percentil 95 y mediana urbana alcanza 4,05 °C en la ciudad mediana y 9,42 °C en Iquitos. ECOSTRESS presenta una mediana nocturna de +0,39 °C, con pocas noches y sin coincidencia temporal diurna. La SUHI debe acompañarse de sus dos términos y sus soportes.
+Interpretar la isla de calor superficial urbana (SUHI) amazónica requiere caracterizar la referencia forestal y el soporte de observación, además del crecimiento urbano. Reconstruimos la SUHI diurna de veintinueve ciudades peruanas entre 1985 y 2025 con Landsat en una rejilla de 30 m, como diferencia de medianas entre dominios urbano y forestal delimitados anualmente con MapBiomas Perú colección 4 dentro de una geometría fija; retuvimos 994 años-ciudad. Las medianas multianuales por ciudad van de +3,79 a +8,38 °C; las pendientes medianas de Sen son +0,54 y +0,70 °C/década en las eras L5/L7 y L8/L9, sin demostrar aceleración. El crecimiento relativo del área urbana presentó R² < 0,001 frente a la tendencia entre ciudades, sin identificar la causa de esa escasa asociación. Las pendientes urbana y forestal correlacionan entre ciudades (r = 0,909 y 0,872); las medianas forestales son positivas. Un modelo con corte en 2013 estima un cambio de nivel forestal mediano de +0,80 °C, sin identificar su causa. En once ciudades, los productos diurnos Landsat y MODIS presentan medianas de +5,42 y +2,95 °C, pero difieren también en periodo, máscaras y agregación, sin aislar resolución. La brecha anual emparejada entre percentil 95 y mediana urbana alcanza 4,05 °C en la ciudad mediana y 9,42 °C en Iquitos. ECOSTRESS presenta una mediana nocturna de +0,39 °C, con pocas noches y sin coincidencia temporal diurna. La SUHI debe acompañarse de sus dos términos y sus soportes.
 
 **Palabras clave:** referencia forestal; calentamiento forestal; temperatura de
 la superficie terrestre; soporte de observación; isla de calor nocturna;
@@ -31,7 +31,7 @@ teledetección térmica.
 
 ## Abstract
 
-Interpreting Amazonian surface urban heat island (SUHI) requires characterizing the forest reference and observational support, alongside urban growth. We reconstructed daytime SUHI for thirty Peruvian cities during 1985–2025 using Landsat on a 30 m grid, as the difference in median temperatures between urban and forest domains delineated annually with MapBiomas Peru Collection 4 within a fixed geometry; screening retained 990 city-year observations. City-level multiannual medians range from +3.78 to +8.40 °C; median Sen slopes are +0.46 and +0.66 °C per decade in the L5/L7 and L8/L9 eras, without demonstrating acceleration. Relative urban-area growth yielded R² = 0.005 against SUHI trend across cities, without identifying the cause of this weak association. Urban and forest slopes correlate across cities (r = 0.905 and 0.879); median forest slopes are positive. A model with a 2013 cut estimates a median forest level change of +1.40 °C, without identifying its cause. Across twelve cities, daytime Landsat and MODIS products have medians of +5.45 and +2.91 °C, but also differ in period, masks and aggregation, without isolating resolution. The paired annual gap between urban 95th percentile and median reaches 4.11 °C for the median city and 9.54 °C for Iquitos. ECOSTRESS yields a nighttime median of +0.39 °C, based on few nights and without temporal matching to daytime observations. SUHI should be accompanied by both terms and their observational support.
+Interpreting Amazonian surface urban heat island (SUHI) requires characterizing the forest reference and observational support, alongside urban growth. We reconstructed daytime SUHI for twenty-nine Peruvian cities during 1985–2025 using Landsat on a 30 m grid, as the difference in median temperatures between urban and forest domains delineated annually with MapBiomas Peru Collection 4 within a fixed geometry; screening retained 994 city-year observations. City-level multiannual medians range from +3.79 to +8.38 °C; median Sen slopes are +0.54 and +0.70 °C per decade in the L5/L7 and L8/L9 eras, without demonstrating acceleration. Relative urban-area growth yielded R² < 0.001 against SUHI trend across cities, without identifying the cause of this weak association. Urban and forest slopes correlate across cities (r = 0.909 and 0.872); median forest slopes are positive. A model with a 2013 cut estimates a median forest level change of +0.80 °C, without identifying its cause. Across eleven cities, daytime Landsat and MODIS products have medians of +5.42 and +2.95 °C, but also differ in period, masks and aggregation, without isolating resolution. The paired annual gap between urban 95th percentile and median reaches 4.05 °C for the median city and 9.42 °C for Iquitos. ECOSTRESS yields a nighttime median of +0.39 °C, based on few nights and without temporal matching to daytime observations. SUHI should be accompanied by both terms and their observational support.
 
 **Keywords:** forest reference; forest warming; land surface temperature;
 observational support; nighttime heat island; thermal remote sensing.
@@ -39,7 +39,7 @@ observational support; nighttime heat island; thermal remote sensing.
 ---
 
 **To cite this article:** [Apellido, N.M.] 20xx. Forest reference and
-observational support in the surface heat island of thirty Amazonian cities.
+observational support in the surface heat island of twenty-nine Amazonian cities.
 *Revista de Teledetección*, xx, epaperID.
 https://doi.org/10.4995/raet.20xx.xxxx
 
@@ -56,7 +56,7 @@ se concentra en China, en verano y de día, y que Landsat y MODIS sustentan cerc
 del 78 % de las publicaciones. Las ciudades intermedias tropicales, y en
 particular las amazónicas, están escasamente representadas.
 
-Ese vacío no es solo geográfico, sino de régimen. El contraste entre la superficie urbana y el dosel amazónico puede ser elevado por sus diferencias de cobertura y evapotranspiración: en este trabajo alcanza una mediana multianual de +8,40 °C en Pucallpa. El mismo
+Ese vacío no es solo geográfico, sino de régimen. El contraste entre la superficie urbana y el dosel amazónico puede ser elevado por sus diferencias de cobertura y evapotranspiración: en este trabajo alcanza una mediana multianual de +8,38 °C en Pucallpa. El mismo
 régimen convierte al bosque circundante en una referencia aparentemente ideal
 —extensa, homogénea y estable—, y es esa estabilidad la que aquí se somete a
 contraste. Mildrexler et al. (2011) examinaron el papel de los bosques en la relación entre temperatura superficial y temperatura del aire, y
@@ -70,11 +70,11 @@ Nuestro objetivo es cuantificar el cambio de la SUHI a lo largo del periodo estu
 
 Dos resultados ordenan la exposición, y los dos son medidas y no atribuciones. El primero es que la referencia forestal no es un termómetro invariante: sus pendientes son positivas en mediana y se correlacionan con las urbanas entre ciudades, de modo que el indicador describe un contraste entre dos superficies que cambian y no el calentamiento de la ciudad. El segundo es que la magnitud depende del soporte de observación: los dos productos diurnos de este trabajo dan medianas de +5,42 y +2,95 °C sobre las mismas once ciudades y difieren a la vez en rejilla, periodo, máscaras y agregación, de manera que el contraste establece la dependencia del soporte y no el efecto aislado de la resolución. Un tercer eje del mismo orden, menor, es la dependencia del estadístico de agregación, que la brecha entre el percentil 95 y la mediana urbana cuantifica.
 
-No comparamos esas sensibilidades con el efecto del crecimiento urbano. El R² de 0,005 que reportamos es un resultado sobre esa métrica de expansión y no una jerarquía entre causas: ordenar la referencia, el soporte y el crecimiento en una misma escala exigiría estimarlos con una incertidumbre común, lo que este diseño no permite.
+No comparamos esas sensibilidades con el efecto del crecimiento urbano. El R² inferior a 0,001 que reportamos es un resultado sobre esa métrica de expansión y no una jerarquía entre causas: ordenar la referencia, el soporte y el crecimiento en una misma escala exigiría estimarlos con una incertidumbre común, lo que este diseño no permite.
 
 ### 1.2. Justificación de la definición previa de la unidad de análisis
 
-La interpretación de una tendencia del orden de medio grado por década frente a una desviación típica de diferencias interanuales de 1,14 °C en Landsat (2.4) requiere declarar el soporte temporal y la sensibilidad a posibles discontinuidades instrumentales. Las comparaciones entre sensores
+La interpretación de una tendencia del orden de medio grado por década frente a una desviación típica de diferencias interanuales de 1,16 °C en Landsat (2.4) requiere declarar el soporte temporal y la sensibilidad a posibles discontinuidades instrumentales. Las comparaciones entre sensores
 agravan el problema: Peng et al. (2012) y Schwarz et al. (2011) documentan que la
 magnitud de la SUHI depende de la definición de las máscaras y de la resolución,
 y Chakraborty y Lee (2019) que depende del algoritmo de delimitación urbana.
@@ -176,7 +176,7 @@ mínima de la celda). Adoptamos al menos el 50 % en ambos dominios. Un dominio s
 
 ### 2.7. Control de calidad y verificación de reglas
 
-Además de máscaras de nube y calidad térmica, filtramos escenas por temperatura y contraste espacial, y años por escenas y cobertura. La serie principal exige al menos tres escenas; clasifica como publicable una cobertura mínima del 90 % en ambos dominios y como valido una del 60 %. El control físico descarta también SUHI ≤ 0 °C o temperatura forestal inferior al umbral de su ciudad. Por depender de la respuesta y su referencia, este filtro requiere una sensibilidad específica (4.4). Verificamos qué reglas están implementadas y distinguimos en 3.5 los efectos de procesamiento de la exploración del cambio de nivel de 2013.
+Además de máscaras de nube y calidad térmica, filtramos escenas por temperatura y contraste espacial, y años por escenas y cobertura. La serie principal exige al menos tres escenas; clasifica como publicable una cobertura mínima del 90 % en ambos dominios y como valido una del 80 %. El control físico descarta también SUHI ≤ 0 °C o temperatura forestal inferior al umbral de su ciudad. Por depender de la respuesta y su referencia, este filtro requiere una sensibilidad específica (4.4). Verificamos qué reglas están implementadas y distinguimos en 3.5 los efectos de procesamiento de la exploración del cambio de nivel de 2013.
 
 ### 2.8. Exploración de cambios de nivel
 
@@ -196,6 +196,12 @@ Las cifras agregadas son medianas entre ciudades, salvo indicación expresa. La 
 
 La Tabla 6 reporta el cociente de las medianas de las pendientes forestal y urbana y la correlación de Pearson entre ambas pendientes entre ciudades. El primero es un estadístico descriptivo y no representa una fracción de contribución ni un factor físico de amplificación. No reportamos, en cambio, la mediana de los cocientes por ciudad: una razón de pendientes se vuelve inestable cuando la forestal es cercana a cero o negativa, lo que ocurre en varias ciudades, y no se dispone de una incertidumbre para ella. La correlación compara ciudades, no la evolución temporal dentro de cada una.
 
+### 2.10. Persistencia interanual de los focos intraurbanos
+
+El percentil 95 y el UTFVI describen cuánta superficie se aparta del nivel urbano en un año, pero no si es la misma de un año a otro. Para examinarlo definimos, dentro de la era L8/L9 (2013–2025) y sobre los años admitidos en 2.9, un núcleo urbano común: los píxeles clasificados como impermeables en todos esos años y con LST válida en al menos el 75 % de ellos. El exceso intraurbano de un píxel en el año t es su LST menos la mediana de la LST del núcleo en ese año. Fijar el suelo evita que el cero dependa del crecimiento de la ciudad, porque la mediana del dominio impermeable anual cambia también al incorporar superficie nueva. No cruzamos 2013, para no combinar instrumentos.
+
+Denominamos foco persistente al píxel del núcleo cuyo exceso alcanza 2 °C en al menos el 75 % de sus años válidos. Ambos valores son operativos; repetimos el cálculo con umbrales de 1,5 y 3 °C y frecuencias del 60 y el 90 %. Como referencia calculamos la fracción esperada si cada año conservara su proporción de núcleo por encima de 2 °C y la posición se asignara de nuevo al azar e independientemente entre años. Es una referencia descriptiva y no un contraste de significación: los píxeles vecinos no son independientes, entre otros motivos porque la rejilla de 30 m es más fina que la resolución térmica nativa. Las transiciones de clase se calculan solo entre años de calendario consecutivos.
+
 ---
 
 ## 3. Resultados
@@ -206,11 +212,11 @@ La Tabla 1 resume ventana horaria, rejilla, cadencia y agregación de cada senso
 
 Los ensayos de composición no agotan las decisiones de diseño posibles ni permiten separar varianza física y de muestreo.
 
-El cociente agregado de desviaciones interanuales es compatible en orden de magnitud con una diferencia de frecuencia de observación. Con medianas reportadas de 10,5 observaciones por año en Landsat y 129,8 en MODIS, un modelo ideal de observaciones independientes con igual variabilidad y estimador daría √(129,8/10,5) = 3,52; la razón de desviaciones agregadas reportadas es 3,87. Esos supuestos no se cumplen necesariamente: cambian resolución, composición temporal y máscaras, y las observaciones pueden estar correlacionadas. La coincidencia aproximada de razones agregadas no identifica error de muestreo puro ni acota su contribución frente a la variación física.
+El cociente agregado de desviaciones interanuales es compatible en orden de magnitud con una diferencia de frecuencia de observación. Con medianas reportadas de 11 observaciones por año en Landsat y 136,5 en MODIS, un modelo ideal de observaciones independientes con igual variabilidad y estimador daría √(136,5/11) = 3,52; la razón de desviaciones agregadas reportadas es 3,65. Esos supuestos no se cumplen necesariamente: cambian resolución, composición temporal y máscaras, y las observaciones pueden estar correlacionadas. La coincidencia aproximada de razones agregadas no identifica error de muestreo puro ni acota su contribución frente a la variación física.
 
 ### 3.2. Tendencia de la SUHI por era instrumental
 
-Las medianas multianuales por ciudad sobre los años retenidos de 1985–2025 van de +3,78 °C en Lamas a +8,40 °C en Pucallpa (Tabla 3). Describen la muestra y el filtro adoptados; la magnitud por sí sola no define un régimen amazónico. Delimitamos la muestra por criterio geográfico.
+Las medianas multianuales por ciudad sobre los años retenidos de 1985–2025 van de +3,79 °C en Lamas a +8,38 °C en Pucallpa (Tabla 3). Describen la muestra y el filtro adoptados; la magnitud por sí sola no define un régimen amazónico. Delimitamos la muestra por criterio geográfico.
 
 Sobre la serie completa, la pendiente mediana es +0,28 °C/década, positiva en 24 de las 29 ciudades. Diecisiete tendencias alcanzan significación nominal al 5 % con Mann–Kendall modificado. Estos contrastes por ciudad no constituyen una prueba conjunta de tendencia regional. Las cinco ciudades sin pendiente positiva son Aucayacu, Tingo María, Pangoa, Mazamari y Aguaytía, esta última con −0,004 °C/década, que redondea a cero en la Tabla 3. En Aucayacu (−0,46 °C/década) y Tingo María (−0,21 °C/década) el descenso es nominalmente significativo y coexiste con pendientes positivas de temperatura urbana y forestal, mayores en el término forestal. Esa evolución del contraste no demuestra enfriamiento urbano ni degradación del bosque.
 
@@ -223,7 +229,7 @@ presenta la relación con el crecimiento relativo del área urbana.
 
 Las ciudades multiplicaron su superficie impermeable entre 1,5 y 9,6 veces, y ese
 crecimiento no ordena las tendencias de la SUHI: la regresión simple de la
-pendiente de Sen sobre el factor de crecimiento alcanza R² = 0,005 (r = +0,070, n = 30), una asociación lineal estimada cercana a cero en esta muestra, sin que ello excluya otros efectos de la urbanización. Las otras métricas presentan asociaciones lineales pequeñas, aunque no idénticas: R² = 0,125 para la pérdida acumulada de bosque, 0,058 para el cambio decenal del área urbana y 0,066 para el cambio decenal del área forestal.
+pendiente de Sen sobre el factor de crecimiento da R² < 0,001 (r = +0,007, n = 29), una asociación lineal estimada cercana a cero en esta muestra, sin que ello excluya otros efectos de la urbanización. Las otras métricas presentan asociaciones lineales pequeñas, aunque no idénticas: R² = 0,125 para la pérdida acumulada de bosque, 0,058 para el cambio decenal del área urbana y 0,066 para el cambio decenal del área forestal.
 
 El resultado corresponde a la muestra de veintinueve ciudades y a la métrica de crecimiento relativo empleada. No evalúa densificación, materiales, vegetación interna ni otros cambios urbanos, y no debe interpretarse como una refutación general de su influencia térmica.
 
@@ -235,7 +241,7 @@ Los resultados no identifican un mecanismo dominante. La escasa asociación line
 
 La correlación entre ciudades de las pendientes de Sen urbana y forestal es r = 0,909 en L5/L7 y r = 0,872 en L8/L9, estimadas dentro de cada era. El patrón es compatible con una evolución térmica compartida. Sin embargo, las observaciones Landsat y los errores de recuperación, atmósfera y muestreo son comunes a ambos términos; la estimación por eras no elimina esas fuentes de asociación. Sin intervalos de incertidumbre para la diferencia entre correlaciones no se establece que el acoplamiento sea igual en ambos periodos.
 
-La SUHI es la diferencia anual entre las dos medianas zonales y su tendencia se estima sobre esa diferencia, sin imponer una identidad entre las tres pendientes de Sen. En Tingo María la pendiente de SUHI de la serie completa es −0,22 °C/década, mientras ambas pendientes térmicas son positivas y la forestal mayor. Esa coexistencia ilustra que un descenso del contraste no equivale a enfriamiento urbano ni permite evaluar por sí solo el estado de la ciudad.
+La SUHI es la diferencia anual entre las dos medianas zonales y su tendencia se estima sobre esa diferencia, sin imponer una identidad entre las tres pendientes de Sen. En Tingo María la pendiente de SUHI de la serie completa es −0,21 °C/década, mientras ambas pendientes térmicas son positivas y la forestal mayor. Esa coexistencia ilustra que un descenso del contraste no equivale a enfriamiento urbano ni permite evaluar por sí solo el estado de la ciudad.
 
 ### 3.5. Posibles discontinuidades y efectos de implementación
 
@@ -259,7 +265,7 @@ El tercer diagnóstico examina presencia frente a fracción de área al agregar 
 
 Para cada ciudad calculamos la mediana de las diferencias anuales emparejadas entre el percentil 95 y la mediana de la temperatura del dominio urbano, sobre años con ambas medidas válidas. La mediana entre ciudades de esa brecha es 4,05 °C, con un rango de 3,20 °C en Aucayacu a 9,42 °C en Iquitos (Tabla 3). En Iquitos, las medianas multianuales de los excesos del percentil 95 y de la mediana urbana sobre el bosque son 16,37 y 6,89 °C, respectivamente; su resta no sustituye la brecha anual emparejada. Estos estadísticos describen la distribución espacial del compuesto anual, no extremos diarios ni exposición poblacional.
 
-Agregamos el UTFVI como fracción conjunta de superficie urbana en clases 1 a 3: sumamos las fracciones de cada año y después tomamos su mediana temporal. La suma de medianas por clase no sustituye ese cálculo. En los productos publicados, la fracción va del 0,1 % en San Ramón al 38,8 % en Rioja y queda por debajo del 10 % en trece ciudades. La denominación convencional «no degradada» corresponde a esas clases y no acredita condición ecológica.
+Agregamos el UTFVI como fracción conjunta de superficie urbana en clases 1 a 3: sumamos las fracciones de cada año y después tomamos su mediana temporal. La suma de medianas por clase no sustituye ese cálculo. En los productos publicados, la fracción va del 0,1 % en San Ramón al 38,6 % en Rioja y queda por debajo del 10 % en catorce ciudades. La denominación convencional «no degradada» corresponde a esas clases y no acredita condición ecológica.
 
 La comparación auxiliar de medias de referencia utiliza los 1139 registros ciudad-año de utfvi_urbano_multiciudad.csv de las veintinueve ciudades, sin el filtro de años de la serie principal. Las dos variantes sí comparten entre sí píxeles y años. Con media del área completa, la fracción presenta una mediana entre ciudades del 11,7 % y una desviación típica de 9,67 puntos porcentuales; con media urbana, los valores son 89,9 % y 3,76 puntos. El rango cambia de 0,1–38,8 % a 75,0–94,1 %, y la correlación de Spearman entre variantes es 0,44. Esto describe desplazamiento y menor dispersión entre ciudades al cambiar la referencia; no demuestra por sí solo saturación ni pérdida de toda discriminación.
 
@@ -267,7 +273,7 @@ Centrar en la media urbana no obliga a que la mitad de los píxeles quede por de
 
 No añadimos una columna UTFVI a la Tabla 3 porque niveles y brechas en grados permiten lectura directa y porque no hemos validado una interpretación ecológica de sus clases. La Figura 6 conserva las fracciones de área de los productos publicados. La comparación auxiliar no las sustituye: su recálculo coincide con la clasificación ráster publicada en una mediana del 99,969 % de los píxeles, con mínimo del 96,063 % en los 1093 registros con control. Una fracción estable por clases puede coexistir con cambios de temperatura dentro de ellas.
 
-No adoptamos ninguna escala de intensidad en grados. Describimos niveles relativos de esta muestra, de +3,78 °C en Lamas a +8,40 °C en Pucallpa, sin validez ecológica o sanitaria absoluta ni conversión de clases UTFVI adimensionales en intervalos de grados.
+No adoptamos ninguna escala de intensidad en grados. Describimos niveles relativos de esta muestra, de +3,79 °C en Lamas a +8,38 °C en Pucallpa, sin validez ecológica o sanitaria absoluta ni conversión de clases UTFVI adimensionales en intervalos de grados.
 
 ### 3.7. Dependencia de la escala en la fase diurna
 
@@ -318,6 +324,16 @@ Donde los pisos se separan de manera nítida es en el soporte de observación a 
 
 El contraste es descriptivo y su potencia es limitada: diez ciudades frente a diecinueve, seis pruebas de las que, bajo un criterio de Bonferroni al nivel de 0,0083, solo sobreviven la diferencia de temperatura forestal y la de nivel de SUHI, y una variable de agrupación que confunde elevación con latitud, tamaño urbano, fragmentación de la referencia y calendario de estación seca. Lo que estos números permiten afirmar es más limitado que una diferencia de intensidad entre pisos: los términos absolutos se ordenan por altitud y la SUHI lo hace en menor medida, de modo que un umbral expresado en grados sobre la LST —y no sobre la diferencia— es el menos trasladable entre Selva Baja y Selva Alta, sin que un umbral sobre la SUHI pueda darse por neutral respecto del piso; y la capacidad de medir el indicador con rejillas gruesas depende del piso, porque la referencia forestal que la rejilla necesita existe en la llanura y está fragmentada en la montaña.
 
+### 3.11. Persistencia interanual de los focos intraurbanos
+
+El mapa de exceso intraurbano de un año aislado es poco estable (Tabla 9, Figura 9). Entre años consecutivos, el exceso de un píxel del núcleo cambia 0,88 °C en la ciudad mediana, y uno de cada diez cambios supera 2,49 °C. De los píxeles con exceso de 4 °C o más, el 40,2 % sigue en esa clase al año siguiente y el 12,3 % baja de 2 °C; de los que alcanzan 2 °C, el 65,4 % los mantiene. Cada valor anual descansa en una mediana de seis observaciones válidas por píxel, de tres en Iquitos a catorce en Atalaya y Oxapampa, y combina fechas distintas. Esa variación puede reunir muestreo, condiciones de las escenas y cambios reales de la superficie, que aquí no se separan; el paso de un píxel de una clase a otra entre dos años no acredita por sí solo enfriamiento ni calentamiento local.
+
+El patrón espacial, en cambio, se repite en parte. La correlación entre los mapas de dos años cualesquiera tiene una mediana de 0,79 en la ciudad mediana, con rango de 0,54 en Bellavista a 0,88 en Iquitos. En un año típico, el 20,1 % del núcleo supera los 2 °C de exceso y el 48,5 % lo hace al menos un año, pero solo el 10,9 % constituye foco persistente. Esa fracción va del 0,9 % en Aucayacu al 30,8 % en Iquitos, seguida de Puerto Maldonado (20,7 %) y Pichanaqui (19,5 %). Con posiciones asignadas al azar cada año no superaría el 0,4 % en ninguna ciudad.
+
+La fracción depende de su definición: su mediana entre ciudades va del 20,5 % con 1,5 °C y el 60 % de los años al 1,2 % con 3 °C y el 90 %. El orden de las ciudades es más estable que el valor, con correlaciones de Spearman de 0,77 a 0,96 entre la definición adoptada y las ocho alternativas. La cifra describe, por tanto, una concentración relativa bajo un criterio declarado y no una superficie absoluta de riesgo.
+
+El cero de la escala también se desplaza cuando se toma del dominio impermeable de cada año. Entre el primer y el último año útil, la mediana del núcleo común sube 0,71 °C respecto de la del dominio anual en la ciudad mediana, con signo positivo en 28 de las 29 ciudades y un rango de −0,17 °C en Lamas a +3,21 °C en Yurimaguas. La superficie incorporada es, en general, menos cálida que el núcleo. Una serie de mapas centrados en la mediana anual mostraría así un aumento aparente del exceso en el centro aunque la temperatura del propio núcleo no variara, y la mediana urbana de la ecuación (1), que usa el dominio anual, recoge ese mismo cambio de composición.
+
 ---
 
 ## 4. Discusión
@@ -328,7 +344,7 @@ Las hipótesis H1 a H4 cuentan con evidencias de distinto tipo y alcance. Las ex
 
 La hipótesis de asociación entre expansión urbana y cambio de SUHI (H1) cuenta con un contraste cuantitativo de asociación: la regresión entre ciudades presenta R² < 0,001. La asociación lineal estimada entre crecimiento relativo y tendencia es cercana a cero en esta muestra. No permite ordenar contribuciones causales del área y de la referencia forestal ni refutar otros efectos de la urbanización.
 
-La hipótesis de respuesta diferencial a un forzamiento compartido (H2) cuenta con evidencia correlacional indirecta: las pendientes urbana y forestal se correlacionan entre ciudades dentro de cada era (r = 0,918 y 0,864). El patrón no identifica un forzamiento común ni una amplificación física; también puede reflejar errores de recuperación o muestreo compartidos. La SUHI es una diferencia anual, no una identidad entre pendientes de Sen. La sensibilidad al dominio urbano fijo exigiría las series pareadas que no reportamos para la serie principal (3.9).
+La hipótesis de respuesta diferencial a un forzamiento compartido (H2) cuenta con evidencia correlacional indirecta: las pendientes urbana y forestal se correlacionan entre ciudades dentro de cada era (r = 0,909 y 0,872). El patrón no identifica un forzamiento común ni una amplificación física; también puede reflejar errores de recuperación o muestreo compartidos. La SUHI es una diferencia anual, no una identidad entre pendientes de Sen. La sensibilidad al dominio urbano fijo exigiría las series pareadas que no reportamos para la serie principal (3.9).
 
 La hipótesis de degradación forestal (H3) no dispone de una medición independiente de ese proceso. Un descenso de SUHI puede coexistir con pendientes positivas de ambas temperaturas, como en Aucayacu y Tingo María, sin demostrar degradación. Variabilidad climática, muestreo y composición de referencia siguen siendo explicaciones posibles. La sensibilidad de 3.9 informa sobre niveles y pendientes de SUHI, pero sus resúmenes no aportan pendientes forestales sobre años comunes que permitan descartar la composición como explicación de parte del calentamiento de referencia.
 
@@ -338,9 +354,11 @@ La cuarta hipótesis (H4) contempla cambios no medidos dentro de la huella urban
 
 La SUHI cuantifica un contraste y no exige que la referencia sea térmicamente constante. Una reducción del contraste puede coexistir con calentamiento de ambas superficies; no demuestra una mejora urbana ni degradación forestal. Las pendientes de Sen se estiman por separado y no deben restarse para asignar aportes porcentuales. Para interpretar el cambio reportamos ambos términos sobre los mismos años y por era instrumental. La heterogeneidad térmica intraurbana añade información sobre la superficie, pero su uso en adaptación requiere temperatura del aire y datos de distribución y actividad de la población.
 
+La persistencia de 3.11 matiza además qué mapa conviene emplear para localizar superficies cálidas. Cerca de la mitad del núcleo supera los 2 °C de exceso algún año y en torno a una décima parte lo hace de forma recurrente, de modo que una selección de lugares basada en un solo compuesto anual incluiría muchas posiciones que no se repiten. La frecuencia multianual sobre un suelo fijo ofrece un criterio más estable para priorizar observaciones de campo o vuelos de mayor resolución, que son los que pueden informar sobre cubiertas, materiales y arbolado.
+
 Los desplazamientos de nivel de 3.9, del orden de dos a tres décimas de grado, son menores que la discrepancia media entre métodos de 1,41 °C diurnos de Liu, Z. et al. (2024). Pero difieren biomas, muestras, definiciones y estadísticos: no cabe leer nuestros desplazamientos como una fracción identificada de aquella incertidumbre. Tampoco aislamos únicamente composición, porque los filtros cambian los años válidos.
 
-Liu, H. et al. (2023) documentan cambios significativos de magnitud del indicador en el 74 % de sus ciudades y de dirección de tendencias significativas en el 21 %. Nuestra coincidencia de signo en veinticuatro a veintiséis ciudades según variante no usa el mismo criterio de significación ni denominador de comparación. Su recomendación de referencias estables refuerza la necesidad de evaluar cobertura, evolución térmica y contaminación por huellas urbanas; la persistencia de clase de 3.9 no verifica todas esas condiciones ni convierte la tendencia de SUHI en efecto urbano identificado.
+Liu, H. et al. (2023) documentan cambios significativos de magnitud del indicador en el 74 % de sus ciudades y de dirección de tendencias significativas en el 21 %. Nuestra coincidencia de signo de pendiente en veinticinco a veintisiete ciudades según variante no usa el mismo criterio de significación ni denominador de comparación. Su recomendación de referencias estables refuerza la necesidad de evaluar cobertura, evolución térmica y contaminación por huellas urbanas; la persistencia de clase de 3.9 no verifica todas esas condiciones ni convierte la tendencia de SUHI en efecto urbano identificado.
 
 Esto es coherente con la literatura biofísica: si la cobertura forestal modifica
 el balance de energía superficial de forma medible a escala global (Alkama y
@@ -375,6 +393,8 @@ Los contrastes decenales que cruzan 2013 pueden incorporar el cambio de nivel y 
 
 La referencia forestal queda fuera de una exclusión del borde urbano de unos centenares de metros (2.2), pero no delimitamos la huella térmica de la ciudad ni de ciudades próximas. Liu, H. et al. (2023) advierten que una referencia alcanzada por esas huellas puede alterar la tendencia. Si el efecto consiste en elevar la temperatura forestal, manteniendo las demás condiciones, reduce el nivel de SUHI respecto de una referencia equivalente no afectada. El signo del sesgo de tendencia depende, en cambio, de cómo evolucione esa aportación, además de los cambios de soporte y muestreo: puede ser negativo o positivo y no está identificado aquí. Por tanto, no podemos afirmar que SUHI o su tendencia sean cotas inferiores del efecto urbano ni excluir contaminación de la referencia como explicación parcial del resultado.
 
+Los focos persistentes de 3.11 se refieren al núcleo impermeable durante toda la era L8/L9 y no describen los barrios incorporados después de 2013. Su umbral y su frecuencia son operativos. La persistencia puede reflejar propiedades estables de la superficie, pero también errores estables de recuperación, como una emisividad mal asignada en cubiertas metálicas; no identifica materiales ni causas y no se ha contrastado con mediciones de campo.
+
 El UTFVI usa kelvin, media del área y umbrales de Zhang et al. (2006), con la convención de fronteras de 2.3. La comparación auxiliar de 3.6 muestra desplazamiento de fracciones y menor dispersión entre ciudades al usar media urbana, pero no prueba redundancia completa con SUHI o brecha térmica ni valida condición ecológica. Sakretz et al. (2026) documentan variabilidad meteorológica de las clases; nuestros compuestos anuales y medianas temporales reducen dependencia de una sola escena, pero no eliminan sesgo por fechas despejadas ni muestreo estacional desigual.
 
 Las muestras no son intercambiables: veintinueve ciudades y 994 años-ciudad en la serie principal; once en niveles diurnos multisensor y variación interanual, con soportes temporales distintos; veintiocho con ECOSTRESS, veintinueve con ASTER, diez con los cuatro sensores nocturnos y ocho en el cociente condicionado noche/día. Las pocas noches finas describen adquisiciones disponibles, sin demostrar representatividad climatológica ni permitir estimar aquí una tendencia nocturna. Los dominios multisensor difieren de los anuales principales: igualar ciudad o numerador no basta para homologarlos.
@@ -387,19 +407,21 @@ El dominio de referencia admite una banda altitudinal de ±150 m, y dentro de el
 
 ## 5. Conclusiones
 
-Sobre los años retenidos, las pendientes medianas de Sen de SUHI diurna son +0,43 °C/década en 1985–2012 y +0,81 °C/década en 2013–2025, con predominio de pendientes positivas. El control dependiente del signo del contraste requiere una sensibilidad antes de generalizar niveles y tendencias al registro completo. La diferencia entre eras no demuestra aceleración.
+Sobre los años retenidos, las pendientes medianas de Sen de SUHI diurna son +0,54 °C/década en 1985–2012 y +0,70 °C/década en 2013–2025, con predominio de pendientes positivas. El control dependiente del signo del contraste requiere una sensibilidad antes de generalizar niveles y tendencias al registro completo. La diferencia entre eras no demuestra aceleración.
 
-El crecimiento relativo del área urbana presenta una asociación lineal cercana a cero con la tendencia de la SUHI entre ciudades (R² = 0,004), pese a crecimientos de 1,5 a 9,6 veces. Este resultado limita la utilidad de esa métrica y no excluye otros efectos de la urbanización.
+El crecimiento relativo del área urbana presenta una asociación lineal cercana a cero con la tendencia de la SUHI entre ciudades (R² < 0,001), pese a crecimientos de 1,5 a 9,6 veces. Este resultado limita la utilidad de esa métrica y no excluye otros efectos de la urbanización.
 
-Las pendientes urbana y forestal se correlacionan entre ciudades en cada era (r = 0,918 y 0,864), y las medianas forestales son positivas. La asociación puede incluir variación térmica y errores compartidos; no identifica un forzamiento común ni un factor físico de amplificación.
+Las pendientes urbana y forestal se correlacionan entre ciudades en cada era (r = 0,909 y 0,872), y las medianas forestales son positivas. La asociación puede incluir variación térmica y errores compartidos; no identifica un forzamiento común ni un factor físico de amplificación.
 
 La SUHI puede descender mientras ambas superficies se calientan. Las variantes de referencia de 3.9 desplazan el nivel mediano unas dos a tres décimas de grado y conservan el signo de pendiente en veinticinco a veintisiete ciudades comparables. Hay cambios individuales de hasta aproximadamente 0,20 °C/década y cambios de años válidos; los ensayos no demuestran independencia de la tendencia respecto de la composición de referencia.
 
 El modelo con corte en 2013 estima cambios de nivel medianos de +0,80 °C en el término forestal y −0,42 °C en la SUHI. Estos resultados justifican examinar la homogeneidad temporal, pero no identifican una causa instrumental. La anchura del perfil de cortes es exploratoria y no constituye un criterio validado de atribución.
 
-ECOSTRESS presenta una mediana nocturna de +0,39 °C en veintinueve ciudades, positiva en veintiuna. En once ciudades con los cuatro sensores, sus medianas abarcan 0,56 °C; ECOSTRESS y ASTER coinciden en signo en veintiuna de veintinueve con ambos. Las diferencias de máscara, periodo y muestreo impiden leer la razón con el nivel diurno reciente como atenuación cuantificada del ciclo diario. Las pocas noches tampoco establecen representatividad climatológica, tendencias nocturnas ni un ordenamiento estable de ciudades.
+ECOSTRESS presenta una mediana nocturna de +0,39 °C en veintiocho ciudades, positiva en veinte. En las diez ciudades con los cuatro sensores, sus medianas abarcan 0,39 °C; ECOSTRESS y ASTER coinciden en signo en veinte de las veintiocho con ambos. Las diferencias de máscara, periodo y muestreo impiden leer la razón con el nivel diurno reciente como atenuación cuantificada del ciclo diario. Las pocas noches tampoco establecen representatividad climatológica, tendencias nocturnas ni un ordenamiento estable de ciudades.
 
-La brecha anual emparejada entre percentil 95 y mediana urbana alcanza 4,05 °C en la ciudad mediana y 9,42 °C en Iquitos. Describe heterogeneidad superficial, sin equivaler a exposición poblacional. La fracción urbana conjunta en clases UTFVI 1 a 3 queda por debajo del 10 % en trece ciudades con media de referencia del área completa. Su dependencia de esa media limita la lectura entre ciudades y no acredita degradación ecológica.
+La brecha anual emparejada entre percentil 95 y mediana urbana alcanza 4,05 °C en la ciudad mediana y 9,42 °C en Iquitos. Describe heterogeneidad superficial, sin equivaler a exposición poblacional. La fracción urbana conjunta en clases UTFVI 1 a 3 queda por debajo del 10 % en catorce ciudades con media de referencia del área completa. Su dependencia de esa media limita la lectura entre ciudades y no acredita degradación ecológica.
+
+Los focos de esa heterogeneidad solo son estables en parte. Entre 2013 y 2025, el 48,5 % del núcleo urbano común supera en 2 °C su mediana al menos un año y el 10,9 % lo hace en tres de cada cuatro años, en la ciudad mediana. El mapa de un año aislado no basta para localizar superficies recurrentemente cálidas; la frecuencia multianual sobre un suelo fijo sí permite delimitarlas bajo un criterio declarado.
 
 Lo que estos resultados dejan establecido no es una explicación del calentamiento urbano amazónico, sino dos condiciones para medirlo: que la referencia forestal cambia de temperatura y debe declararse junto con el indicador, y que la magnitud reportada depende del soporte de observación con que se obtiene. Las dos son verificables sobre los productos depositados y ninguna requiere atribución causal. Su consecuencia práctica es que una SUHI amazónica publicada sin sus dos términos y sin su soporte no es comparable con otra.
 
@@ -435,7 +457,7 @@ responsabilidad plena del contenido de la publicación.
 
 ## Disponibilidad de datos y código
 
-Los datos primarios proceden de Landsat y MODIS (USGS/NASA), VIIRS (NOAA/NASA), ECOSTRESS y ASTER (NASA LP DAAC), Sentinel-3 (ESA Copernicus) y MapBiomas Perú. El repositorio debe identificarse antes del envío: [repositorio a indicar]. build_cifras_manuscrito.py reúne estadísticas en cifras_manuscrito.json y audita_manuscrito.py comprueba su presencia en el texto, sin verificar su asociación con variable, muestra o afirmación correctas. build_resumen_daynight_multiciudad.py genera resumen_daynight_multiciudad.csv desde productos por ciudad; fig_articulo_raet.py lo lee para las Figuras 5 y 7 y coordina las ocho figuras y la Tabla 7. Los valores +5,30 °C y r = +0,38 de 3.8 proceden de ese resumen, cuyo término diurno es la mediana multianual de la serie principal 1985–2025.
+Los datos primarios proceden de Landsat y MODIS (USGS/NASA), VIIRS (NOAA/NASA), ECOSTRESS y ASTER (NASA LP DAAC), Sentinel-3 (ESA Copernicus) y MapBiomas Perú. El repositorio debe identificarse antes del envío: [repositorio a indicar]. build_cifras_manuscrito.py reúne estadísticas en cifras_manuscrito.json y audita_manuscrito.py comprueba su presencia en el texto, sin verificar su asociación con variable, muestra o afirmación correctas. build_resumen_daynight_multiciudad.py genera resumen_daynight_multiciudad.csv desde productos por ciudad; fig_articulo_raet.py lo lee para las Figuras 5 y 7 y coordina las nueve figuras y la Tabla 7. build_focos_persistentes.py produce los ráster de frecuencia por ciudad y focos_persistentes_multiciudad.csv, origen de la Tabla 9 y la Figura 9. Los valores +5,30 °C y r = +0,38 de 3.8 proceden de ese resumen, cuyo término diurno es la mediana multianual de la serie principal 1985–2025.
 
 La reproducción desde insumos requiere máscaras, rásteres, inventarios con fechas y horas y productos por ciudad. La sensibilidad necesita suhi_persistente.csv con series y banderas por variante para reconciliar la línea base y emparejar años; la variación interanual necesita ruido_landsat_modis.csv y sus entradas. build_utfvi_urbano.py produce las variantes UTFVI y control de concordancia ráster en utfvi_urbano_multiciudad.csv, cuyos 1139 registros difieren de los 994 años-ciudad válidos de la serie principal. La brecha térmica se agrega desde diferencias anuales emparejadas y el UTFVI desde fracciones conjuntas anuales, sin operar sobre medianas independientes. Código y resúmenes no sustituyen entrega de insumos ni verificación de filtros.
 
@@ -577,9 +599,11 @@ urban heat islands: progress, challenges, and perspectives. *Remote Sensing*,
 
 **Figura 6.** Mediana y percentil 95 urbanos expresados como exceso sobre bosque, y fracción urbana conjunta en clases UTFVI 1 a 3. La brecha es la mediana de diferencias anuales emparejadas entre percentil 95 y mediana urbana, no la resta de niveles multianuales. El UTFVI suma las tres fracciones de cada año antes de tomar su mediana; su denominación convencional no acredita condición ecológica. Niveles y fracciones se leen con sus respectivos filtros de disponibilidad.
 
-**Figura 7.** Productos nocturnos ECOSTRESS a 70 m, ASTER a 90 m, MODIS y VIIRS a 1 km, por ciudad en orden alfabético, con noches contabilizadas de los sensores finos. Una estimación ausente a 1 km puede deberse a soporte insuficiente de máscara o LST (2.6). El panel inferior relaciona el nivel diurno fino Landsat, mediana multianual de la serie principal MapBiomas por ciudad, con el nocturno ECOSTRESS en veintinueve ciudades (r = +0,38). Los productos difieren en fechas y máscaras y no son pares de una misma noche o ciclo diario; la figura no establece un ordenamiento térmico de ciudades.
+**Figura 7.** Productos nocturnos ECOSTRESS a 70 m, ASTER a 90 m, MODIS y VIIRS a 1 km, por ciudad en orden alfabético, con noches contabilizadas de los sensores finos. Una estimación ausente a 1 km puede deberse a soporte insuficiente de máscara o LST (2.6). El panel inferior relaciona el nivel diurno fino Landsat, mediana multianual de la serie principal MapBiomas por ciudad, con el nocturno ECOSTRESS en veintiocho ciudades (r = +0,38). Los productos difieren en fechas y máscaras y no son pares de una misma noche o ciclo diario; la figura no establece un ordenamiento térmico de ciudades.
 
 **Figura 8.** Diferencias de nivel y pendiente de SUHI respecto de la referencia anual recalculada, con conjuntos de bosque persistente en todos los años, en al menos el 95 %, y de tierra firme en todos ellos (3.9). Se reutilizan compuestos y numerador anual, pero cada variante recibe su filtro de calidad y puede retener años distintos. El tamaño del símbolo indica soporte espacial conservado. La figura describe los resúmenes disponibles sin aislar composición de selección temporal.
+
+**Figura 9.** Persistencia de los focos intraurbanos. Arriba, exceso de LST sobre la mediana del núcleo urbano común de Aguaytía en dos años consecutivos y frecuencia de años de 2013–2025 con exceso de al menos 2 °C. Abajo, porcentaje del núcleo de cada ciudad que alcanza ese exceso al menos un año y en al menos el 75 % de los años válidos (foco persistente). El núcleo reúne los píxeles impermeables en todos los años útiles; el blanco queda fuera de él. Aguaytía se muestra como ejemplo y no como caso representativo.
 
 ---
 
@@ -680,7 +704,7 @@ intraurbana como mediana de diferencias anuales emparejadas, pendiente de Sen y 
 | Acoplamiento impermeable–bosque | r = 0,909 | r = 0,872 |
 | Ciudades con tendencia positiva de la SUHI | 25 / 29 | 27 / 29 |
 
-**Tabla 7.** Asociaciones entre métricas de cobertura y pendiente de Sen de SUHI de la serie principal, una observación por ciudad (n = 30). Factor de crecimiento y pérdida acumulada se calculan entre extremos disponibles; cambios decenales de área mediante pendientes de Sen de series anuales, expresadas por década. Los periodos de cobertura y temperatura pueden diferir entre ciudades.
+**Tabla 7.** Asociaciones entre métricas de cobertura y pendiente de Sen de SUHI de la serie principal, una observación por ciudad (n = 29). Factor de crecimiento y pérdida acumulada se calculan entre extremos disponibles; cambios decenales de área mediante pendientes de Sen de series anuales, expresadas por década. Los periodos de cobertura y temperatura pueden diferir entre ciudades.
 
 | Hipótesis contrastada | R² | r | n |
 |---|---:|---:|---:|
@@ -697,3 +721,18 @@ intraurbana como mediana de diferencias anuales emparejadas, pendiente de Sen y 
 | SUHI a 1 km | +2,95 °C | +0,26 a +0,47 °C |
 | Contraste descriptivo entre sensores | niveles distintos según escala | rango entre medianas: 0,39 °C en las 10 ciudades con los 4 sensores |
 | Acuerdo por ciudad entre los dos sensores finos | — | mismo signo en 20 de 28; discrepancia mediana 0,33 °C |
+
+**Tabla 9.** Persistencia interanual del exceso intraurbano en el núcleo impermeable común, 2013–2025 (Landsat 30 m, nueve a trece años útiles por ciudad). Cada fila resume un valor por ciudad en las veintinueve. El exceso es la LST del píxel menos la mediana del núcleo en el mismo año; las transiciones se calculan entre años de calendario consecutivos. El desplazamiento del cero compara la mediana del núcleo con la del dominio impermeable anual, entre el primer y el último año útil.
+
+| Medida | Mediana | Mínimo | Máximo |
+|---|---:|---:|---:|
+| Núcleo con exceso ≥ 2 °C en un año típico (%) | 20,1 | 8,5 (Aucayacu) | 37,3 (Iquitos) |
+| Núcleo con exceso ≥ 2 °C al menos un año (%) | 48,5 | 28,0 (Oxapampa) | 57,4 (La Merced) |
+| Foco persistente: ≥ 2 °C en al menos el 75 % de los años (%) | 10,9 | 0,9 (Aucayacu) | 30,8 (Iquitos) |
+| Correlación mediana entre mapas anuales, *r* | 0,79 | 0,54 (Bellavista) | 0,88 (Iquitos) |
+| Cambio absoluto mediano entre años consecutivos (°C) | 0,88 | 0,48 (Oxapampa) | 1,28 (Iquitos) |
+| Percentil 90 de ese cambio (°C) | 2,49 | 1,33 (Oxapampa) | 3,29 (Satipo) |
+| Píxeles ≥ 2 °C que siguen ≥ 2 °C al año siguiente (%) | 65,4 | 34,6 (Bellavista) | 86,7 (Iquitos) |
+| Píxeles ≥ 4 °C que siguen ≥ 4 °C al año siguiente (%) | 40,2 | 2,3 (Aucayacu) | 80,0 (Iquitos) |
+| Píxeles ≥ 4 °C que bajan de 2 °C al año siguiente (%) | 12,3 | 0,3 (Oxapampa) | 59,9 (Aucayacu) |
+| Desplazamiento del cero, núcleo menos dominio anual (°C) | +0,71 | −0,17 (Lamas) | +3,21 (Yurimaguas) |

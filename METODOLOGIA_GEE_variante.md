@@ -1255,7 +1255,12 @@ magnitudes distintas y combinarlas daría una cifra sin significado físico
 (§1.2). Lo que sí se calcula es la exposición **de superficie**, en las mismas
 unidades y con los mismos sensores que la SUHI.
 
-**Implementado en `run_exposicion_calor.py`.**
+**Implementado en `run_exposicion_calor.py`.** Las máscaras de ciudad y de bosque
+son las de MapBiomas Perú C4 del resto del estudio. Hasta el 2026-12-21 este
+producto usaba Dynamic World; aquella versión se conserva con el sufijo `.dw` y
+sus cifras no son comparables con las de esta sección. A 1 km se aplica la regla
+de §10.1: una celda cuenta si al menos la mitad de su área está en la máscara, y
+hacen falta cinco celdas para dar un valor.
 
 *(a) Exposición de superficie* — MODIS MOD11A1 + MYD11A1 diarios, 1 km, día y
 noche, 2000–2025, evaluados por separado sobre `impermeable` y sobre
@@ -1274,26 +1279,24 @@ excedidos depende de cuántos días hubo cielo despejado, que cambia entre años
 entre ciudades; la fracción normaliza por observaciones válidas. Los umbrales son
 de superficie y **no deben leerse como temperatura del aire**.
 
-Resultados **2016–2024** (12 ciudades amazónicas homologables, medianas; esta
-es la ventana con la que se calculó el producto de exposición, pendiente de
-extender a 2025): exceso
-diurno impermeable−bosque **+3.4 °C**, exceso nocturno **+0.4 °C**, fracción de
-días con LST ≥ 35 °C de **0.114 sobre impermeable frente a 0.007 sobre bosque**
-—un factor 16—. Los extremos son Pucallpa (0.434 vs 0.009) y Tarapoto (0.378 vs
-0.020). En Iquitos la fracción diurna pasa de 0.147 en 2000 a ~0.31 en 2015–2020,
-mientras la del bosque se mantiene en ~0.02: la exposición de superficie se
-duplica sin que cambie la línea base.
+Resultados **2016–2024** (medianas de las **11 de 29 ciudades** que MODIS resuelve
+a 1 km en ambas máscaras): exceso diurno impermeable−bosque **+3.3 °C**, exceso
+nocturno **+0.05 °C**, con signo negativo en cinco de las once, y fracción de días
+con LST ≥ 35 °C de **0.106 sobre impermeable frente a 0.005 sobre bosque**. El
+mayor contraste es el de Pucallpa (0.409 frente a 0.008). A las otras 18 ciudades
+les faltan celdas de ciudad, de bosque o de ambas: es un límite del sensor, no un
+cálculo pendiente. En Iquitos la fracción diurna media pasa de 0.149 en 2003–2007 a
+0.167 en 2016–2020 y baja a 0.089 en 2025, con el bosque siempre por debajo de
+0.01. Los años 2000–2002 no entran en esa comparación porque Aqua, que
+observa a primera hora de la tarde, solo aporta datos desde mediados de 2002.
 
 **Advertencia sobre umbrales fijos.** Los cortes de 35/40 °C diurnos y 24 °C
-nocturnos son absolutos y por tanto **dependen de la altitud**: en Rioja, Satipo,
-Tingo María y Tocache la fracción nocturna sobre 24 °C es 0.000 no porque no haya
-isla de calor —su exceso nocturno es positivo— sino porque la LST nocturna del
-piso altitudinal no alcanza ese valor. Para comparar entre pisos hay que usar el
-**exceso impermeable−bosque**, que sí es homologable, o umbrales ajustados por
-altitud como los que ya define §7 para el control de calidad nocturno. En las dos
-ciudades de valle seco (Jaén, Bagua Grande) la fracción diurna es alta en ambas
-máscaras (0.47 vs 0.40; 0.56 vs 0.49): el fondo también es caliente, coherente
-con §4.5.
+nocturnos son absolutos y por tanto **dependen de la altitud**: en Moyobamba la
+fracción nocturna sobre 24 °C es 0.000 aunque su exceso nocturno es positivo
+(+0.21 °C), porque la LST nocturna de ese piso altitudinal no alcanza el umbral.
+Para comparar entre pisos hay que usar el **exceso impermeable−bosque**, que sí es
+homologable, o umbrales ajustados por altitud como los que ya define §7 para el
+control de calidad nocturno.
 
 *(b) Población expuesta* — bases de población en grilla cruzadas con la anomalía
 térmica de superficie contra `bosque_ref` (§5):
@@ -1306,34 +1309,44 @@ térmica de superficie contra `bosque_ref` (§5):
   comparable entre ciudades;
 - `pob_estres_utfvi_4a6`: población en clases de estrés térmico del UTFVI.
 
-Fuentes: **GHS-POP** 100 m (Schiavina et al. 2023), **WorldPop** 100 m (Tatem
-2017) y **GPW v4.11** ~1 km (CIESIN 2018). Se reportan **las tres**: en Iquitos
-2020 dan 301 388, 218 807 y 143 108 habitantes en el mismo AOI, y la fracción
-sobre superficie impermeable pasa de 51.5 % (GHS-POP) a 26.8 % (WorldPop) y
-4.0 % (GPW). La divergencia no es un error de cálculo sino la diferencia de
+Fuentes: **GHS-POP** 100 m (Schiavina et al. 2023), **WorldPop** 3 segundos de arco
+(~93 m; Tatem 2017) y **GPW v4.11** ~1 km (CIESIN 2018). Se reportan **las tres**:
+en Iquitos 2020 dan 309 170, 254 128 y 143 840 habitantes en el mismo AOI, y la
+fracción sobre superficie impermeable pasa de 45.7 % (GHS-POP) a 28.0 % (WorldPop)
+y 4.7 % (GPW). La divergencia no es un error de cálculo sino la diferencia de
 método de desagregación y de resolución: con celdas de ~1 km, GPW no resuelve
 núcleos urbanos amazónicos pequeños, igual que ocurre con la LST de 1 km
 (§10.1). **Se publica el rango entre fuentes**, y el censo INEI es el árbitro
 cuando se necesita una cifra única.
 
+**La población es la del AOI, no la de la ciudad.** El recuadro incluye periferia y
+otros centros poblados, y los de ciudades vecinas pueden solaparse, de modo que
+estas cifras no se suman entre ciudades ni sustituyen a la población urbana.
+
 **GPW no es utilizable donde el distrito es extenso.** Reparte la población por
 unidad censal sin refinar por área construida, así que en distritos amazónicos
-enormes la difumina sobre la selva: en Puerto Maldonado da **3 920 habitantes en
-el AOI frente a 97 322 de GHS-POP**, un factor 25. Se conserva en el reporte como
+enormes la difumina sobre la selva: en Puerto Maldonado da **3 932 habitantes en
+el AOI frente a 94 989 de GHS-POP** en 2020, un factor 24. Se conserva en el reporte como
 cota inferior y como control de la sensibilidad del indicador a la fuente, no
 como estimación válida de población urbana.
 
-Resultados 2020–2024: la mediana de las ciudades homologables tiene **91.8 % de
-su población sobre superficie impermeable** y una **anomalía térmica ponderada
-por población de +7.4 °C** (GHS-POP), por encima de la SUHI mediana porque la
-población se concentra en el núcleo. Los casos extremos son Yurimaguas
-(+10.8 °C), Pucallpa (+9.0 °C con 94 % de población en clases de estrés UTFVI) y
-Puerto Maldonado (+8.9 °C con 96 %).
+Resultados de **2024** (29 ciudades, GHS-POP de la época 2025): la ciudad mediana
+tiene **80.5 % de su población sobre superficie impermeable** y una **anomalía
+térmica ponderada por población de +7.7 °C**, frente a una SUHI mediana de +6.0 °C
+ese mismo año; la ponderada es mayor en las 29. Las fracciones dependen mucho de
+la fuente: con WorldPop la mediana sobre impermeable es 33.8 %. Los casos extremos
+son Yurimaguas (+11.2 °C), Pucallpa (+9.7 °C, con 98 % de población en clases de
+estrés UTFVI) y Puerto Maldonado (+9.2 °C, con 96 %). En 2020 cinco ciudades del
+Alto Mayo no pasan el control de cobertura (Moyobamba, Nueva Cajamarca, Rioja,
+Segunda Jerusalén y Soritor) y sus valores de ese año no deben usarse.
 
-Detalle técnico: la fracción impermeable de cada celda de población se calcula
-con `reduceResolution` sobre la máscara de 10 m antes de multiplicar por la
-población; enmascarar directamente incluiría o descartaría celdas enteras de
-100 m por un solo píxel fino.
+Detalle técnico: cada fuente se suma en su **rejilla nativa**, porque son conteos
+por celda y sumarlos a otra escala no conserva la población; la versión anterior
+sumaba WorldPop a 100 m y perdía un 14 %. La fracción impermeable de cada celda se
+obtiene promediando la máscara de 30 m antes de multiplicar por la población;
+enmascarar directamente incluiría o descartaría celdas enteras por un solo píxel
+fino. La anomalía ponderada y el porcentaje en estrés se calculan sobre la
+población con LST válida, que se declara en `pct_pob_con_lst`.
 
 ### 6.4. Índice de Vulnerabilidad al Calor (HVI) — protocolo NASA ARSET
 

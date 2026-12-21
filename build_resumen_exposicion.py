@@ -1,5 +1,5 @@
 """Consolida la exposicion termica de superficie y la poblacion expuesta de las
-15 ciudades (metodologia §6.3).
+ciudades del universo medido (metodologia §6.3).
 
 Entradas por ciudad (las genera run_exposicion_calor.py):
   <ciudad>/exposicion/exposicion_superficie_modis.csv
@@ -23,7 +23,7 @@ import config
 # Universo MEDIDO (config.ciudades_analizadas): este producto se cita
 # como resultado, de modo que no puede incluir una ciudad sin ningun
 # ano util. Ver la nota de ciudades_analizadas en config.py.
-TODAS = config.ciudades_analizadas("resumen_anual.csv")
+TODAS = config.ciudades_analizadas()
 
 ROOT = config.OUTPUT_DIR
 
@@ -99,6 +99,8 @@ def main():
 
     lines = [f"# Exposición térmica de superficie y población expuesta "
              f"({args.y0}–{args.y1})", "",
+             "Máscaras de ciudad y de bosque: MapBiomas Perú C4, las mismas de la "
+             "serie principal.", "",
              "Superficie MODIS 1 km (día y noche). `frac` = días sobre umbral ÷ "
              "observaciones válidas; el conteo crudo depende de la nubosidad y no "
              "es comparable entre ciudades.", "",
@@ -139,13 +141,23 @@ def main():
     con_dato = sorted(r["ciudad"] for r in homolog
                       if r.get("exceso_dia_C") is not None)
     faltan = sorted(set(r["ciudad"] for r in homolog) - set(con_dato))
-    lines += ["", "## Agregado amazónico (%d de %d ciudades)"
+    lines += ["", "## Agregado amazónico (superficie MODIS: %d de %d ciudades)"
               % (len(con_dato), len(homolog)), ""]
-    if faltan:
-        lines += ["A las %d ciudades restantes no se les ha corrido la "
-                  "exposición todavía: su fila existe pero está vacía, de modo "
-                  "que no entran en ninguna mediana. Son %s."
-                  % (len(faltan), ", ".join(faltan)), ""]
+    # Una fila vacia puede ser dos cosas y no se deben confundir: que no se haya
+    # corrido, o que se haya corrido y MODIS no resuelva la ciudad a 1 km.
+    sin_correr = [c for c in faltan if not any(
+        r["ciudad"] == c and r["n_anios"] for r in homolog)]
+    no_resuelve = [c for c in faltan if c not in sin_correr]
+    if no_resuelve:
+        lines += ["MODIS no resuelve %d ciudades a 1 km: tienen menos de %d "
+                  "celdas con al menos la mitad de su área en ciudad o en "
+                  "bosque de referencia, y su exposición de superficie queda "
+                  "vacía. La población expuesta sí se mide, porque usa Landsat "
+                  "a 30 m. Son %s."
+                  % (len(no_resuelve), config.MIN_PX_1KM,
+                     ", ".join(no_resuelve)), ""]
+    if sin_correr:
+        lines += ["Sin calcular todavía: %s." % ", ".join(sin_correr), ""]
     lines += ["| Métrica | Mediana | n |", "|---|---|---|"]
     for etq, k in [("Exceso LST día (°C)", "exceso_dia_C"),
                    ("Exceso LST noche (°C)", "exceso_noche_C"),

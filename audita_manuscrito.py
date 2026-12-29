@@ -125,7 +125,7 @@ CIFRAS = [
                                    "salto_C"), 2)),
     ("sigma landsat", num(ruta("bloque_minimo", "landsat", "sigma_C"), 3)),
     ("sigma modis", num(ruta("bloque_minimo", "modis", "sigma_C"), 3)),
-    # Las dos referencias del UTFVI (3.6). Se vigilan porque el texto afirma que
+    # Las dos referencias del UTFVI (3.10). Se vigilan porque el texto afirma que
     # cada variante satura en un extremo distinto y que ninguna aporta orden
     # nuevo: si esas cifras cambian, la afirmacion deja de sostenerse.
     ("UTFVI ref AOI, mediana", num(ruta("utfvi_variantes", "ref_aoi",
@@ -145,7 +145,7 @@ CIFRAS = [
                                    2, True)),
     ("UTFVI rho urbana-amplitud", num(ruta("utfvi_variantes",
                                            "rho_urbana_brecha"), 2, True)),
-    # Pisos altitudinales (3.10). Se vigilan las cifras que sostienen lo que la
+    # Pisos altitudinales (3.9). Se vigilan las cifras que sostienen lo que la
     # seccion afirma: que los dos grupos difieren en temperatura absoluta del
     # bosque y NO en la SUHI ni en su tendencia. Si alguna cambia, la
     # afirmacion deja de sostenerse y el auditor lo delata.
@@ -312,10 +312,16 @@ _r2 = u"R² < 0,001" if _h < 0.001 else u"R² = " + num(_h, 3)
 _comunes = [num(ruta("eras", "L5/L7", "SUHI"), 2),
             num(ruta("eras", "L8/L9", "SUHI"), 2),
             num(ruta("eras", "L5/L7", "acoplamiento_r"), 3),
-            num(ruta("eras", "L8/L9", "acoplamiento_r"), 3), _r2,
-            num(ruta("escalon_regresion", "LST_bosque", "salto_C"), 2),
-            num(ruta("exposicion", "brecha_mediana_C"), 2),
-            num(ruta("exposicion", "brecha_max_C"), 2)]
+            num(ruta("eras", "L8/L9", "acoplamiento_r"), 3), _r2]
+# Desde la revision v7 (2026-12-27) el resumen y las conclusiones llevan los
+# focos persistentes, y el salto de 2013 y la brecha salen del resumen para
+# hacerles sitio; la brecha sigue en las conclusiones.
+_fm = ruta("focos_persistentes", "metricas")
+_comunes += [num(100 * _fm[k]["mediana"], 1, absoluto=True)
+             for k in ("frac_alguna_vez", "frac_foco_persistente")]
+_comunes.append(num(_fm["r_entre_anios_med"]["mediana"], 2, absoluto=True))
+_solo_concl = [num(ruta("exposicion", "brecha_mediana_C"), 2),
+               num(ruta("exposicion", "brecha_max_C"), 2)]
 _niv = [r["suhi_med_C"] for r in d["nivel"]]
 _solo_resumen = [num(min(_niv), 2), num(max(_niv), 2),
                  str(sum(r["n_anios"] for r in d["nivel"]))]
@@ -325,7 +331,7 @@ for _nom, _txt, _vals in (
         ("Abstract", _seccion(r"## Abstract\n", r"\n---"),
          [v.replace(",", ".") for v in _comunes + _solo_resumen]),
         ("Conclusiones", _seccion(r"## 5\. Conclusiones\n", r"\n---"),
-         _comunes)):
+         _comunes + _solo_concl)):
     for _val in _vals:
         if _val not in _txt:
             fallos.append("  %s: falta la cifra vigente %s"

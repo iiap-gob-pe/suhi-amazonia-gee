@@ -228,7 +228,7 @@ def _sin_degradar(ciudad, anios):
 
 
 def utfvi_variantes(ciudades, filas):
-    """3.6: las dos referencias posibles del UTFVI, medidas sobre los mismos pixeles.
+    """3.10: las dos referencias posibles del UTFVI, medidas sobre los mismos pixeles.
 
     La del AOI es la de Zhang et al. (2006), que es lo que hay en los rasteres
     publicados. La urbana restringe la media al dominio impermeable, siguiendo a
@@ -589,7 +589,7 @@ def tendencia_global(filas):
 
 
 # --------------------------------------------------------------------------
-# pisos altitudinales (seccion 3.10)
+# pisos altitudinales (seccion 3.9)
 
 PISO_COTA_M = 400.0   # piso de la Selva Alta (Rupa Rupa) en Pulgar Vidal (1941)
 
@@ -630,7 +630,7 @@ def _mannwhitney(a, b):
 
 
 def pisos_altitudinales(filas):
-    """Seccion 3.10: Selva Baja frente a Selva Alta, con la cota de 400 m.
+    """Seccion 3.9: Selva Baja frente a Selva Alta, con la cota de 400 m.
 
     El corte NO es un cuantil de la muestra sino la cota con la que Pulgar Vidal
     (1941) separa Omagua (Selva Baja, hasta ~400 m) de Rupa Rupa (Selva Alta,

@@ -28,7 +28,7 @@ SALIDA = os.path.join(AQUI, "envio_RAET")
 PANDOC = r"C:\ProgramData\Anaconda3\Scripts\pandoc.exe"
 # Las nueve figuras y la tabla las deja `fig_articulo_raet.py` aqui.
 FIGURAS = "figuras_articulo"
-N_FIGURAS = 8
+N_FIGURAS = 9
 
 if not os.path.exists(MD):
     sys.exit("No existe el manuscrito %s" % MD)

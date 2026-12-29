@@ -21,7 +21,10 @@ config.FLAGS_UTILES de la serie MapBiomas, la misma regla que la serie principal
 
 La frecuencia esperada por azar se calcula manteniendo cada ano su propia
 fraccion de nucleo sobre el umbral y suponiendo que la posicion se sortea de
-nuevo cada ano (Poisson-binomial). Es una referencia descriptiva, no una prueba:
+nuevo cada ano (Poisson-binomial), sobre los anos validos de CADA pixel, que es
+la regla de la frecuencia observada (frac_foco_azar; frac_foco_azar_completo es
+la version anterior, con los N anos de la ciudad para todos). Es una referencia
+descriptiva, no una prueba:
 los pixeles vecinos no son independientes (la banda termica tiene 100 m).
 
 Salidas:
@@ -76,6 +79,24 @@ def cola_azar(p, k):
     return float(d[k:].sum())
 
 
+def azar_por_patron(v, p, f):
+    """Fraccion esperada por azar con la MISMA regla que la observada.
+
+    La observada exige ceil(f * m(x)) exitos sobre los m(x) anos validos de
+    cada pixel, no sobre los N de la ciudad. Aqui cada pixel recibe la cola
+    Poisson-binomial de SUS anos validos, con la p(t) de esos anos, y se
+    promedia. Los pixeles se agrupan por patron de validez (a lo sumo 2^13).
+    """
+    codigo = (v.astype(np.int64) << np.arange(v.shape[0])[:, None]).sum(0)
+    pats, n = np.unique(codigo, return_counts=True)
+    tot = 0.0
+    for c, w in zip(pats, n):
+        t = [i for i in range(v.shape[0]) if (c >> i) & 1]
+        if t:
+            tot += w * cola_azar(p[t], int(np.ceil(f * len(t) - 1e-9)))
+    return float(tot / n.sum())
+
+
 def procesa(ciudad):
     base = os.path.join(config.OUTPUT_DIR, ciudad)
     anios = anios_utiles(ciudad)
@@ -95,6 +116,12 @@ def procesa(ciudad):
     with ThreadPoolExecutor(4) as ex:
         partes = list(ex.map(carga, anios))
     prof = partes[0][3]
+    for y, p in zip(anios, partes):        # misma rejilla en TODOS los anos
+        if (p[3]["crs"] != prof["crs"] or p[3]["transform"] != prof["transform"]
+                or p[0].shape != partes[0][0].shape
+                or p[2].shape != p[0].shape):
+            raise ValueError("%s %d: rejilla distinta a la de %d"
+                             % (ciudad, y, anios[0]))
     L = np.stack([p[0] for p in partes])
     I = np.stack([p[1] for p in partes])
     nval = np.isfinite(L).sum(0)
@@ -150,8 +177,9 @@ def procesa(ciudad):
                                            for p in partes])),
          "frac_anual_sobre2_med": float(np.median(p_anual)),
          "frac_foco_persistente": persistentes(UMBRAL_C, FREC_MIN),
-         "frac_foco_azar": cola_azar(p_anual,
-                                     int(np.ceil(FREC_MIN * len(anios) - 1e-9))),
+         "frac_foco_azar": azar_por_patron(v, p_anual, FREC_MIN),
+         "frac_foco_azar_completo": cola_azar(
+             p_anual, int(np.ceil(FREC_MIN * len(anios) - 1e-9))),
          "frac_alguna_vez": float(((e >= UMBRAL_C).sum(0) > 0).mean()),
          "r_entre_anios_med": float(np.median(cor)),
          "r_entre_anios_min": float(np.min(cor)),
@@ -163,7 +191,9 @@ def procesa(ciudad):
          "cae_bajo2_desde4": baja4 / de4 if de4 else np.nan,
          "nucleo_menos_anual_ini_C": float(deriva[0]),
          "nucleo_menos_anual_fin_C": float(deriva[-1]),
-         "deriva_cero_C": float(deriva[-1] - deriva[0])}
+         "deriva_cero_C": float(deriva[-1] - deriva[0]),
+         "mediana_nucleo_cambio_C": float(med_nuc[-1] - med_nuc[0]),
+         "mediana_anual_cambio_C": float(med_imp[-1] - med_imp[0])}
     for u in SENS_UMBRAL:
         for f in SENS_FREC:
             r["foco_u%s_f%d" % (("%.1f" % u).replace(".", "p"),

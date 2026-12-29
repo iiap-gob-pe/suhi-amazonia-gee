@@ -63,6 +63,7 @@ PRODUCTOS = [
     "tabla_suplementaria.csv",
     "cambio_decadal.csv",
     "categoria_islas.csv",
+    "focos_persistentes_multiciudad.csv",
 ]
 
 AQUI = os.path.dirname(os.path.abspath(__file__))

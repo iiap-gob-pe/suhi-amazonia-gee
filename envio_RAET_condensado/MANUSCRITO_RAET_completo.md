@@ -6,9 +6,9 @@
 
 ¹ Instituto de Investigaciones de la Amazonía Peruana (IIAP), Iquitos, Perú
 
-\* Autor de correspondencia: rcardebnasv@iiap.gob.pe
+\* Autor de correspondencia: rcardenasv@iiap.gob.pe
 
-Correos electrónicos: rcardebnasv@iiap.gob.pe (R. Cárdenas-Vigo); mnunez@iiap.gob.pe (A. M. Nuñez-Satalaya); lbendayan@iiap.gob.pe (L. A. Bendayan Acosta); jpalacios@iiap.gob.pe (J. J. Palacios-Vega); rzarate@iiap.gob.pe (R. Zárate-Gómez); tvizcarra@iiap.gob.pe (T. Vizcarra Bentos)
+Correos electrónicos: rcardenasv@iiap.gob.pe (R. Cárdenas-Vigo); mnunez@iiap.gob.pe (A. M. Nuñez-Satalaya); lbendayan@iiap.gob.pe (L. A. Bendayan Acosta); jpalacios@iiap.gob.pe (J. J. Palacios-Vega); rzarate@iiap.gob.pe (R. Zárate-Gómez); tvizcarra@iiap.gob.pe (T. Vizcarra Bentos)
 
 
 

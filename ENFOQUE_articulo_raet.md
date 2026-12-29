@@ -6,7 +6,7 @@ pregunta que esa variante deja abierta: con Landsat y MODIS, treinta
 ciudades y cuarenta y un años de serie, qué tipo de artículo conviene escribir.
 
 Fecha: 2026-11-30. Decide el título y el orden de los resultados de
-`MANUSCRITO_RAET_v5.md`.
+`MANUSCRITO_RAET.md`.
 
 ---
 
@@ -251,7 +251,7 @@ las tres sustantivas.
 ## 5. Qué queda pendiente de este cambio
 
 El título, la línea de cita y las palabras clave ya están aplicados sobre
-`MANUSCRITO_RAET_v5.md`, igual que la sección nocturna propia (3.8),
+`MANUSCRITO_RAET.md`, igual que la sección nocturna propia (3.8),
 sus cifras en el resumen, el abstract y los *highlights*, y la separación de la
 escala diurna en 3.7. El recorte de alcance que especificaba el apartado 7 de
 `METODOLOGIA_articulo_diurno.md` quedó descartado al cerrarse la laguna de

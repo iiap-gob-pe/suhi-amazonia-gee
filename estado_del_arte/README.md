@@ -1,7 +1,7 @@
 # Estado del arte — Isla de calor urbana superficial (SUHI) en la Amazonía peruana
 
 Corpus bibliográfico de respaldo del protocolo SUHI (variante GEE). Reúne (a) toda la
-bibliografía citada en `METODOLOGIA_GEE_variante.md` y `MANUSCRITO_RAET_SUHI.md`, y
+bibliografía citada en `METODOLOGIA_GEE_variante.md` y `historico_manuscritos/MANUSCRITO_RAET_SUHI.md`, y
 (b) referencias adicionales buscadas específicamente para dos puntos que el manuscrito
 tiene que defender ante revisores: **qué es exactamente la SUHI** y **por qué la línea
 base es superficie natural (bosque estable) y no "lo rural"**.

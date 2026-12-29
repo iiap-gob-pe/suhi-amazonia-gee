@@ -15,7 +15,7 @@ from statsmodels.stats.multitest import multipletests
 
 BASE = Path(r"X:\Islas_calor\Codigo\Islas_calor_satelite_metd_2026_gee")
 OLD = BASE / "envio_RAET" / "MANUSCRITO_RAET_completo.md"
-NEW = BASE / "MANUSCRITO_RAET_revisado.md"
+NEW = BASE / "historico_manuscritos" / "MANUSCRITO_RAET_revisado.md"
 OUT = BASE / "envio_RAET" / "revision_2026-11-17"
 DATA = Path(r"X:\Islas_calor\Data\Data_islas_calor_metdologia_2026_gee")
 TEMPLATE = Path(r"C:\Users\Coordinacion_HPC\AppData\Local\Temp\raet_plantilla_dl\raet_plantilla.docx")

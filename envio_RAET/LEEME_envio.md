@@ -20,7 +20,7 @@ salen ambos. En `figuras_TIFF_300ppp/` están las ocho figuras como ficheros
 gráficos aparte, en TIFF a 300 puntos por pulgada, que la guía pide además de
 incrustadas.
 
-La fuente editable es `../MANUSCRITO_RAET_v5.md`. El paquete se
+La fuente editable es `../MANUSCRITO_RAET.md`. El paquete se
 reconstruye con `python build_envio_raet.py`, que exige haber corrido antes
 `python fig_articulo_raet.py` para generar las figuras en `figuras_articulo/`.
 El constructor comprueba por sí mismo los límites de la plantilla y avisa si

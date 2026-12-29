@@ -85,7 +85,7 @@ CADENA = [
      "python fig_sensibilidad_referencia.py"),
     ("audita_manuscrito.py",
      "comprueba que cada cifra del texto este en el JSON",
-     "python audita_manuscrito.py MANUSCRITO_RAET_v5.md "
+     "python audita_manuscrito.py MANUSCRITO_RAET.md "
      "$SUHI_OUTPUT_DIR/cifras_manuscrito.json"),
     ("audita_reproducibilidad.py",
      "comprueba productos, figuras, rutas clavadas y entorno",

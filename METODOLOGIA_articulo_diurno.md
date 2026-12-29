@@ -8,7 +8,7 @@ exige justificar las exclusiones con la misma seriedad que las inclusiones,
 porque una exclusión no declarada es indistinguible de un olvido.
 
 Fecha: 2026-11-30. Reemplaza el alcance implícito de
-`MANUSCRITO_RAET_v5.md`, que arrastraba seis sensores térmicos.
+`MANUSCRITO_RAET.md`, que arrastraba seis sensores térmicos.
 
 ---
 
@@ -399,7 +399,7 @@ retiraran. Lo que el manuscrito hizo en su lugar fue lo contrario: separar la
 escala diurna (3.7) del nivel nocturno (3.8), que pasa a ser resultado propio
 con su figura.
 
-Sobre `MANUSCRITO_RAET_v5.md`, aplicar esta variante implica retirar
+Sobre `MANUSCRITO_RAET.md`, aplicar esta variante implica retirar
 la sección de patrón multisensor y su figura, las dos tablas que contienen la
 serie paralela de Sentinel-3 y el contraste entre fases y clases de resolución,
 y la afirmación de concordancia entre cuatro sensores nocturnos. La sección de

@@ -148,7 +148,7 @@ empeoraría:
 
 ## 4. Estado de aplicación
 
-Aplicado en `MANUSCRITO_RAET_v4_clasico.md`: encabezados nominales, título
+Aplicado en `historico_manuscritos/MANUSCRITO_RAET_v4_clasico.md`: encabezados nominales, título
 nominal con el periodo, impersonal con *se* en todo el texto, negrita retirada
 del cuerpo, léxico de la tabla 1.1 sustituido y afirmaciones recalibradas según
 1.3. Las cifras de ese manuscrito no se teclean: salen de

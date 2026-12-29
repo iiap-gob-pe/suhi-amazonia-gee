@@ -38,7 +38,7 @@ import sys
 import config
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
-MS = os.path.join(AQUI, "MANUSCRITO_RAET_v5.md")
+MS = os.path.join(AQUI, "MANUSCRITO_RAET.md")
 
 NOMBRES = {
     "aguaytia": u"Aguaytía", "atalaya": u"Atalaya",

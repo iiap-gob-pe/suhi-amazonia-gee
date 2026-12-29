@@ -19,7 +19,7 @@ import docx
 from docx.oxml.ns import qn
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
-MD = os.path.join(AQUI, "MANUSCRITO_RAET_v5.md")
+MD = os.path.join(AQUI, "MANUSCRITO_RAET.md")
 # La plantilla oficial se descarga de la revista; vivia en %TEMP% y el borrado
 # periodico se la lleva, asi que se acepta junto al codigo o por variable.
 PLANTILLA = os.environ.get("RAET_PLANTILLA") or os.path.join(

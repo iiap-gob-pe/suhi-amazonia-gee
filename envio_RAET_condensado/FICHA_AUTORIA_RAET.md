@@ -2,13 +2,13 @@
 
 # Islas de calor y focos intraurbanos en ciudades amazónicas usando referencia forestal y diferentes satélites
 
-**Autores:** Rodolfo Cárdenas-Vigo¹\*, https://orcid.org/0000-0002-4409-6820; Angela Milagros Nuñez-Satalaya¹, https://orcid.org/0000-0003-1125-4738; Leon Arturo Bendayan-Acosta¹, https://orcid.org/0009-0003-7824-6529; Juan José Palacios-Vega¹, https://orcid.org/0000-0002-0479-5053; Ricardo Zárate-Gómez¹, https://orcid.org/0000-0002-5904-8020; Tony Vizcarra-Bentos¹, https://orcid.org/0000-0002-4673-956X
+**Autores:** Rodolfo Cárdenas-Vigo¹\*, https://orcid.org/0000-0002-4409-6820; Angela Milagros Nuñez-Satalaya¹, https://orcid.org/0000-0003-1125-4738; Leon Arturo Bendayan Acosta¹, https://orcid.org/0009-0003-7824-6529; Juan José Palacios-Vega¹, https://orcid.org/0000-0002-0479-5053; Ricardo Zárate-Gómez¹, https://orcid.org/0000-0002-5904-8020; Tony Vizcarra Bentos¹, https://orcid.org/0000-0002-4673-956X
 
 ¹ Instituto de Investigaciones de la Amazonía Peruana (IIAP), Iquitos, Perú
 
 \* Autor de correspondencia: rcardebnasv@iiap.gob.pe
 
-Correos electrónicos: rcardebnasv@iiap.gob.pe (R. Cárdenas-Vigo); mnunez@iiap.gob.pe (A. M. Nuñez-Satalaya); lbendayan@iiap.gob.pe (L. A. Bendayan-Acosta); jpalacios@iiap.gob.pe (J. J. Palacios-Vega); rzarate@iiap.gob.pe (R. Zárate-Gómez); tvizcarra@iiap.gov.pe (T. Vizcarra-Bentos)
+Correos electrónicos: rcardebnasv@iiap.gob.pe (R. Cárdenas-Vigo); mnunez@iiap.gob.pe (A. M. Nuñez-Satalaya); lbendayan@iiap.gob.pe (L. A. Bendayan Acosta); jpalacios@iiap.gob.pe (J. J. Palacios-Vega); rzarate@iiap.gob.pe (R. Zárate-Gómez); tvizcarra@iiap.gob.pe (T. Vizcarra Bentos)
 
 ## Financiación
 

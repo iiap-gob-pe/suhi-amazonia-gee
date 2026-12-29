@@ -2,11 +2,15 @@
 
 Aquí vive lo que ya no se envía. `envio_RAET/` contiene exclusivamente la
 generación vigente, la que produce `build_envio_raet.py` sobre
-`MANUSCRITO_RAET_v5.md`, y nada más: mientras la generación de noviembre colgaba
+`MANUSCRITO_RAET.md`, y nada más: mientras la generación de noviembre colgaba
 dentro de esa carpeta, cualquiera que la abriera para subir el manuscrito tenía
 a la vista dos versiones del mismo fichero con cuatro semanas y veinticinco mil
 palabras de diferencia, y la vieja pesaba diez veces más, que es justo lo que
 hace que se escoja por error.
+
+- `envio_2026-12-14/` — los Word, sus .md y las ocho figuras TIFF generados el
+  14 de diciembre de 2026, sin focos persistentes ni Figura 9 y con el título
+  anterior («Referencia forestal y soporte de observación…»). Los sustituye la generación del 29 de diciembre.
 
 - `revision_2026-11-17/` — la respuesta a la revisión editorial del 17 de
   noviembre de 2026, con su manuscrito revisado y anonimizado, las tablas

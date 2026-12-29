@@ -39,7 +39,9 @@ d = json.load(io.open(fj, encoding="utf-8"))
 # La cabecera es una nota de trabajo en comentario HTML, no texto del articulo:
 # lleva a proposito las cifras VIEJAS para documentar que cambio.
 cuerpo_todo = re.sub(r"<!--.*?-->", "", s, flags=re.S)
-cuerpo = cuerpo_todo.split("## Pies de figura")[0]
+# El texto acaba en el primer bloque final, sea el de tablas o el de pies: la
+# guia de envio los pone tras las referencias y su orden ha cambiado.
+cuerpo = re.split(r"(?m)^## (?:Tablas|Pies de figura)\s*$", cuerpo_todo)[0]
 fallos = []
 
 # «quince» se prohibe solo como TAMANO DE UNIVERSO, no como recuento: «quince de
@@ -339,11 +341,16 @@ for _nom, _txt, _vals in (
 if re.search(r"\bthirty\b", cuerpo_todo) or "n = 30" in cuerpo_todo:
     fallos.append("  queda una mencion al universo de treinta ciudades")
 
-# Focos persistentes (3.11 y Tabla 9). Se buscan SOLO en su seccion y su tabla:
-# son porcentajes cortos, y en el texto entero aparecerian por casualidad.
+# Focos persistentes. Se buscan SOLO en su seccion y su tabla: son porcentajes
+# cortos, y en el texto entero aparecerian por casualidad. Se localizan por su
+# titulo, no por su numero, que cambia al condensar o renumerar (era 3.11 y
+# Tabla 9; en la version condensada, 3.7 y Tabla 5).
 _fp = ruta("focos_persistentes", "metricas")
-_sec = "".join(re.findall(r"### 3\.11\..*?(?=\n---)|\*\*Tabla 9\.\*\*.*",
-                          cuerpo_todo, flags=re.S))
+_sec = "".join(re.findall(
+    r"(?m)^### \d+\.\d+\. Persistencia interanual de los focos.*?(?=^##|\Z)"
+    r"|^\*\*Tabla S?\d+\.\*\* Recurrencia interanual del exceso intraurbano"
+    r".*?(?=^\*\*Tabla |^## |\Z)",
+    cuerpo_todo, flags=re.S | re.M))
 if _fp is None:
     fallos.append("  faltan los focos persistentes en el JSON")
 else:
@@ -455,7 +462,10 @@ for i, ln in enumerate(cuerpo.split("\n"), 1):
     t2 = ln.strip()
     # Etiquetas estructurales que la plantilla de la revista exige en negrita:
     # no son enfasis y no cuentan como registro de informe.
-    if (ln.startswith("#") or t2.startswith("|")
+    # Con las figuras y tablas integradas en su seccion, sus rotulos
+    # (**Figura N.**, **Tabla N.**) y las imagenes estan dentro del cuerpo.
+    if (ln.startswith("#") or t2.startswith(("|", "!["))
+            or re.match(r"^\*\*(Figura|Tabla) S?\d+\.\*\*", t2)
             or re.match(r"^\*\*(Autores|Palabras clave|Keywords|"
                         r"To cite this article|Resumen|Abstract)", t2)):
         continue
